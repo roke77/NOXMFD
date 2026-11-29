@@ -18,7 +18,7 @@ namespace NOXMFD
 
         internal static string KneeboardDir()
         {
-            string dir = Path.Combine(BepInEx.Paths.PluginPath, "NOXMFD", "kneeboard");
+            string dir = Path.Combine(UserData.Dir, "kneeboard");
             try { Directory.CreateDirectory(dir); } catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] Could not create kneeboard folder {dir}: {ex.Message}"); }
             return dir;
         }

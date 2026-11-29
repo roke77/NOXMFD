@@ -76,7 +76,7 @@ lit ★ again to unpin it. You can pin up to three; with three pinned the ☆ is
 unpin one. Favorites are saved with your callsign and are never sent to other pilots.
 
 **Your own callsign list.** To pick from your own names instead of the built-in list, create
-`BepInEx/plugins/NOXMFD/callsigns.txt` with the names separated by commas, for example
+`BepInEx/config/NOXMFD/callsigns.txt` with the names separated by commas, for example
 `Reaper, Ghost, Night Owl`. Each name is one or more words of letters only (no digits or
 punctuation), up to 20 characters. Names are shown in capitals and in alphabetical order, whatever
 order the file uses. Line breaks between names are fine, as long as each name still ends with a

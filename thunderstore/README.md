@@ -20,8 +20,8 @@ Developed with AI assistance (Claude).
 ## Your files
 
 The mod manager keeps BepInEx in its profile folder, not the game folder. Open it with
-**Settings → Browse profile folder**. Folders the manuals refer to as `BepInEx/plugins/NOXMFD/`
-(kneeboard documents, themes, kill logs) are under that profile's `BepInEx` folder.
+**Settings → Browse profile folder**. Folders the manuals refer to as `BepInEx/config/NOXMFD/`
+(`callsigns.txt`, kneeboard documents, themes, kill logs) are under that profile's `BepInEx` folder.
 
 Install NO XMFD through one manager only: if it is also installed in the game folder (manually
 or with NOMM), remove that copy.

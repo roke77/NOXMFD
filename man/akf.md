@@ -48,7 +48,7 @@ BepInEx ConfigurationManager menu ([setup notes](../docs/bepinex-configurationma
 `[Kill log] Enabled = true` in `BepInEx/config/com.roque.NOXMFD.cfg`. It takes effect immediately,
 including mid-mission.
 
-Files go to `BepInEx/plugins/NOXMFD/kills/`, named `kills_<date>_<time>_<mission>.csv`. A file is created
+Files go to `BepInEx/config/NOXMFD/kills/`, named `kills_<date>_<time>_<mission>.csv`. A file is created
 on the mission's first kill. Columns:
 
 | Column | Content |

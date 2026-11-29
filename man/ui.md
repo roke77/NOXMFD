@@ -42,7 +42,7 @@ are read-only.
 ### Themes folder
 
 Theme files can also be dropped into the mod's themes folder, next to DOC's kneeboard folder:
-`BepInEx/plugins/NOXMFD/themes/` (created automatically when the plugin loads). Each `.json` file
+`BepInEx/config/NOXMFD/themes/` (created automatically when the plugin loads). Each `.json` file
 there shows as a theme row with a **FILE** tag. The folder is read when the game starts and again
 every time the UI page opens, so a new or edited file appears the next time you open CFG > UI.
 

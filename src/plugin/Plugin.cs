@@ -41,8 +41,15 @@ namespace NOXMFD
             TryBind("Immersion options", () => ImmersionConfig.Bind(Config)); // docs/radar-master-arms.md — radar/engine/master-arms start-state settings
             TryBind("Refresh rates", () => RatesConfig.Bind(Config));         // TLM/TGP rate + quality settings — MAP CFG and TGP CFG pages
             TryBind("Self callsign", () => SelfCallsign.Bind(Config));          // issue #107 - the pilot's own callsign, set on SQD
+            UserData.Dir = System.IO.Path.Combine(Paths.ConfigPath, "NOXMFD");
+            UserData.LogInfo = msg => Log?.LogInfo(msg);
+            UserData.LogWarning = msg => Log?.LogWarning(msg);
+            // Before anything reads a player file: the old home, plus the DLL's own folder for NOMM's nested install.
+            TryBind("Player files migration", () => UserData.MigrateFrom(
+                System.IO.Path.Combine(Paths.PluginPath, "NOXMFD"),
+                System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? ""));
             CustomCallsigns.LogWarning = msg => Log?.LogWarning(msg);           // same BepInEx-free seam as RouteStore
-            TryBind("Custom callsigns", () => CustomCallsigns.Load(System.IO.Path.Combine(Paths.PluginPath, "NOXMFD", "callsigns.txt")));   // issue #102 - before Squad builds its first state
+            TryBind("Custom callsigns", () => CustomCallsigns.Load(System.IO.Path.Combine(UserData.Dir, "callsigns.txt")));   // issue #102 - before Squad builds its first state
             TryBind("Harmony", HarmonyPatches.Init);                          // docs/radar-master-arms.md — spawn-default + Master Arm patches
             TryBind("JSON self-check", JsonLite.SelfCheck);                     // docs/hud-waypoint-indicator.md — pure parser, no C# test runner exists in this repo
             RouteStore.ConfigDir = Paths.ConfigPath;                           // injected so RouteStore.cs stays BepInEx-free
@@ -85,9 +92,9 @@ namespace NOXMFD
 
             // Read on every kill, so toggling it mid-mission takes effect at once.
             var killLog = Config.Bind("Kill log", "Enabled", false,
-                "Write every kill seen during a mission (yours, teammates', enemies', AI) to a CSV file, one file per mission, in BepInEx/plugins/NOXMFD/kills/. Columns: time, killer, killer_faction, victim, victim_faction, type (aircraft/vehicle/ship/building/missile), weapon (best-effort, blank for gun kills).");
+                "Write every kill seen during a mission (yours, teammates', enemies', AI) to a CSV file, one file per mission, in BepInEx/config/NOXMFD/kills/. Columns: time, killer, killer_faction, victim, victim_faction, type (aircraft/vehicle/ship/building/missile), weapon (best-effort, blank for gun kills).");
             KillLog.Enabled = () => killLog.Value;
-            KillLog.Dir = System.IO.Path.Combine(Paths.PluginPath, "NOXMFD", "kills");   // beside DOC's kneeboard and the themes folder
+            KillLog.Dir = System.IO.Path.Combine(UserData.Dir, "kills");   // beside DOC's kneeboard and the themes folder
             KillLog.LogWarning = msg => Log?.LogWarning(msg);
 
             // The BepInEx-owned Plugin component is destroyed during boot, so its OnDestroy cannot
@@ -113,7 +120,7 @@ namespace NOXMFD
         // missing folder as "no folder themes".
         private static string ThemesFolder()
         {
-            string dir = System.IO.Path.Combine(Paths.PluginPath, "NOXMFD", "themes");
+            string dir = System.IO.Path.Combine(UserData.Dir, "themes");
             try { System.IO.Directory.CreateDirectory(dir); }
             catch (Exception ex) { Log?.LogWarning($"[NOXMFD] Could not create themes folder {dir}: {ex.Message}"); }
             return dir;

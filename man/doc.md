@@ -6,7 +6,7 @@ keep on hand.
 ## Adding images
 
 Drop `.png`, `.jpg`, or `.jpeg` files into the mod's own kneeboard folder
-(`BepInEx/plugins/NOXMFD/kneeboard/`, created automatically as soon as the plugin loads). The index
+(`BepInEx/config/NOXMFD/kneeboard/`, created automatically as soon as the plugin loads). The index
 lists whatever's in there, in filesystem order — nothing to configure in-game.
 
 Reached from [MAIN](main.md) via **MD**, alongside [AKF](akf.md)/[MIS](mis.md)/[OBJ](obj.md)/

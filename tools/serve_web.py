@@ -492,7 +492,7 @@ THEMES = [
         "--no-hud-friendly": "#35b6ec", "--no-route-cyan": "#7fe3ff", "--no-target-orange": "#ff8a3d"}},
 ]
 THEME_STATE = {"active": "default"}
-# The plugin's drop-in themes folder (BepInEx/plugins/NOXMFD/themes) stands in as preview/themes here
+# The plugin's drop-in themes folder (BepInEx/config/NOXMFD/themes) stands in as preview/themes here
 # (gitignored with the rest of preview/): read on start and on theme.rescan, read-only like DEFAULT.
 THEMES_DIR = REPO / "preview" / "themes"
 # Option tokens (the SOI line's style and width): token → [(word, served CSS)], from ThemeColors.Options.

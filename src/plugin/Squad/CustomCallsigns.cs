@@ -4,7 +4,7 @@ using System.IO;
 
 namespace NOXMFD
 {
-    // A player's own callsign list (issue #102): BepInEx/plugins/NOXMFD/callsigns.txt replaces the SQD
+    // A player's own callsign list (issue #102): BepInEx/config/NOXMFD/callsigns.txt replaces the SQD
     // pickers' built-in list (callsigns.js) when it holds at least one valid name. Read once at
     // startup and sent in the SQD state. BCL-only so tools/tests links it directly.
     internal static class CustomCallsigns

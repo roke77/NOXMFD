@@ -75,6 +75,9 @@ NO XMFD for you, and keeps it up to date.
 
 </details>
 
+Your own files — `callsigns.txt`, kneeboard documents, theme files and kill logs — live in
+`BepInEx/config/NOXMFD/`, outside the plugin folder, so reinstalling or updating the mod keeps them.
+
 ## Features
 
 NO XMFD's features are built around flight immersion. It declutters Nuclear
