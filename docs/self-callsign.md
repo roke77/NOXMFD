@@ -132,6 +132,8 @@ Identity schema 2 splits the pilot's own callsign from the squad:
 - #102 (custom callsigns from a file) stays a separate feature.
   It shipped as `BepInEx/plugins/NOXMFD/callsigns.txt` (`CustomCallsigns.cs`): when present it
   replaces the fixed list, and favorites are filtered to the list in use (`PilotCallsign.Visible`).
+  The file later moved to `BepInEx/config/NOXMFD/callsigns.txt` with the other player files
+  (`UserData.cs`), out of the plugins folder mod managers wipe on reinstall.
 
 ## Release notes
 

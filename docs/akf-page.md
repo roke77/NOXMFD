@@ -219,7 +219,7 @@ receives, written by `KillLog` (`src/plugin/Akf/KillLog.cs`) from
 the SQD squad's, so a squadron filters by pilot name and `type` in the
 spreadsheet and only one member needs the mod running.
 
-- File: `BepInEx/plugins/NOXMFD/kills/kills_<local date>_<time>_<mission>.csv`
+- File: `BepInEx/config/NOXMFD/kills/kills_<local date>_<time>_<mission>.csv`
   (beside DOC's `kneeboard/` and `themes/`), created
   on the first logged kill (no empty files), UTF-8 with BOM for Excel, flushed
   per row so a crash keeps everything up to it.

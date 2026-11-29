@@ -15,16 +15,22 @@ namespace NOXMFD
 
         internal static string Dir = ".";
 
-        // Everything that used to sit in the plugins folder; anything else there (the DLL) stays put.
+        // Never migrated from even when listed: BepInEx/plugins itself, for a DLL dropped straight into
+        // it, where kneeboard/ or themes/ would belong to other mods.
+        internal static string? ForeignDir;
+
+        // The player's files; anything else in a legacy folder (the DLL) stays put.
         internal static readonly string[] Entries = { "callsigns.txt", "kneeboard", "themes", "kills" };
 
-        // Moves Entries out of each legacy folder into Dir. A file already in Dir wins: the legacy copy
-        // stays where it is, with a warning. Moving (not copying) keeps a second run a no-op and leaves
-        // no stale copy behind for the player to keep editing. Folders are flat, so only their
-        // top-level files move.
+        // Moves Entries out of each legacy folder (the plugins-folder location releases up to 0.85.0
+        // used) into Dir; removable once no supported install predates that. A file already in Dir
+        // wins: the legacy copy stays where it is, with a warning. Moving (not copying) keeps a second
+        // run a no-op and leaves no stale copy behind for the player to keep editing. Folders are
+        // flat, so only their top-level files move.
         internal static void MigrateFrom(params string[] legacyDirs)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Full(Dir) };
+            if (ForeignDir != null) seen.Add(Full(ForeignDir));
             foreach (string legacy in legacyDirs)
             {
                 if (string.IsNullOrEmpty(legacy) || !seen.Add(Full(legacy)) || !Directory.Exists(legacy)) continue;
@@ -36,7 +42,8 @@ namespace NOXMFD
                     else if (Directory.Exists(src))
                     {
                         foreach (string f in SafeFiles(src)) Move(f, Path.Combine(dst, Path.GetFileName(f)));
-                        try { Directory.Delete(src); } catch (IOException) { } // non-empty (a conflict) stays
+                        // Best effort: a non-empty folder (a conflict) or a locked one just stays behind.
+                        try { Directory.Delete(src); } catch (Exception) { }
                     }
                 }
             }

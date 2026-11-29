@@ -21,9 +21,12 @@ public sealed class UserDataTests
             Write(Path.Combine(nested, "NOXMFD.dll"), "dll");
             Write(Path.Combine(nested, "kneeboard", "b.png"), "b");
             Write(Path.Combine(target, "themes", "x.json"), "new");
+            string plugins = Path.Combine(root, "plugins");
+            Write(Path.Combine(plugins, "themes", "other-mod.json"), "theirs");
             UserData.Dir = target;
+            UserData.ForeignDir = plugins;
 
-            UserData.MigrateFrom(legacy, nested, legacy);
+            UserData.MigrateFrom(legacy, nested, legacy, plugins);
             UserData.MigrateFrom(legacy, nested); // second run: nothing left to do, nothing breaks
 
             Assert.Equal("VIPER", File.ReadAllText(Path.Combine(target, "callsigns.txt")));
@@ -35,10 +38,12 @@ public sealed class UserDataTests
             Assert.False(Directory.Exists(Path.Combine(legacy, "kneeboard")));
             Assert.True(File.Exists(Path.Combine(nested, "NOXMFD.dll")));
             Assert.False(File.Exists(Path.Combine(target, "NOXMFD.dll")));
+            Assert.True(File.Exists(Path.Combine(plugins, "themes", "other-mod.json")));
         }
         finally
         {
             UserData.Dir = prevDir;
+            UserData.ForeignDir = null;
             try { Directory.Delete(root, true); } catch (IOException) { }
         }
     }

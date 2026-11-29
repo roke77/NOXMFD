@@ -44,7 +44,8 @@ namespace NOXMFD
             UserData.Dir = System.IO.Path.Combine(Paths.ConfigPath, "NOXMFD");
             UserData.LogInfo = msg => Log?.LogInfo(msg);
             UserData.LogWarning = msg => Log?.LogWarning(msg);
-            // Before anything reads a player file: the old home, plus the DLL's own folder for NOMM's nested install.
+            UserData.ForeignDir = Paths.PluginPath;
+            // Before anything reads a player file: the plugins-folder location, plus the DLL's own folder for NOMM's nested install.
             TryBind("Player files migration", () => UserData.MigrateFrom(
                 System.IO.Path.Combine(Paths.PluginPath, "NOXMFD"),
                 System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? ""));
