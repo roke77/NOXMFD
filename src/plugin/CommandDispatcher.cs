@@ -92,7 +92,8 @@ namespace NOXMFD
         public string payload; // sqd.send : the payload itself (small text only)
         public float  wx;      // wpt.add-waypoint / wpt.add-navigation-point / wpt.add-steerpoint / tgp.slew : floating-origin-corrected X
         public float  wz;      // wpt.add-waypoint / wpt.add-navigation-point / wpt.add-steerpoint / tgp.slew : floating-origin-corrected Z
-        public string? text;   // wpt.import* portable JSON, layout.save's DataJson blob, td.designate's payload
+        public string? text;   // wpt.import* portable JSON, layout.save's DataJson blob, td.designate's payload,
+                                // keybind.import's KeybindFile JSON
                                 // theme.set-color : the #rrggbb value; theme.import : the share code
     }
 #pragma warning restore CS0649
@@ -248,6 +249,7 @@ namespace NOXMFD
                 { "keybind.cancel-axis",    e => Keybinds.CancelAxisCapture() },
                 { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.bind ?? string.Empty)) },
                 { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.bind ?? string.Empty, e.on)) },
+                { "keybind.import",          e => Keybinds.Import(e.text) },   // logs its own refusal reason
                 // Input-while-unfocused toggle — the /keybinds page's first entry, not a bind (no
                 // key/joy/axis source of its own).
                 { "keybind.set-bg-input", e => Keybinds.SetBackgroundInput(e.on) },

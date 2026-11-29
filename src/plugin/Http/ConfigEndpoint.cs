@@ -39,6 +39,14 @@ namespace NOXMFD
             finally { try { ctx.Response.Close(); } catch { } }
         }
 
+        // The KEY page's EXPORT file (KeybindFile). The page's link names the download.
+        internal static void ServeKeybindsExport(HttpListenerContext ctx)
+        {
+            try { TelemetryServer.WriteJson(ctx, Keybinds.Export(), "/keybinds-export"); }
+            catch (Exception ex) { TelemetryServer.LogHttpFailure(ctx, "/keybinds-export", ex); }
+            finally { try { ctx.Response.Close(); } catch { } }
+        }
+
         // remoteKeybindsSamePc is request-specific, so the SSE connection and REST fallback both
         // build through this method instead of sharing one process-wide JSON cache.
         internal static string BuildKeybindsConfig(HttpListenerContext ctx)

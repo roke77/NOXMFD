@@ -530,6 +530,47 @@ document.addEventListener('keydown', function (e) {
   if (conflict && e.key === 'Escape') { e.preventDefault(); resolveConflict('cancel'); }
 });
 
+// ── Import ───────────────────────────────────────────────────────────────────────────────────
+// EXPORT is a plain download link. IMPORT reads the picked file here and checks it first
+// (KeybindsFile.check), then asks before replacing anything: the plugin backs the .cfg up, but only
+// one generation.
+var importEl = document.getElementById('kb-import-dlg');
+var importFile = document.getElementById('kb-import-file');
+var importOk = document.getElementById('kb-import-ok');
+var importText = null;
+
+document.getElementById('kb-import').onclick = function () { importFile.value = ''; importFile.click(); };
+importFile.onchange = function () {
+  var f = importFile.files && importFile.files[0];
+  if (f) f.text().then(showImport, function () { showImport(''); });
+};
+
+function showImport(text) {
+  var r = KeybindsFile.check(text, binds.map(function (b) { return b.id; }));
+  importText = r.error ? null : r.text;
+  var body = document.getElementById('kb-import-body');
+  body.textContent = '';
+  var lines = r.error
+    ? [r.error]
+    : ['Replaces the keybinds of ' + r.known + ' function' + (r.known === 1 ? '' : 's') + " with the file's.",
+       "Functions the file doesn't list keep theirs."]
+        .concat(r.unknown ? [r.unknown + ' entr' + (r.unknown === 1 ? 'y' : 'ies') + " this version doesn't have will be skipped."] : []);
+  lines.forEach(function (t) { var d = document.createElement('div'); d.textContent = t; body.appendChild(d); });
+  importOk.hidden = !importText;
+  importEl.hidden = false;
+  (importText ? importOk : document.getElementById('kb-import-cancel')).focus();
+}
+
+function closeImport() { importText = null; importEl.hidden = true; }
+importOk.onclick = function () {
+  if (importText) sendConfigCommand('keybind.import', { text: importText }).catch(function () {});
+  closeImport();
+};
+document.getElementById('kb-import-cancel').onclick = closeImport;
+document.addEventListener('keydown', function (e) {
+  if (!importEl.hidden && e.key === 'Escape') { e.preventDefault(); closeImport(); }
+});
+
 // ── Keyboard capture (browser-side) ──────────────────────────────────────────────────────────
 function keyCellClick(id) {
   if (capturing) sendConfigCommand('keybind.cancel-joy', {}).catch(function () {});

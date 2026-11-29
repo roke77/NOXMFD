@@ -173,6 +173,25 @@ against loopback and local interface addresses. The KEY page shows a warning whe
 game PC already polls the physical keyboard/HOTAS locally; enabling the browser listener on that
 same machine can send the same keypress twice.
 
+## Export and import
+
+Moves a keybind setup between installs and PCs (a WSO bringing their binds to the game PC) and
+backs one up. **EXPORT** is a plain download link to
+`GET /keybinds-export` (`Keybinds.Export`, format in `KeybindFile.cs`): every bind id with its
+key, joystick button and axis, each with its full `JoystickIdentity`, unset sources left out.
+**IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format, version,
+the 16 KB command limit, how many ids this version knows) and asks before sending it as
+`keybind.import`. `Keybinds.Import` is all or nothing: a bad file or an unknown key name refuses
+it before any value changes. Otherwise each listed bind gets exactly the file's sources, unlisted
+binds keep theirs, the `.cfg` is backed up and saved once (`WriteBatch`), and `RepinJoysticks`
+runs again to move the imported stick numbers to their devices on this PC.
+
+The import does not apply the Layout Preset duplicate rule (`KeybindConflict`): a file exported
+from a valid setup can't break it, and a hand-edited one only makes two binds share a key.
+
+A separate keyboard layout per remote browser (the WSO keeping their own keys while the pilot
+keeps theirs) is not part of this; the file format is what it would build on.
+
 ## Plumbing
 
 - `GET /keybinds-config` — the bind registry (id, section title, label, description,

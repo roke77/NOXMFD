@@ -66,6 +66,25 @@ name, and `SHIFT+G` is a different key from `G`.
 - **Cancelling** — `Esc`, or click the button again, stops listening and leaves the box as it was.
   Typing in the box switches back to the ordinary text search.
 
+### Export and import
+
+**EXPORT**, next to Find by key press, saves every keybind (keyboard keys, joystick/HOTAS buttons
+and axes) to a file, `noxmfd-keybinds.json`. Keep it as a backup, or send it to another player.
+
+**IMPORT** loads such a file. Pick it and the page says how many functions it will change before
+anything happens; **IMPORT** applies it, **CANCEL** or `Esc` leaves your keybinds as they were.
+
+- Every function the file lists gets exactly the file's keybinds, including "not bound".
+  Functions the file doesn't list, such as ones added in a newer version of the mod, keep yours.
+- Joystick/HOTAS binds follow their device: on the PC that made the file they land on the same
+  stick even if it is now numbered differently, and on another PC on a stick of the same model.
+  A bind whose stick isn't connected keeps the file's stick number, so it can answer whichever
+  stick has that number until you bind it again.
+- The keybinds you had before the import are kept as a backup in
+  `BepInEx/config/com.roque.NOXMFD.cfg.bak`, until the next keybind change replaces that backup.
+- A file that isn't a keybinds export, or that comes from a newer version of the mod, is refused
+  and nothing changes.
+
 ## Binding a function
 
 Every row shows its function, then a **KEYBOARD** cell and a **JOYSTICK / HOTAS** cell. An unbound
