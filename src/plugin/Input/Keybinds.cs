@@ -979,10 +979,7 @@ namespace NOXMFD
 
             Disarm();
             _conflict = null;
-            BackupNow();
-            bool save = _configFile.SaveOnConfigSet;
-            _configFile.SaveOnConfigSet = false;
-            try
+            WriteBatch("keybind import", () =>
             {
                 foreach (var (b, e, sc) in apply)
                 {
@@ -994,11 +991,7 @@ namespace NOXMFD
                         b.AxisJoyDevEntry!.Value = e.AxisDev; b.AxisInvertEntry!.Value = e.Invert;
                     }
                 }
-                _configFile.Save();
-            }
-            // The binds already apply in memory; only persisting them failed.
-            catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] keybind import: .cfg save failed, binds imported for this session only: {ex.Message}"); }
-            finally { _configFile.SaveOnConfigSet = save; }
+            });
             _joyCount = -1;
             ConfigChanged();
             Plugin.Log?.LogInfo($"[NOXMFD] keybind import: {apply.Count} bind(s) set, {unknown} unknown id(s) skipped.");
@@ -1142,20 +1135,31 @@ namespace NOXMFD
             Plugin.Log?.LogInfo($"[NOXMFD] {ids.Count} joystick(s) [{string.Join(", ", list)}]: re-pinned {moves.Count} bind(s) to their devices, recorded the device for {learns.Count}.");
             if (moves.Count + learns.Count == 0 || _configFile == null) return;
 
-            BackupNow();
-            bool save = _configFile.SaveOnConfigSet;
-            _configFile.SaveOnConfigSet = false;   // one .cfg write for the whole re-pin, not one per bind
-            try
+            // A failed save costs nothing lasting: the next startup re-pins from the device entries.
+            WriteBatch("joystick re-pin", () =>
             {
                 foreach (Action write in moves) write();
                 foreach (Action write in learns) write();
+            });
+            ConfigChanged();
+        }
+
+        // Backs the .cfg up, runs `writes`, and saves once at the end instead of once per changed
+        // entry (BepInEx saves the whole file on every set). A failed save leaves the new values
+        // applied in memory, for this session only.
+        private static void WriteBatch(string what, Action writes)
+        {
+            if (_configFile == null) return;
+            BackupNow();
+            bool save = _configFile.SaveOnConfigSet;
+            _configFile.SaveOnConfigSet = false;
+            try
+            {
+                writes();
                 _configFile.Save();
             }
-            // The new numbers already apply in memory; only persisting them failed, and the next
-            // startup re-pins from the device entries anyway.
-            catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] joystick re-pin: .cfg save failed, binds re-pinned for this session only: {ex.Message}"); }
+            catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] {what}: .cfg save failed, applied for this session only: {ex.Message}"); }
             finally { _configFile.SaveOnConfigSet = save; }
-            ConfigChanged();
         }
 
         // A bind with a number but no saved device records whichever device holds that number now, so
