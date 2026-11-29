@@ -59,6 +59,10 @@
       <label class="kb-sr" for="kb-find">Find a function</label>
       <input id="kb-find" type="search" placeholder="FIND FUNCTION OR KEY" autocomplete="off" spellcheck="false">
       <button class="kb-find-press" id="kb-find-press" title="Press a key or joystick button to list what it is bound to">FIND BY KEY PRESS</button>
+      <!-- Every bind to a .json file and back (Keybinds.Export / Keybinds.Import, KeybindFile.cs). -->
+      <a class="kb-find-press kb-io" id="kb-export" href="/keybinds-export" download="noxmfd-keybinds.json" title="Save every keybind to a file">EXPORT</a>
+      <button class="kb-find-press kb-io" id="kb-import" title="Load keybinds from an exported file">IMPORT</button>
+      <input type="file" id="kb-import-file" accept=".json,application/json" hidden>
     </div>
     <main class="kb-main" id="kb-main">
       <!-- Plain on/off settings, not binds — no key/joy/axis source of their own, so they're
@@ -84,6 +88,18 @@
     </div>
   </div>
 
+  <!-- Confirms an IMPORT, or says why the picked file can't be imported; filled by keybinds.js. -->
+  <div class="preset-kp-scrim" id="kb-import-dlg" hidden>
+    <div class="preset-kp kb-conflict-box" role="alertdialog" aria-modal="true" aria-labelledby="kb-import-title" aria-describedby="kb-import-body">
+      <div class="preset-kp-title" id="kb-import-title">IMPORT KEYBINDS</div>
+      <div class="kb-conflict-body" id="kb-import-body"></div>
+      <div class="preset-kp-actions kb-conflict-actions">
+        <button type="button" class="preset-kp-btn replace" id="kb-import-ok">IMPORT</button>
+        <button type="button" class="preset-kp-btn" id="kb-import-cancel">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
   <!-- shown while /keybinds-config is unreachable (plugin not running) -->
   <div class="mfd-empty" id="kb-empty"><span class="mfd-empty-title">KEYBINDS</span>&mdash; UNAVAILABLE &mdash;</div>
 </div>
@@ -91,6 +107,7 @@
 <script src="/assets/services/send-command.js"></script>
 <script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
 <script src="/assets/pages/keybinds/keybinds-groups.js"></script>
+<script src="/assets/pages/keybinds/keybinds-file.js"></script>
 <script src="/assets/services/remote-keybinds.js"></script>
 <script src="/assets/services/rail-collapse.js"></script>
 <script src="/assets/pages/keybinds/keybinds.js"></script>

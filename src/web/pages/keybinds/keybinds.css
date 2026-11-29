@@ -127,6 +127,7 @@ html, body { overflow: hidden; }
   cursor: pointer;
 }
 .kb-find-press:hover { border-color: var(--no-green-dim); }
+.kb-find-press.kb-io { min-width: 0; display: inline-flex; align-items: center; text-decoration: none; }
 .kb-find-press.capturing { color: var(--no-amber); border-color: var(--no-amber); animation: kb-blink 1s step-end infinite; }
 .kb-find input::placeholder { color: var(--no-green-mid); }
 .kb-find input:focus { outline: 1px solid var(--no-amber); outline-offset: -1px; }

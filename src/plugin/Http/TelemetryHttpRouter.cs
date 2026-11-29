@@ -59,6 +59,8 @@ namespace NOXMFD
                 ConfigEndpoint.ServeColorsOverride(ctx);
             else if (path == "/keybinds-config")
                 ConfigEndpoint.ServeKeybindsConfig(ctx);
+            else if (path == "/keybinds-export")
+                ConfigEndpoint.ServeKeybindsExport(ctx);
             else if (path == "/soi-instances")
                 TelemetryServer.ServeSoiInstances(ctx);
             else if (path == "/soi-excluded")

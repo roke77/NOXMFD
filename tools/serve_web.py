@@ -1424,6 +1424,43 @@ def _kb_taken(row, uses):
     return True
 
 
+# Mirrors KeybindFile.cs/Keybinds.Export: every bind's sources by id, unset ones left out.
+def _keybinds_export():
+    binds = {}
+    for b in KEYBINDS:
+        e = {}
+        if b.get("key"):
+            e["key"] = b["key"]
+        if b.get("joyButton", -1) >= 0:
+            e.update(joy=b["joyButton"], joyNum=b.get("joyNum", 0), joyDev="|" + b.get("joyDevice", ""))
+        if b.get("axis", -1) >= 0:
+            e.update(axis=b["axis"], axisNum=b.get("axisNum", 0), axisDev="|" + b.get("axisDevice", ""))
+            if b.get("axisInvert"):
+                e["invert"] = True
+        binds[b["id"]] = e
+    return json.dumps({"format": "noxmfd-keybinds", "version": 1, "binds": binds}, indent=2).encode("utf-8")
+
+
+# Mirrors Keybinds.Import: a named bind gets exactly the file's sources, an unnamed one keeps its own.
+def _keybinds_import(text):
+    try:
+        f = json.loads(text)
+    except ValueError:
+        return
+    if not isinstance(f, dict) or f.get("format") != "noxmfd-keybinds" or not isinstance(f.get("binds"), dict):
+        return
+    for b in KEYBINDS:
+        e = f["binds"].get(b["id"])
+        if not isinstance(e, dict):
+            continue
+        if "key" in b:
+            b["key"] = e.get("key", "")
+        if "joyButton" in b:
+            b["joyButton"], b["joyNum"] = e.get("joy", -1), e.get("joyNum", 0)
+        if "axis" in b:
+            b["axis"], b["axisNum"], b["axisInvert"] = e.get("axis", -1), e.get("axisNum", 0), bool(e.get("invert"))
+
+
 def _keybinds_command(env):
     cmd, bind = env.get("cmd", ""), env.get("bind", "")
     row = next((b for b in KEYBINDS if b["id"] == bind), None)
@@ -1473,6 +1510,8 @@ def _keybinds_command(env):
         row["axisInvert"] = False
     elif cmd == "keybind.set-axis-invert" and row is not None:
         row["axisInvert"] = bool(env.get("on", False))
+    elif cmd == "keybind.import":
+        _keybinds_import(env.get("text", ""))
     elif cmd == "keybind.set-bg-input":
         KB_STATE["bgInput"] = bool(env.get("on", False))
     elif cmd == "keybind.set-radar-on-start":
@@ -1561,6 +1600,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(_soi_excluded_json(cid), 'application/json; charset=utf-8')
         if path == '/keybinds-config':
             return self._send(_keybinds_config(), 'application/json; charset=utf-8')
+        if path == '/keybinds-export':
+            return self._send(_keybinds_export(), 'application/json; charset=utf-8')
         if path == '/__sysdmg':
             return self._send(_sysdmg(parsed.query), 'application/json; charset=utf-8')
         if path == '/rates-config':

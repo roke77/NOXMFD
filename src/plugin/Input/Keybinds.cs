@@ -932,6 +932,79 @@ namespace NOXMFD
             return true;
         }
 
+        // ── Export / import (KEY page, KeybindFile) ──────────────────────────────────────────────────
+        // Read on the HTTP thread like /keybinds-config: plain ConfigEntry reads of a registry built once.
+        internal static string Export()
+        {
+            var rows = new List<KeyValuePair<string, KeybindFile.Entry>>(_binds.Count);
+            foreach (BindDef b in _binds)
+            {
+                var e = new KeybindFile.Entry();
+                if (b.KeyEntry != null) e.Key = KeyName(b.KeyEntry.Value);
+                if (b.JoyEntry != null) { e.Joy = b.JoyEntry.Value; e.JoyNum = b.JoyNumEntry!.Value; e.JoyDev = b.JoyDevEntry!.Value; }
+                if (b.AxisEntry != null)
+                {
+                    e.Axis = b.AxisEntry.Value; e.AxisNum = b.AxisJoyNumEntry!.Value;
+                    e.AxisDev = b.AxisJoyDevEntry!.Value; e.Invert = b.AxisInvertEntry!.Value;
+                }
+                rows.Add(new KeyValuePair<string, KeybindFile.Entry>(b.Id, e));
+            }
+            return KeybindFile.Build(rows);
+        }
+
+        // Every bind the file names gets exactly the file's sources (a source it leaves out is
+        // cleared); a bind it doesn't name, one newer than the file, keeps its own. All or nothing:
+        // a bad file or key name refuses the import before anything changes. One .cfg backup and one
+        // save for the whole file, then the joystick numbers re-pin to where their devices are on
+        // this PC (RepinJoysticks).
+        internal static bool Import(string? text)
+        {
+            Dictionary<string, KeybindFile.Entry>? file = KeybindFile.Parse(text, out string error);
+            if (file == null) { Plugin.Log?.LogWarning($"[NOXMFD] keybind import refused: {error}."); return false; }
+            var apply = new List<(BindDef Bind, KeybindFile.Entry Entry, KeyboardShortcut Key)>(file.Count);
+            int unknown = 0;
+            foreach (var kv in file)
+            {
+                BindDef? b = FindBind(kv.Key);
+                if (b == null) { unknown++; continue; }
+                KeyboardShortcut sc = KeyboardShortcut.Empty;
+                if (b.KeyEntry != null && kv.Value.Key.Length > 0 && !TryParseChord(kv.Value.Key, out sc))
+                {
+                    Plugin.Log?.LogWarning($"[NOXMFD] keybind import refused: '{kv.Key}' has an unknown key '{kv.Value.Key}'.");
+                    return false;
+                }
+                apply.Add((b, kv.Value, sc));
+            }
+            if (_configFile == null) return false;
+
+            Disarm();
+            _conflict = null;
+            BackupNow();
+            bool save = _configFile.SaveOnConfigSet;
+            _configFile.SaveOnConfigSet = false;
+            try
+            {
+                foreach (var (b, e, sc) in apply)
+                {
+                    if (b.KeyEntry != null) b.KeyEntry.Value = sc;
+                    if (b.JoyEntry != null) { b.JoyEntry.Value = e.Joy; b.JoyNumEntry!.Value = e.JoyNum; b.JoyDevEntry!.Value = e.JoyDev; }
+                    if (b.AxisEntry != null)
+                    {
+                        b.AxisEntry.Value = e.Axis; b.AxisJoyNumEntry!.Value = e.AxisNum;
+                        b.AxisJoyDevEntry!.Value = e.AxisDev; b.AxisInvertEntry!.Value = e.Invert;
+                    }
+                }
+                _configFile.Save();
+            }
+            // The binds already apply in memory; only persisting them failed.
+            catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] keybind import: .cfg save failed, binds imported for this session only: {ex.Message}"); }
+            finally { _configFile.SaveOnConfigSet = save; }
+            _joyCount = -1;
+            ConfigChanged();
+            Plugin.Log?.LogInfo($"[NOXMFD] keybind import: {apply.Count} bind(s) set, {unknown} unknown id(s) skipped.");
+            return true;
+        }
+
         // Rewired ignores ALL joystick input while the app isn't focused (ignoreInputWhenAppNotInFocus
         // defaults on), and Unity throttles an unfocused app unless runInBackground is set. Together
         // that means a same-PC browser user has to keep the GAME focused for the stick to work — which
