@@ -856,9 +856,12 @@ function applyConfig(cfg) {
     if (r) rejectSeq = r.seq;
 }
 
+// The page's own remote listener takes the fetched config too: opened standalone, no shell push
+// reaches it, so it would keep listening with the keyboard layer set it loaded with.
 function refresh() {
   return fetch('/keybinds-config', { cache: 'no-store' }).then(function (r) { return r.json(); })
-    .then(applyConfig).catch(function () { panelEl.classList.add('unavailable'); });
+    .then(function (cfg) { RemoteKeybinds.applyConfig(cfg); applyConfig(cfg); })
+    .catch(function () { panelEl.classList.add('unavailable'); });
 }
 
 // Embedded pages normally receive capture completion over SSE. A short-lived poll exists only
