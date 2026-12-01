@@ -115,7 +115,7 @@ without a DOM — the page keeps the elements and live state and passes what the
 same move the shell makes with `nav-model.js` / `classic-paging.js`. Named for what it does:
 `map-transform.js` (world⇄pixel maths), `bdf-funds.js` (the magnitude-band money format),
 `keybinds-keymap.js` (KeyboardEvent ⇄ Unity KeyCode names, including Ctrl/Alt/Shift chords), `keybinds-groups.js` (the KEY page's flight-order grouping, bound counts, search text and joystick-cell device hover text), `keybinds-file.js` (the KEY page's IMPORT pre-check of a picked keybinds file), `remote-keybinds.js` (the
-per-browser KEY-page listener that maps configured keys into `/command` posts), `wpt-route.js`
+per-browser KEY-page listener that maps configured keys, or the chosen keyboard layer's, into `/command` posts), `wpt-route.js`
 (navigation display derivation — bearing/distance math, effective route/steer target selection,
 and client-side pre-validation for pasted JSON; the actual navigation data and its mutation live
 server-side in `RouteStore`, not here — see

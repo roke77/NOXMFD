@@ -250,6 +250,12 @@ namespace NOXMFD
                 { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.bind ?? string.Empty)) },
                 { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.bind ?? string.Empty, e.on)) },
                 { "keybind.import",          e => Keybinds.Import(e.text) },   // logs its own refusal reason
+                // Keyboard layers for remote browsers (docs/keyboard-layers.md, KeyLayerStore): `group`
+                // is the layer id, which the browser picks on create.
+                { "keylayer.create",  e => Log("layer-create",  e.group, KeyLayerStore.Create(e.group, e.wname, e.text)) },
+                { "keylayer.rename",  e => Log("layer-rename",  e.group, KeyLayerStore.Rename(e.group, e.wname)) },
+                { "keylayer.delete",  e => Log("layer-delete",  e.group, KeyLayerStore.Delete(e.group)) },
+                { "keylayer.set-key", e => Log("layer-set-key", e.bind,  KeyLayerStore.SetKey(e.group, e.bind, e.key)) },
                 // Input-while-unfocused toggle — the /keybinds page's first entry, not a bind (no
                 // key/joy/axis source of its own).
                 { "keybind.set-bg-input", e => Keybinds.SetBackgroundInput(e.on) },

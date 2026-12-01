@@ -85,6 +85,28 @@ anything happens; **IMPORT** applies it, **CANCEL** or `Esc` leaves your keybind
 - A file that isn't a keybinds export, or that comes from a newer version of the mod, is refused
   and nothing changes.
 
+### Keyboard layers
+
+A second device that sends keybinds to the game (REMOTE KEYBINDS, under
+[Settings](#input--display)) can use its own keyboard keys instead of the game PC's. That suits a
+two-seat setup: the pilot keeps their keys on the game PC, and a WSO on another PC uses theirs.
+
+The **KEYBOARD** picker under the search box chooses whose keys this browser uses: **GAME PC**, or
+a keyboard layer. It is also what the Keyboard column shows and edits.
+
+- **NEW LAYER** makes a layer from the keyboard keys shown now, names it, and picks it for this
+  browser. Pick it the same way on the device that should use it.
+- In a layer, change keys the usual way. A function the layer has no key for does nothing from that
+  device: it doesn't fall back to the game PC's key. A key already used in the layer asks to keep
+  both or replace, as on the game PC.
+- Joystick/HOTAS binds always belong to the game PC and stay editable in any view. SAVE/LOAD
+  LAYOUT keys are shared by every browser and show `SET ON GAME PC` in a layer.
+- **RENAME** and **DELETE** act on the layer shown. A device using a deleted layer goes back to the
+  game PC keys.
+- Layers are saved on the game PC (`BepInEx/config/com.roque.NOXMFD.key-layers.json`), so clearing
+  a browser's data only forgets which layer it picked. Up to 8 layers.
+- EXPORT and IMPORT act on the game PC keys, so they're hidden while a layer is shown.
+
 ## Binding a function
 
 Every row shows its function, then a **KEYBOARD** cell and a **JOYSTICK / HOTAS** cell. An unbound

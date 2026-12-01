@@ -17,7 +17,10 @@ if (window.parent !== window) {
   if (back) back.parentNode.remove();   // its slot too, so the title sits at the edge
 }
 
-var binds     = [];      // last /keybinds-config payload
+var serverBinds = [];    // last /keybinds-config payload's binds (the game PC's)
+var binds     = [];      // what the page shows: serverBinds, with the shown keyboard layer's keys
+var layers    = [];      // keyboard layers (KeyLayerStore), from the same payload
+var layerId   = '';      // this browser's layer id (RemoteKeybinds.readLayer), '' = the game PC
 var notes     = {};      // per-section shared-behaviour note, keyed by the server's section title
 var capturing = null;    // plugin-side joy/axis capture: bind id or null (server state, mirrored)
 var capturingKind = null; // 'joy' | 'axis' | null — which capture `capturing` refers to
@@ -246,6 +249,7 @@ function cell(bind, kind) {
   clear.onclick = function (e) {
     e.stopPropagation();
     if (kbCapture === bind.id) kbCapture = null;
+    if (kind === 'key' && inLayer(bind.id)) { setLayerKey(bind.id, ''); return; }
     var cmd  = kind === 'key' ? 'keybind.set-key' : 'keybind.clear-joy';
     var args = kind === 'key' ? { bind: bind.id, key: '' } : { bind: bind.id };
     sendConfigCommand(cmd, args).catch(function () {});
@@ -318,7 +322,10 @@ function buildRow(b) {
     row.appendChild(axisCell(b));
   } else if (b.key !== undefined && b.joyButton === undefined) {
     // Key-only row (e.g. SAVE/LOAD LAYOUT): browser-side only, deliberately no joystick/HOTAS option.
-    row.appendChild(cell(b, 'key'));
+    // Not part of a keyboard layer: every browser uses the game PC's key for it.
+    row.appendChild(activeLayer() && !RemoteKeybinds.isRemoteBind(b.id)
+      ? textEl('span', 'kb-na', (b.key ? displayName(b.key) + ' · ' : '') + 'SET ON GAME PC')
+      : cell(b, 'key'));
     row.appendChild(textEl('span', 'kb-na', 'KEYBOARD ONLY'));
   } else {
     row.appendChild(cell(b, 'key'));
@@ -388,6 +395,7 @@ function render() {
   document.getElementById('kb-count').textContent = bound + ' / ' + all + ' BOUND';
   renderRail(groups);
   renderSettings();
+  renderLayer();
 
   rowsEl.textContent = '';
   var shown = 0;
@@ -517,6 +525,19 @@ function showConflict(c) {
 
 function resolveConflict(action) {
   if (!conflict) return;
+  if (conflict.local) {
+    var c = conflict, layer = activeLayer();
+    conflict = null;
+    conflictEl.hidden = true;
+    if (layer && action !== 'cancel') {
+      if (action === 'replace')
+        c.ids.forEach(function (o) {
+          if (RemoteKeybinds.isRemoteBind(o)) sendConfigCommand('keylayer.set-key', { group: layer.id, bind: o, key: '' }).catch(function () {});
+        });
+      sendConfigCommand('keylayer.set-key', { group: layer.id, bind: c.bind, key: c.key }).catch(function () {});
+    }
+    return;
+  }
   sendConfigCommand('keybind.resolve', { group: action }).catch(function () {});
   conflict = null;
   conflictEl.hidden = true;
@@ -530,14 +551,57 @@ document.addEventListener('keydown', function (e) {
   if (conflict && e.key === 'Escape') { e.preventDefault(); resolveConflict('cancel'); }
 });
 
+// ── Dialog ───────────────────────────────────────────────────────────────────────────────────
+// One prompt for IMPORT and the keyboard layer NEW/RENAME/DELETE. opts: title, lines (text rows),
+// input ({value, placeholder}) or none, ok (button text; none = nothing to confirm, CANCEL only),
+// validate(text) → error text or '', onOk(text).
+var dlgEl = document.getElementById('kb-dlg');
+var dlgInput = document.getElementById('kb-dlg-input');
+var dlgOk = document.getElementById('kb-dlg-ok');
+var dlgOpts = null;
+
+function openDlg(opts) {
+  dlgOpts = opts;
+  document.getElementById('kb-dlg-title').textContent = opts.title;
+  var body = document.getElementById('kb-dlg-body');
+  body.textContent = '';
+  (opts.lines || []).forEach(function (t) { body.appendChild(textEl('div', '', t)); });
+  dlgInput.hidden = !opts.input;
+  dlgInput.value = opts.input ? opts.input.value || '' : '';
+  dlgInput.placeholder = opts.input ? opts.input.placeholder || '' : '';
+  document.getElementById('kb-dlg-error').textContent = '';
+  dlgOk.hidden = !opts.ok;
+  dlgOk.textContent = opts.ok || '';
+  dlgEl.hidden = false;
+  if (opts.input) { dlgInput.focus(); dlgInput.select(); }
+  else (opts.ok ? dlgOk : document.getElementById('kb-dlg-cancel')).focus();
+}
+
+function closeDlg() { dlgOpts = null; dlgEl.hidden = true; }
+
+function confirmDlg() {
+  var opts = dlgOpts;
+  if (!opts || !opts.ok) return;
+  var text = dlgInput.value.trim();
+  var problem = opts.validate ? opts.validate(text) : '';
+  if (problem) { document.getElementById('kb-dlg-error').textContent = problem; return; }
+  closeDlg();
+  opts.onOk(text);
+}
+
+dlgOk.onclick = confirmDlg;
+document.getElementById('kb-dlg-cancel').onclick = closeDlg;
+document.addEventListener('keydown', function (e) {
+  if (dlgEl.hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeDlg(); }
+  else if (e.key === 'Enter' && e.target === dlgInput) { e.preventDefault(); confirmDlg(); }
+});
+
 // ── Import ───────────────────────────────────────────────────────────────────────────────────
 // EXPORT is a plain download link. IMPORT reads the picked file here and checks it first
 // (KeybindsFile.check), then asks before replacing anything: the plugin backs the .cfg up, but only
-// one generation.
-var importEl = document.getElementById('kb-import-dlg');
+// one generation. Both act on the game PC's binds, so they're hidden while a layer is shown.
 var importFile = document.getElementById('kb-import-file');
-var importOk = document.getElementById('kb-import-ok');
-var importText = null;
 
 document.getElementById('kb-import').onclick = function () { importFile.value = ''; importFile.click(); };
 importFile.onchange = function () {
@@ -546,30 +610,126 @@ importFile.onchange = function () {
 };
 
 function showImport(text) {
-  var r = KeybindsFile.check(text, binds.map(function (b) { return b.id; }));
-  importText = r.error ? null : r.text;
-  var body = document.getElementById('kb-import-body');
-  body.textContent = '';
-  var lines = r.error
-    ? [r.error]
-    : ['Replaces the keybinds of ' + r.known + ' function' + (r.known === 1 ? '' : 's') + " with the file's.",
-       "Functions the file doesn't list keep theirs."]
-        .concat(r.unknown ? [r.unknown + ' entr' + (r.unknown === 1 ? 'y' : 'ies') + " this version doesn't have will be skipped."] : []);
-  lines.forEach(function (t) { var d = document.createElement('div'); d.textContent = t; body.appendChild(d); });
-  importOk.hidden = !importText;
-  importEl.hidden = false;
-  (importText ? importOk : document.getElementById('kb-import-cancel')).focus();
+  var r = KeybindsFile.check(text, serverBinds.map(function (b) { return b.id; }));
+  openDlg({
+    title: 'IMPORT KEYBINDS',
+    lines: r.error ? [r.error]
+      : ['Replaces the keybinds of ' + r.known + ' function' + (r.known === 1 ? '' : 's') + " with the file's.",
+         "Functions the file doesn't list keep theirs."]
+          .concat(r.unknown ? [r.unknown + ' entr' + (r.unknown === 1 ? 'y' : 'ies') + " this version doesn't have will be skipped."] : []),
+    ok: r.error ? null : 'IMPORT',
+    onOk: function () { sendConfigCommand('keybind.import', { text: r.text }).catch(function () {}); }
+  });
 }
 
-function closeImport() { importText = null; importEl.hidden = true; }
-importOk.onclick = function () {
-  if (importText) sendConfigCommand('keybind.import', { text: importText }).catch(function () {});
-  closeImport();
+// ── Keyboard layers (docs/keyboard-layers.md) ────────────────────────────────────────────────
+// The picker chooses whose keyboard keys this browser's remote listener uses AND which keys the
+// page edits: the game PC's, or a layer stored on the game PC. Only binds the listener can send
+// (RemoteKeybinds.isRemoteBind) take a key in a layer; joystick/HOTAS binds always belong to the
+// game PC and stay editable here as usual.
+var MAX_LAYERS = 8;                    // KeyLayerStore.MaxLayers
+var GAME_PC = 'GAME PC';               // KeyLayerStore.GamePcName
+var layerEl = document.querySelector('.kb-layer');
+var layerPick = document.getElementById('kb-layer-pick');
+
+function activeLayer() { return RemoteKeybinds.findLayer(layers, layerId); }
+function inLayer(id) { return !!activeLayer() && RemoteKeybinds.isRemoteBind(id); }
+function deriveBinds() { binds = RemoteKeybinds.layerBinds(serverBinds, activeLayer()); }
+
+function renderLayer() {
+  var layer = activeLayer();
+  layerPick.textContent = '';
+  [{ id: '', name: GAME_PC }].concat(layers).forEach(function (l) {
+    var o = document.createElement('option');
+    o.value = l.id;
+    o.textContent = l.name.toUpperCase();
+    layerPick.appendChild(o);
+  });
+  layerPick.value = layer ? layer.id : '';
+  layerEl.classList.toggle('on', !!layer);
+  document.getElementById('kb-layer-new').disabled = layers.length >= MAX_LAYERS;
+  document.getElementById('kb-layer-rename').hidden = !layer;
+  document.getElementById('kb-layer-delete').hidden = !layer;
+  document.getElementById('kb-export').hidden = !!layer;
+  document.getElementById('kb-import').hidden = !!layer;
+  document.getElementById('kb-layer-note').textContent = !layer
+    ? "The game PC's keys. A second device can pick its own keyboard layer here."
+    : 'This browser ' + (remoteKeybinds ? 'listens with' : 'would listen with (turn on REMOTE KEYBINDS)') +
+      " these keys. Joystick/HOTAS binds stay the game PC's.";
+}
+
+function selectLayer(id) {
+  layerId = id || '';
+  RemoteKeybinds.setLayer(layerId);
+  kbCapture = null;
+  deriveBinds();
+  render();
+}
+
+function validLayerName(exceptId) {
+  return function (name) {
+    if (!name) return 'ENTER A NAME';
+    var taken = [GAME_PC].concat(layers.filter(function (l) { return l.id !== exceptId; }).map(function (l) { return l.name; }));
+    return taken.some(function (t) { return t.toUpperCase() === name.toUpperCase(); }) ? 'NAME IN USE' : '';
+  };
+}
+
+layerPick.onchange = function () { selectLayer(layerPick.value); };
+
+document.getElementById('kb-layer-new').onclick = function () {
+  openDlg({
+    title: 'NEW KEYBOARD LAYER',
+    lines: ['Starts with the keyboard keys shown now. Pick it on the device that should use it.'],
+    input: { placeholder: 'LAYER NAME' }, ok: 'CREATE', validate: validLayerName(null),
+    onOk: function (name) {
+      var keys = {};
+      binds.forEach(function (b) { if (b.key && RemoteKeybinds.isRemoteBind(b.id)) keys[b.id] = b.key; });
+      var id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      sendConfigCommand('keylayer.create', { group: id, wname: name, text: JSON.stringify(keys) }).catch(function () {});
+      // Shown as soon as the plugin's push carries it; until then the page stays on what it showed.
+      layerId = id;
+      RemoteKeybinds.setLayer(id);
+    }
+  });
 };
-document.getElementById('kb-import-cancel').onclick = closeImport;
-document.addEventListener('keydown', function (e) {
-  if (!importEl.hidden && e.key === 'Escape') { e.preventDefault(); closeImport(); }
-});
+
+document.getElementById('kb-layer-rename').onclick = function () {
+  var layer = activeLayer(); if (!layer) return;
+  openDlg({
+    title: 'RENAME ' + layer.name.toUpperCase(), input: { value: layer.name }, ok: 'SAVE',
+    validate: validLayerName(layer.id),
+    onOk: function (name) { sendConfigCommand('keylayer.rename', { group: layer.id, wname: name }).catch(function () {}); }
+  });
+};
+
+document.getElementById('kb-layer-delete').onclick = function () {
+  var layer = activeLayer(); if (!layer) return;
+  openDlg({
+    title: 'DELETE ' + layer.name.toUpperCase() + '?',
+    lines: ['Every device using it goes back to the game PC keys.'], ok: 'DELETE',
+    onOk: function () {
+      sendConfigCommand('keylayer.delete', { group: layer.id }).catch(function () {});
+      selectLayer('');
+    }
+  });
+};
+
+// A key change for a bind in the shown layer: the page checks a clash itself (the plugin's
+// keep/replace prompt covers the game PC's binds only), then sends keylayer.set-key.
+function setLayerKey(id, key) {
+  var layer = activeLayer();
+  var others = key ? binds.filter(function (b) { return b.id !== id && b.key === key; }) : [];
+  if (others.length) {
+    var b = binds.find(function (x) { return x.id === id; });
+    showConflict({ local: true, bind: id, label: b ? b.label : id, kind: 'key', key: key, joy: 0, button: 0,
+                   with: others.map(function (o) { return o.label; }), ids: others.map(function (o) { return o.id; }) });
+    render();
+    return;
+  }
+  sendConfigCommand('keylayer.set-key', { group: layer.id, bind: id, key: key }).catch(function () {});
+  binds.forEach(function (x) { if (x.id === id) x.key = key; });   // optimistic, like the game PC path
+  render();
+}
 
 // ── Keyboard capture (browser-side) ──────────────────────────────────────────────────────────
 function keyCellClick(id) {
@@ -603,6 +763,7 @@ function onCaptureKey(e) {
   if (cancel) { render(); return; }
   var key = step.key;
   if (!key) { flashRejected(id); return; }   // unmappable (media keys, ...)
+  if (inLayer(id)) { setLayerKey(id, key); return; }
   sendConfigCommand('keybind.set-key', { bind: id, key: key, on: true }).catch(function () {});
   lastSetKind[id] = 'key';
   // Optimistic: the follow-up snapshot reconciles server truth. A key another bind already uses is
@@ -657,7 +818,7 @@ function applyConfig(cfg) {
     // A joystick press for "find by key press" arrives while the search is listening (kbCapture set),
     // so it is read before the early return below.
     var lp = cfg.lastPress;
-    showConflict(cfg.conflict);
+    if (!(conflict && conflict.local)) showConflict(cfg.conflict);
     if (lp) {
       if (pressSeq !== null && lp.seq !== pressSeq && kbCapture === SEARCH_ID) {
         stopPressSearch();
@@ -671,7 +832,10 @@ function applyConfig(cfg) {
     var json = JSON.stringify(cfg);
     if (json === lastJson) return;
     lastJson  = json;
-    binds     = cfg.binds || [];
+    serverBinds = cfg.binds || [];
+    layers    = cfg.layers || [];
+    layerId   = RemoteKeybinds.readLayer();
+    deriveBinds();
     notes     = cfg.notes || {};
     capturing = cfg.capturing || null;
     capturingKind = cfg.capturingKind || null;

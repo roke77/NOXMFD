@@ -64,6 +64,16 @@
       <button class="kb-find-press kb-io" id="kb-import" title="Load keybinds from an exported file">IMPORT</button>
       <input type="file" id="kb-import-file" accept=".json,application/json" hidden>
     </div>
+    <!-- Whose keyboard keys this browser listens with and the page edits: the game PC's, or a
+         keyboard layer stored on the game PC (docs/keyboard-layers.md). Built by keybinds.js. -->
+    <div class="kb-layer">
+      <label class="kb-layer-l" for="kb-layer-pick">KEYBOARD</label>
+      <select id="kb-layer-pick"></select>
+      <button class="kb-find-press kb-io" id="kb-layer-new" title="A new keyboard layer, starting from the keys shown">NEW LAYER</button>
+      <button class="kb-find-press kb-io" id="kb-layer-rename" hidden>RENAME</button>
+      <button class="kb-find-press kb-io" id="kb-layer-delete" hidden>DELETE</button>
+      <span class="kb-layer-note" id="kb-layer-note"></span>
+    </div>
     <main class="kb-main" id="kb-main">
       <!-- Plain on/off settings, not binds — no key/joy/axis source of their own, so they're
            tiles above the tables. Built by keybinds.js from /keybinds-config. -->
@@ -88,14 +98,17 @@
     </div>
   </div>
 
-  <!-- Confirms an IMPORT, or says why the picked file can't be imported; filled by keybinds.js. -->
-  <div class="preset-kp-scrim" id="kb-import-dlg" hidden>
-    <div class="preset-kp kb-conflict-box" role="alertdialog" aria-modal="true" aria-labelledby="kb-import-title" aria-describedby="kb-import-body">
-      <div class="preset-kp-title" id="kb-import-title">IMPORT KEYBINDS</div>
-      <div class="kb-conflict-body" id="kb-import-body"></div>
+  <!-- One dialog for IMPORT (confirm, or why the file can't be imported) and the keyboard layer
+       NEW/RENAME/DELETE prompts; filled by keybinds.js's openDlg. -->
+  <div class="preset-kp-scrim" id="kb-dlg" hidden>
+    <div class="preset-kp kb-conflict-box" role="alertdialog" aria-modal="true" aria-labelledby="kb-dlg-title" aria-describedby="kb-dlg-body">
+      <div class="preset-kp-title" id="kb-dlg-title"></div>
+      <div class="kb-conflict-body" id="kb-dlg-body"></div>
+      <input class="preset-kp-input" id="kb-dlg-input" type="text" autocomplete="off" spellcheck="false" maxlength="32" aria-labelledby="kb-dlg-title" hidden>
+      <div class="preset-kp-error" id="kb-dlg-error" role="alert"></div>
       <div class="preset-kp-actions kb-conflict-actions">
-        <button type="button" class="preset-kp-btn replace" id="kb-import-ok">IMPORT</button>
-        <button type="button" class="preset-kp-btn" id="kb-import-cancel">CANCEL</button>
+        <button type="button" class="preset-kp-btn replace" id="kb-dlg-ok"></button>
+        <button type="button" class="preset-kp-btn" id="kb-dlg-cancel">CANCEL</button>
       </div>
     </div>
   </div>

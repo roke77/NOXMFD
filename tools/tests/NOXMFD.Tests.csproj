@@ -73,6 +73,7 @@
          ThemeStore's own ConfigDir/LogWarning seam, same shape as RouteStore.cs. -->
     <Compile Include="..\..\src\plugin\Stores\ThemeColors.cs" Link="Source\ThemeColors.cs" />
     <Compile Include="..\..\src\plugin\Stores\ThemeStore.cs" Link="Source\ThemeStore.cs" />
+    <Compile Include="..\..\src\plugin\Stores\KeyLayerStore.cs" Link="Source\KeyLayerStore.cs" />
     <Compile Include="..\..\src\plugin\Http\CommandContentType.cs" Link="Source\CommandContentType.cs" />
     <!-- TelemetryAssets.cs (docs/plugin-efficiency-audit.md findings 13/14) — only its two pure
          decision helpers (AcceptsGzip, IsCompressibleContentType) get exercised here; the file's
