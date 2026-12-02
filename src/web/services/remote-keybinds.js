@@ -7,6 +7,9 @@
 
   const STORAGE_KEY = 'noxmfd.remoteKeybinds.enabled';
   const DEBUG_KEY = 'noxmfd.remoteKeybinds.debug';
+  // Which keyboard layer (docs/keyboard-layers.md) this browser listens with; absent = the game PC's
+  // keys. Per browser like STORAGE_KEY; the layers themselves live on the game PC.
+  const LAYER_KEY = 'noxmfd.remoteKeybinds.layer';
   const REPEAT_MS = 120;
   const CURSOR_KEEPALIVE_MS = 50;
   const FIRE_KEEPALIVE_MS = 50;
@@ -21,6 +24,7 @@
   let fireActive = Object.create(null);
   let listeners = [];
   let latestConfig = null;
+  let layer = null;            // the keyboard layer in use, or null for the game PC's keys
   let cursorTimer = null;
   let fireTimer = null;
 
@@ -152,6 +156,26 @@
     }
   }
 
+  // A bind the listener can send at all: only these take a key in a keyboard layer.
+  function isRemoteBind(id) {
+    return !!(commandForBind(id) || cursorRoleForBind(id) || fireRoleForBind(id));
+  }
+
+  function findLayer(layers, id) {
+    return id ? (layers || []).find(function (l) { return l && l.id === id; }) || null : null;
+  }
+
+  // The binds with a keyboard layer's keys in place of the game PC's: a remote bind the layer
+  // doesn't list is unbound, so the two sets never mix. Other binds are left as they are.
+  function layerBinds(binds, layer) {
+    if (!layer) return binds || [];
+    const keys = layer.keys || {};
+    return (binds || []).map(function (b) {
+      if (!b || b.key === undefined || !isRemoteBind(b.id)) return b;
+      return Object.assign({}, b, { key: keys[b.id] || '' });
+    });
+  }
+
   function buildKeyMap(binds) {
     const map = Object.create(null);
     (binds || []).forEach(function (b) {
@@ -215,12 +239,14 @@
   function applyConfig(cfg) {
     latestConfig = cfg;
     samePc = !!cfg.remoteKeybindsSamePc;
-    bindsByKey = buildKeyMap(cfg.binds || []);
-    cursorByKey = buildCursorKeyMap(cfg.binds || []);
-    fireByKey = buildFireKeyMap(cfg.binds || []);
+    layer = findLayer(cfg.layers, readLayer());
+    const binds = layerBinds(cfg.binds, layer);
+    bindsByKey = buildKeyMap(binds);
+    cursorByKey = buildCursorKeyMap(binds);
+    fireByKey = buildFireKeyMap(binds);
     dlog('config applied in', root === root.top ? 'top window' : 'iframe (' + (root.location && root.location.pathname) + ')',
       '— binds:', Object.keys(bindsByKey).length, 'cursor:', Object.keys(cursorByKey).length,
-      'fire:', Object.keys(fireByKey).length, 'samePc:', samePc);
+      'fire:', Object.keys(fireByKey).length, 'samePc:', samePc, 'layer:', layer ? layer.name : 'game PC');
     notify();
   }
 
@@ -236,6 +262,18 @@
   function readEnabled() {
     try { return root.localStorage && root.localStorage.getItem(STORAGE_KEY) === '1'; }
     catch (e) { return false; }
+  }
+
+  function readLayer() {
+    try { return (root.localStorage && root.localStorage.getItem(LAYER_KEY)) || ''; }
+    catch (e) { return ''; }
+  }
+
+  // '' = the game PC's keys. Other documents of this origin hear it through the storage event.
+  function setLayer(id) {
+    try { if (root.localStorage) root.localStorage.setItem(LAYER_KEY, id || ''); } catch (e) {}
+    clearActive();
+    if (latestConfig) applyConfig(latestConfig);
   }
 
   function writeEnabled(on) {
@@ -254,6 +292,7 @@
     return {
       enabled: enabled,
       samePc: samePc,
+      layer: layer ? layer.id : '',
       remoteCapableCount: Object.keys(bindsByKey).length + Object.keys(cursorByKey).length + Object.keys(fireByKey).length
     };
   }
@@ -438,6 +477,7 @@
     root.addEventListener('blur', clearActive);
     root.addEventListener('storage', function (e) {
       if (e.key === STORAGE_KEY) setEnabled(e.newValue === '1');
+      else if (e.key === LAYER_KEY && latestConfig) { clearActive(); applyConfig(latestConfig); }
     });
     root.addEventListener('message', function (e) {
       const m = e.data;
@@ -469,6 +509,12 @@
 
   const api = {
     STORAGE_KEY: STORAGE_KEY,
+    LAYER_KEY: LAYER_KEY,
+    isRemoteBind: isRemoteBind,
+    findLayer: findLayer,
+    layerBinds: layerBinds,
+    readLayer: readLayer,
+    setLayer: setLayer,
     commandForBind: commandForBind,
     cursorRoleForBind: cursorRoleForBind,
     fireRoleForBind: fireRoleForBind,

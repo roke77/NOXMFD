@@ -121,6 +121,7 @@ namespace NOXMFD
               .Append(",\"hudFiltersOnCombatMode\":").Append(ImmersionConfig.HudFiltersOnCombatMode ? "true" : "false")
               .Append(",\"battleDamage\":").Append(ImmersionConfig.BattleDamage ? "true" : "false")
               .Append(",\"remoteKeybindsSamePc\":").Append(IsSameMachineRequest(ctx) ? "true" : "false")
+              .Append(",\"layers\":").Append(KeyLayerStore.LayersJson)
               .Append('}');
             return sb.ToString();
         }

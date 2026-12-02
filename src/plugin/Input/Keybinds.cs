@@ -57,6 +57,8 @@ namespace NOXMFD
         private static long _configVersion;
         internal static long ConfigVersion => Interlocked.Read(ref _configVersion);
         private static void ConfigChanged() => Interlocked.Increment(ref _configVersion);
+        // KeyLayerStore's layers ride /keybinds-config, so a layer edit is a config change too.
+        internal static void LayersChanged() => ConfigChanged();
 
         private const byte Flare  = 1;   // same category mapping as TelemetryReader.GetSelectedCmCategory
         private const byte Jammer = 2;
@@ -814,6 +816,10 @@ namespace NOXMFD
             sc = new KeyboardShortcut(main, mods);
             return true;
         }
+
+        // KeyLayerStore's checks: a bind with a keyboard key, and a key name SetKeyBind would accept.
+        internal static bool IsKeyBind(string id) => FindBind(id)?.KeyEntry != null;
+        internal static bool IsKeyName(string name) => TryParseChord(name, out _);
 
         // Stored name of a bind's key — what /keybinds-config serves and browsers match against.
         internal static string KeyName(KeyboardShortcut sc) =>

@@ -2,6 +2,9 @@
 
 ## Status
 
+**Keyboard layers:** a remote browser can listen with its own keyboard keys instead of the game
+PC's — see [keyboard-layers.md](keyboard-layers.md).
+
 **V1 built and merged to `main`.** Requested after a player asked about a two-person cockpit setup —
 one person flying, a second person ("WSO," weapons systems officer) connected to NOXMFD from a
 separate device over the LAN, working MAP/TGT/weapon-selection. That's the scenario that

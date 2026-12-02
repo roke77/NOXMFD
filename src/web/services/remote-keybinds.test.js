@@ -127,4 +127,29 @@ assert.deepStrictEqual(fireGroupsFromActive({ gun: true, 'jammer-pod': true }), 
   'zoom-out': false
 });
 
+// Keyboard layers (docs/keyboard-layers.md): a layer replaces the game PC's keys for remote binds
+// only, and a remote bind it doesn't list is unbound rather than falling back.
+assert.strictEqual(remote.isRemoteBind('flares'), true);
+assert.strictEqual(remote.isRemoteBind('gun-trigger'), true);
+assert.strictEqual(remote.isRemoteBind('cursor-up'), true);
+assert.strictEqual(remote.isRemoteBind('layout-save'), false);
+const pcBinds = [
+  { id: 'flares', key: 'F', joyButton: 3 },
+  { id: 'gear-up', key: 'G' },
+  { id: 'layout-save', key: 'LeftControl+S' },
+  { id: 'cursor-axis-h', axis: 2 },
+];
+const wso = { id: 'wso1', name: 'WSO', keys: { flares: 'Keypad1', 'layout-save': 'X' } };
+assert.strictEqual(remote.layerBinds(pcBinds, null), pcBinds, 'no layer = the game PC binds as they are');
+assert.deepStrictEqual(remote.layerBinds(pcBinds, wso), [
+  { id: 'flares', key: 'Keypad1', joyButton: 3 },
+  { id: 'gear-up', key: '' },
+  { id: 'layout-save', key: 'LeftControl+S' },
+  { id: 'cursor-axis-h', axis: 2 },
+]);
+assert.strictEqual(pcBinds[0].key, 'F', 'the server binds are not mutated');
+assert.strictEqual(remote.findLayer([wso], 'wso1'), wso);
+assert.strictEqual(remote.findLayer([wso], 'gone'), null, 'a deleted layer falls back to the game PC keys');
+assert.deepStrictEqual(Object.keys(buildKeyMap(remote.layerBinds(pcBinds, wso))), ['Keypad1']);
+
 console.log('remote-keybinds.test.js: OK');

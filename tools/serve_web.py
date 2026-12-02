@@ -1362,7 +1362,8 @@ for _b in KEYBINDS:
 KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "joy": 0, "button": 0}, "capturing": None, "capturingKind": None, "armed_at": 0.0, "bgInput": False,
             "rejected": {"seq": 0, "bind": "", "by": ""},
             "radarOnOnStart": True, "engineOnOnStart": True, "masterArmsOnOnStart": True,
-            "powerOnOnStart": True, "hudFiltersOnCombatMode": False, "battleDamage": False}
+            "powerOnOnStart": True, "hudFiltersOnCombatMode": False, "battleDamage": False,
+            "layers": []}  # KeyLayerStore mock: [{"id", "name", "keys": {bind id: key}}]
 
 # Battle damage (docs/battle-damage.md): the per-system status BattleDamage.cs pushes as the
 # "sysdmg" SSE event. No game to shoot at, so GET /__sysdmg?radar=fail&tgp=ok&laser=fail sets it;
@@ -1408,7 +1409,8 @@ def _keybinds_config():
                        "masterArmsOnOnStart": KB_STATE["masterArmsOnOnStart"],
                        "powerOnOnStart": KB_STATE["powerOnOnStart"],
                        "hudFiltersOnCombatMode": KB_STATE["hudFiltersOnCombatMode"],
-                       "battleDamage": KB_STATE["battleDamage"]}).encode("utf-8")
+                       "battleDamage": KB_STATE["battleDamage"],
+                       "layers": KB_STATE["layers"]}).encode("utf-8")
 
 
 # Mirrors KeybindConflict.cs: a key/button already used by another bind is refused when a Layout
@@ -1459,6 +1461,27 @@ def _keybinds_import(text):
             b["joyButton"], b["joyNum"] = e.get("joy", -1), e.get("joyNum", 0)
         if "axis" in b:
             b["axis"], b["axisNum"], b["axisInvert"] = e.get("axis", -1), e.get("axisNum", 0), bool(e.get("invert"))
+
+
+# Mirrors KeyLayerStore's commands (docs/keyboard-layers.md), without its id/key validation.
+def _keylayer_command(cmd, env):
+    layers, lid = KB_STATE["layers"], env.get("group", "")
+    layer = next((l for l in layers if l["id"] == lid), None)
+    if cmd == "keylayer.create" and layer is None and len(layers) < 8:
+        try:
+            keys = json.loads(env.get("text") or "{}")
+        except ValueError:
+            return
+        layers.append({"id": lid, "name": env.get("wname", "").strip()[:32], "keys": {k: v for k, v in keys.items() if v}})
+    elif cmd == "keylayer.rename" and layer is not None:
+        layer["name"] = env.get("wname", "").strip()[:32]
+    elif cmd == "keylayer.delete" and layer is not None:
+        layers.remove(layer)
+    elif cmd == "keylayer.set-key" and layer is not None:
+        if env.get("key"):
+            layer["keys"][env.get("bind", "")] = env["key"]
+        else:
+            layer["keys"].pop(env.get("bind", ""), None)
 
 
 def _keybinds_command(env):
@@ -1512,6 +1535,8 @@ def _keybinds_command(env):
         row["axisInvert"] = bool(env.get("on", False))
     elif cmd == "keybind.import":
         _keybinds_import(env.get("text", ""))
+    elif cmd.startswith("keylayer."):
+        _keylayer_command(cmd, env)
     elif cmd == "keybind.set-bg-input":
         KB_STATE["bgInput"] = bool(env.get("on", False))
     elif cmd == "keybind.set-radar-on-start":

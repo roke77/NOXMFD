@@ -189,14 +189,16 @@ runs again to move the imported stick numbers to their devices on this PC.
 The import does not apply the Layout Preset duplicate rule (`KeybindConflict`): a file exported
 from a valid setup can't break it, and a hand-edited one only makes two binds share a key.
 
-A separate keyboard layout per remote browser (the WSO keeping their own keys while the pilot
-keeps theirs) is not part of this; the file format is what it would build on.
+A remote browser's own keyboard keys (the WSO keeping theirs while the pilot keeps the game PC's)
+are keyboard layers, a separate store: [keyboard-layers.md](keyboard-layers.md). Export/import
+covers the game PC binds only.
 
 ## Plumbing
 
 - `GET /keybinds-config` — the bind registry (id, section title, label, description,
   current key + joy button/stick), the per-section `notes`, which bind is armed for capture, and
-  `remoteKeybindsSamePc` for the remote-listener warning. A standalone page makes one bootstrap
+  `remoteKeybindsSamePc` for the remote-listener warning, and the keyboard `layers`
+  ([keyboard-layers.md](keyboard-layers.md)). A standalone page makes one bootstrap
   request; an embedded page asks its shell for the SSE cache. `SseHub` emits a version-gated
   `keybinds-config` event after any bind,
   capture-state, or immersion-setting change. While joystick/axis capture is armed, the KEY page
