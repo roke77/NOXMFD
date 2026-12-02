@@ -68,8 +68,9 @@ name, and `SHIFT+G` is a different key from `G`.
 
 ### Export and import
 
-**EXPORT**, next to Find by key press, saves every keybind (keyboard keys, joystick/HOTAS buttons
-and axes) to a file, `noxmfd-keybinds.json`. Keep it as a backup, or send it to another player.
+**EXPORT**, in the keyboard layer row at the top, saves every keybind (keyboard keys,
+joystick/HOTAS buttons and axes) to a file, `noxmfd-keybinds.json`. Keep it as a backup, or send it
+to another player. Both buttons act on the [keyboard layer](#keyboard-layers) shown.
 
 **IMPORT** loads such a file. Pick it and the page says how many functions it will change before
 anything happens; **IMPORT** applies it, **CANCEL** or `Esc` leaves your keybinds as they were.
@@ -91,21 +92,24 @@ A second device that sends keybinds to the game (REMOTE KEYBINDS, under
 [Settings](#input--display)) can use its own keyboard keys instead of the game PC's. That suits a
 two-seat setup: the pilot keeps their keys on the game PC, and a WSO on another PC uses theirs.
 
-The **KEYBOARD** picker under the search box chooses whose keys this browser uses: **GAME PC**, or
-a keyboard layer. It is also what the Keyboard column shows and edits.
+The **KEYBOARD LAYER** picker above the search box chooses whose keys this browser uses:
+**DEFAULT** (the game PC's keys) or a layer. It is also what the Keyboard column shows and edits.
 
-- **NEW LAYER** makes a layer from the keyboard keys shown now, names it, and picks it for this
-  browser. Pick it the same way on the device that should use it.
+- **NEW** makes a layer as a copy of the one shown, names it, and picks it for this browser. Pick
+  it the same way on the device that should use it.
 - In a layer, change keys the usual way. A function the layer has no key for does nothing from that
   device: it doesn't fall back to the game PC's key. A key already used in the layer asks to keep
   both or replace, as on the game PC.
 - Joystick/HOTAS binds always belong to the game PC and stay editable in any view. SAVE/LOAD
-  LAYOUT keys are shared by every browser and show `SET ON GAME PC` in a layer.
-- **RENAME** and **DELETE** act on the layer shown. A device using a deleted layer goes back to the
-  game PC keys.
+  LAYOUT keys are shared by every browser and show `SET IN DEFAULT` in a layer.
+- **RENAME** and **DELETE** act on the layer shown. A device using a deleted layer goes back to
+  DEFAULT.
 - Layers are saved on the game PC (`BepInEx/config/com.roque.NOXMFD.key-layers.json`), so clearing
   a browser's data only forgets which layer it picked. Up to 8 layers.
-- EXPORT and IMPORT act on the game PC keys, so they're hidden while a layer is shown.
+- **EXPORT** in a layer saves the same file as on DEFAULT with the layer's keyboard keys in place
+  of the game PC's (`noxmfd-keybinds-<layer>.json`). **IMPORT** in a layer takes only the keyboard
+  keys of the layer's functions from the file; joystick/HOTAS binds and SAVE/LOAD LAYOUT keys in it
+  are left alone. Any keybinds file works in either view.
 
 ## Binding a function
 

@@ -1482,6 +1482,16 @@ def _keylayer_command(cmd, env):
             layer["keys"][env.get("bind", "")] = env["key"]
         else:
             layer["keys"].pop(env.get("bind", ""), None)
+    elif cmd == "keylayer.import" and layer is not None:
+        try:
+            keys = json.loads(env.get("text") or "{}")
+        except ValueError:
+            return
+        for bind, key in keys.items():
+            if key:
+                layer["keys"][bind] = key
+            else:
+                layer["keys"].pop(bind, None)
 
 
 def _keybinds_command(env):

@@ -54,25 +54,24 @@
     </nav>
 
     <div class="kb-content">
+    <!-- Whose keyboard keys this browser listens with and the page edits: the game PC's, or a
+         keyboard layer stored on the game PC (docs/keyboard-layers.md). Built by keybinds.js.
+         EXPORT/IMPORT act on the layer shown (KeybindFile.cs is the file format). -->
+    <div class="kb-layer">
+      <label class="kb-layer-l" for="kb-layer-pick">KEYBOARD LAYER</label>
+      <select id="kb-layer-pick"></select>
+      <button class="kb-find-press kb-io" id="kb-layer-new" title="A new keyboard layer, copied from the one shown">NEW</button>
+      <button class="kb-find-press kb-io" id="kb-layer-rename" hidden>RENAME</button>
+      <button class="kb-find-press kb-io" id="kb-layer-delete" hidden>DELETE</button>
+      <a class="kb-find-press kb-io" id="kb-export" href="/keybinds-export" download="noxmfd-keybinds.json" title="Save the keybinds shown to a file">EXPORT</a>
+      <button class="kb-find-press kb-io" id="kb-import" title="Load keybinds from an exported file into the layer shown">IMPORT</button>
+      <input type="file" id="kb-import-file" accept=".json,application/json" hidden>
+    </div>
     <!-- Fixed above the scrolling column: it filters the binds below, not the rail. -->
     <div class="kb-find">
       <label class="kb-sr" for="kb-find">Find a function</label>
       <input id="kb-find" type="search" placeholder="FIND FUNCTION OR KEY" autocomplete="off" spellcheck="false">
       <button class="kb-find-press" id="kb-find-press" title="Press a key or joystick button to list what it is bound to">FIND BY KEY PRESS</button>
-      <!-- Every bind to a .json file and back (Keybinds.Export / Keybinds.Import, KeybindFile.cs). -->
-      <a class="kb-find-press kb-io" id="kb-export" href="/keybinds-export" download="noxmfd-keybinds.json" title="Save every keybind to a file">EXPORT</a>
-      <button class="kb-find-press kb-io" id="kb-import" title="Load keybinds from an exported file">IMPORT</button>
-      <input type="file" id="kb-import-file" accept=".json,application/json" hidden>
-    </div>
-    <!-- Whose keyboard keys this browser listens with and the page edits: the game PC's, or a
-         keyboard layer stored on the game PC (docs/keyboard-layers.md). Built by keybinds.js. -->
-    <div class="kb-layer">
-      <label class="kb-layer-l" for="kb-layer-pick">KEYBOARD</label>
-      <select id="kb-layer-pick"></select>
-      <button class="kb-find-press kb-io" id="kb-layer-new" title="A new keyboard layer, starting from the keys shown">NEW LAYER</button>
-      <button class="kb-find-press kb-io" id="kb-layer-rename" hidden>RENAME</button>
-      <button class="kb-find-press kb-io" id="kb-layer-delete" hidden>DELETE</button>
-      <span class="kb-layer-note" id="kb-layer-note"></span>
     </div>
     <main class="kb-main" id="kb-main">
       <!-- Plain on/off settings, not binds — no key/joy/axis source of their own, so they're

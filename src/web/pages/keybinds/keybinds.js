@@ -324,7 +324,7 @@ function buildRow(b) {
     // Key-only row (e.g. SAVE/LOAD LAYOUT): browser-side only, deliberately no joystick/HOTAS option.
     // Not part of a keyboard layer: every browser uses the game PC's key for it.
     row.appendChild(activeLayer() && !RemoteKeybinds.isRemoteBind(b.id)
-      ? textEl('span', 'kb-na', (b.key ? displayName(b.key) + ' · ' : '') + 'SET ON GAME PC')
+      ? textEl('span', 'kb-na', (b.key ? displayName(b.key) + ' · ' : '') + 'SET IN DEFAULT')
       : cell(b, 'key'));
     row.appendChild(textEl('span', 'kb-na', 'KEYBOARD ONLY'));
   } else {
@@ -597,11 +597,24 @@ document.addEventListener('keydown', function (e) {
   else if (e.key === 'Enter' && e.target === dlgInput) { e.preventDefault(); confirmDlg(); }
 });
 
-// ── Import ───────────────────────────────────────────────────────────────────────────────────
-// EXPORT is a plain download link. IMPORT reads the picked file here and checks it first
-// (KeybindsFile.check), then asks before replacing anything: the plugin backs the .cfg up, but only
-// one generation. Both act on the game PC's binds, so they're hidden while a layer is shown.
+// ── Export / import ──────────────────────────────────────────────────────────────────────────
+// Both act on the layer shown. On DEFAULT, EXPORT is a plain download link; a layer's file is the
+// game PC's with the layer's keys swapped in (KeybindsFile.withLayerKeys), so any file imports
+// anywhere. IMPORT reads the picked file here and checks it first (KeybindsFile.check), then asks
+// before replacing anything: the plugin backs its file up, but only one generation.
 var importFile = document.getElementById('kb-import-file');
+
+document.getElementById('kb-export').onclick = function (e) {
+  var layer = activeLayer(); if (!layer) return;
+  e.preventDefault();
+  fetch('/keybinds-export', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([KeybindsFile.withLayerKeys(text, layer.keys, RemoteKeybinds.isRemoteBind)], { type: 'application/json' }));
+    a.download = 'noxmfd-keybinds-' + (layer.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'layer') + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 0);
+  }).catch(function () {});
+};
 
 document.getElementById('kb-import').onclick = function () { importFile.value = ''; importFile.click(); };
 importFile.onchange = function () {
@@ -610,15 +623,23 @@ importFile.onchange = function () {
 };
 
 function showImport(text) {
-  var r = KeybindsFile.check(text, serverBinds.map(function (b) { return b.id; }));
+  var ids = serverBinds.map(function (b) { return b.id; });
+  var r = KeybindsFile.check(text, ids);
+  var layer = activeLayer();
+  var keys = layer && !r.error ? KeybindsFile.layerKeys(r.text, ids, RemoteKeybinds.isRemoteBind) : null;
+  var n = keys ? Object.keys(keys).length : r.known;
+  var error = r.error || (keys && !n ? 'NO KEYBOARD KEYS FOR A LAYER IN THIS FILE' : '');
   openDlg({
-    title: 'IMPORT KEYBINDS',
-    lines: r.error ? [r.error]
-      : ['Replaces the keybinds of ' + r.known + ' function' + (r.known === 1 ? '' : 's') + " with the file's.",
+    title: 'IMPORT KEYBINDS' + (layer ? ' INTO ' + layer.name.toUpperCase() : ''),
+    lines: error ? [error]
+      : ['Replaces the ' + (layer ? 'keyboard keys' : 'keybinds') + ' of ' + n + ' function' + (n === 1 ? '' : 's') + " with the file's.",
          "Functions the file doesn't list keep theirs."]
           .concat(r.unknown ? [r.unknown + ' entr' + (r.unknown === 1 ? 'y' : 'ies') + " this version doesn't have will be skipped."] : []),
-    ok: r.error ? null : 'IMPORT',
-    onOk: function () { sendConfigCommand('keybind.import', { text: r.text }).catch(function () {}); }
+    ok: error ? null : 'IMPORT',
+    onOk: function () {
+      (layer ? sendConfigCommand('keylayer.import', { group: layer.id, text: JSON.stringify(keys) })
+             : sendConfigCommand('keybind.import', { text: r.text })).catch(function () {});
+    }
   });
 }
 
@@ -628,7 +649,7 @@ function showImport(text) {
 // (RemoteKeybinds.isRemoteBind) take a key in a layer; joystick/HOTAS binds always belong to the
 // game PC and stay editable here as usual.
 var MAX_LAYERS = 8;                    // KeyLayerStore.MaxLayers
-var GAME_PC = 'GAME PC';               // KeyLayerStore.GamePcName
+var DEFAULT_LAYER = 'DEFAULT';         // KeyLayerStore.DefaultName
 var layerEl = document.querySelector('.kb-layer');
 var layerPick = document.getElementById('kb-layer-pick');
 
@@ -639,7 +660,7 @@ function deriveBinds() { binds = RemoteKeybinds.layerBinds(serverBinds, activeLa
 function renderLayer() {
   var layer = activeLayer();
   layerPick.textContent = '';
-  [{ id: '', name: GAME_PC }].concat(layers).forEach(function (l) {
+  [{ id: '', name: DEFAULT_LAYER }].concat(layers).forEach(function (l) {
     var o = document.createElement('option');
     o.value = l.id;
     o.textContent = l.name.toUpperCase();
@@ -650,12 +671,6 @@ function renderLayer() {
   document.getElementById('kb-layer-new').disabled = layers.length >= MAX_LAYERS;
   document.getElementById('kb-layer-rename').hidden = !layer;
   document.getElementById('kb-layer-delete').hidden = !layer;
-  document.getElementById('kb-export').hidden = !!layer;
-  document.getElementById('kb-import').hidden = !!layer;
-  document.getElementById('kb-layer-note').textContent = !layer
-    ? "The game PC's keys. A second device can pick its own keyboard layer here."
-    : 'This browser ' + (remoteKeybinds ? 'listens with' : 'would listen with (turn on REMOTE KEYBINDS)') +
-      " these keys. Joystick/HOTAS binds stay the game PC's.";
 }
 
 function selectLayer(id) {
@@ -669,7 +684,7 @@ function selectLayer(id) {
 function validLayerName(exceptId) {
   return function (name) {
     if (!name) return 'ENTER A NAME';
-    var taken = [GAME_PC].concat(layers.filter(function (l) { return l.id !== exceptId; }).map(function (l) { return l.name; }));
+    var taken = [DEFAULT_LAYER].concat(layers.filter(function (l) { return l.id !== exceptId; }).map(function (l) { return l.name; }));
     return taken.some(function (t) { return t.toUpperCase() === name.toUpperCase(); }) ? 'NAME IN USE' : '';
   };
 }
@@ -679,7 +694,8 @@ layerPick.onchange = function () { selectLayer(layerPick.value); };
 document.getElementById('kb-layer-new').onclick = function () {
   openDlg({
     title: 'NEW KEYBOARD LAYER',
-    lines: ['Starts with the keyboard keys shown now. Pick it on the device that should use it.'],
+    lines: ['A layer gives another device its own keyboard keys.',
+            'It starts as a copy of ' + (activeLayer() ? activeLayer().name.toUpperCase() : DEFAULT_LAYER) + '.'],
     input: { placeholder: 'LAYER NAME' }, ok: 'CREATE', validate: validLayerName(null),
     onOk: function (name) {
       var keys = {};

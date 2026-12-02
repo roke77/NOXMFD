@@ -190,8 +190,8 @@ The import does not apply the Layout Preset duplicate rule (`KeybindConflict`): 
 from a valid setup can't break it, and a hand-edited one only makes two binds share a key.
 
 A remote browser's own keyboard keys (the WSO keeping theirs while the pilot keeps the game PC's)
-are keyboard layers, a separate store: [keyboard-layers.md](keyboard-layers.md). Export/import
-covers the game PC binds only.
+are keyboard layers, a separate store: [keyboard-layers.md](keyboard-layers.md). In a layer,
+EXPORT and IMPORT act on that layer, as that doc describes.
 
 ## Plumbing
 

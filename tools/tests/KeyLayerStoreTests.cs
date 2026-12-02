@@ -68,8 +68,8 @@ namespace NOXMFD.Tests
             Assert.False(KeyLayerStore.Create("wso2", "Other", ""));                    // id taken
             Assert.Equal("game pc", Layer(0)["name"]);
             Assert.Equal("game pc (2)", Layer(1)["name"]);
-            Assert.True(KeyLayerStore.Create("wso3", "GAME PC", ""));                   // reserved for "no layer"
-            Assert.Equal("GAME PC (2)", Layer(2)["name"]);
+            Assert.True(KeyLayerStore.Create("wso3", "DEFAULT", ""));                   // reserved for "no layer"
+            Assert.Equal("DEFAULT (2)", Layer(2)["name"]);
         }
 
         [Fact]
@@ -80,6 +80,20 @@ namespace NOXMFD.Tests
             Assert.False(KeyLayerStore.SetKey("wso1", "nope", "F"));
             Assert.False(KeyLayerStore.SetKey("wso1", "flares", "Q"));
             Assert.Empty(Keys(0));
+        }
+
+        [Fact]
+        public void Import_MergesListedKeysAndRefusesBadInputWhole()
+        {
+            Assert.True(KeyLayerStore.Create("wso1", "WSO", "{\"flares\":\"F\"}"));
+            Assert.False(KeyLayerStore.Import("nope", "{\"flares\":\"G\"}"));
+            Assert.False(KeyLayerStore.Import("wso1", "{\"gear-up\":\"G\",\"flares\":\"Q\"}"));   // one bad key: nothing applied
+            Assert.Equal(new Dictionary<string, object?> { ["flares"] = "F" }, Keys(0));
+
+            Assert.True(KeyLayerStore.Import("wso1", "{\"gear-up\":\"G\"}"));                    // unlisted flares keeps F
+            Assert.Equal(new Dictionary<string, object?> { ["flares"] = "F", ["gear-up"] = "G" }, Keys(0));
+            Assert.True(KeyLayerStore.Import("wso1", "{\"flares\":\"\"}"));                      // "" unbinds
+            Assert.Equal(new Dictionary<string, object?> { ["gear-up"] = "G" }, Keys(0));
         }
 
         [Fact]

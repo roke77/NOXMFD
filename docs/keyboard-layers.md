@@ -37,18 +37,19 @@ translated presses through the game PC's one bind set, so the WSO had to learn t
   layer's (`layerBinds`) before building its key maps. A layer that no longer exists (deleted
   from another device) means the game PC keys. Changing the choice re-applies at once, and other
   documents of the same origin follow through the `storage` event.
-- **KEY page.** A KEYBOARD picker under the search box chooses GAME PC or a layer for this
-  browser, which is both what its listener uses and what the keyboard column edits. NEW LAYER,
-  RENAME and DELETE manage layers. In a layer, a key that another bind in the shown set already
-  uses gets the usual KEEP BOTH / REPLACE / CANCEL prompt, settled in the page (the plugin's
+- **KEY page.** A KEYBOARD LAYER row above the search box, with a picker that chooses DEFAULT
+  (the game PC keys) or a layer for this browser, which is both what its listener uses and what
+  the keyboard column edits. NEW (a copy of the layer shown), RENAME and DELETE manage layers. In
+  a layer, a key that another bind in the shown set already uses gets the usual KEEP BOTH / REPLACE / CANCEL prompt, settled in the page (the plugin's
   pending-conflict prompt covers the game PC set only). Rows outside the layer (SAVE/LOAD LAYOUT)
-  show the game PC key as `SET ON GAME PC`. EXPORT/IMPORT act on the game PC binds and are hidden
-  while a layer is shown.
+  show the game PC key as `SET IN DEFAULT`. EXPORT/IMPORT sit in the same row and act on the
+  layer shown. A layer's export is the game PC file with the layer's keys swapped in
+  (`KeybindsFile.withLayerKeys`), so it keeps the joystick binds: importing it on DEFAULT can't wipe
+  them. Importing into a layer (`keylayer.import`) takes only the file's keys for the layer's binds
+  and leaves the rest of the layer as it is.
 
 ## Not in this
 
-- Exporting or importing a layer as a file. Layers already live on the game PC, which removes
-  most of the backup need; the KEY file format (`KeybindFile.cs`) is what it would build on.
 - Per-layer joystick binds. A remote browser reads no stick; if browser-side gamepad input ever
   arrives, its buttons would be a layer field.
 

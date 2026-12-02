@@ -256,6 +256,7 @@ namespace NOXMFD
                 { "keylayer.rename",  e => Log("layer-rename",  e.group, KeyLayerStore.Rename(e.group, e.wname)) },
                 { "keylayer.delete",  e => Log("layer-delete",  e.group, KeyLayerStore.Delete(e.group)) },
                 { "keylayer.set-key", e => Log("layer-set-key", e.bind,  KeyLayerStore.SetKey(e.group, e.bind, e.key)) },
+                { "keylayer.import",  e => Log("layer-import",  e.group, KeyLayerStore.Import(e.group, e.text)) },
                 // Input-while-unfocused toggle — the /keybinds page's first entry, not a bind (no
                 // key/joy/axis source of its own).
                 { "keybind.set-bg-input", e => Keybinds.SetBackgroundInput(e.on) },

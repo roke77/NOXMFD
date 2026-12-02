@@ -30,7 +30,7 @@ namespace NOXMFD
     {
         // ponytail: a fixed cap keeps /keybinds-config small; raise it if players need more.
         internal const int MaxLayers = 8;
-        internal const string GamePcName = "GAME PC";   // the page's name for "no layer"; taken
+        internal const string DefaultName = "DEFAULT";  // the page's name for "no layer"; taken
 
         internal static string? ConfigDir;
         internal static Action<string>? LogWarning;
@@ -87,20 +87,23 @@ namespace NOXMFD
         public static bool Create(string? id, string? name, string? keysJson)
         {
             if (_layers.Count >= MaxLayers || !ValidId(id) || Find(id) != null ||
-                ThemeColors.CleanName(name) is not string clean) return false;
+                ThemeColors.CleanName(name) is not string clean || ParseKeys(keysJson) is not Dictionary<string, string> keys) return false;
             var layer = new KeyLayer { Id = id!, Name = ThemeColors.UniqueName(clean, TakenNames(null)) };
-            if (!string.IsNullOrEmpty(keysJson))
-            {
-                if (!(JsonLite.Parse(keysJson!) is Dictionary<string, object?> keys)) return false;
-                foreach (var kv in keys)
-                {
-                    if (!(kv.Value is string key)) return false;
-                    if (key.Length == 0) continue;
-                    if (!IsBind(kv.Key) || !IsKey(key)) return false;
-                    layer.Keys[kv.Key] = key;
-                }
-            }
+            foreach (var kv in keys) if (kv.Value.Length > 0) layer.Keys[kv.Key] = kv.Value;
             _layers.Add(layer);
+            Save();
+            return true;
+        }
+
+        // An imported keybinds file's keys for this layer, as in Create; a "" key unbinds that function
+        // here. Functions not listed keep their key, as a game PC import does.
+        public static bool Import(string? id, string? keysJson)
+        {
+            KeyLayer? layer = Find(id);
+            if (layer == null || ParseKeys(keysJson) is not Dictionary<string, string> keys) return false;
+            foreach (var kv in keys)
+                if (kv.Value.Length == 0) layer.Keys.Remove(kv.Key);
+                else layer.Keys[kv.Key] = kv.Value;
             Save();
             return true;
         }
@@ -137,6 +140,21 @@ namespace NOXMFD
 
         private static KeyLayer? Find(string? id) => id == null ? null : _layers.Find(l => l.Id == id);
 
+        // {bindId: keyName} sent by the page, or null if any entry is wrong: the whole command is
+        // refused rather than half-applied. "" (or "{}") is no keys.
+        private static Dictionary<string, string>? ParseKeys(string? keysJson)
+        {
+            var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(keysJson)) return keys;
+            if (!(JsonLite.Parse(keysJson!) is Dictionary<string, object?> d)) return null;
+            foreach (var kv in d)
+            {
+                if (!(kv.Value is string key) || !IsBind(kv.Key) || (key.Length > 0 && !IsKey(key))) return null;
+                keys[kv.Key] = key;
+            }
+            return keys;
+        }
+
         // Browser-made ids: short, plain, so they're safe in JSON, localStorage and logs as they are.
         private static bool ValidId(string? id)
         {
@@ -148,7 +166,7 @@ namespace NOXMFD
 
         private static IEnumerable<string> TakenNames(string? excludeId)
         {
-            yield return GamePcName;
+            yield return DefaultName;
             foreach (KeyLayer l in _layers) if (l.Id != excludeId) yield return l.Name;
         }
 
