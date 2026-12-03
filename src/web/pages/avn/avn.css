@@ -152,6 +152,17 @@
   gap: clamp(4px, 0.8vmin, 8px);
   background: color-mix(in srgb, var(--no-green) 3%, var(--no-bg));
 }
+/* A very tall pane (a quarter-width portal) has no width for cards either side of the pedestal:
+   the cards share the top row and the pedestal takes a row under them. A single engine leaves the
+   right side empty (display:none), so the grid drops to one column. */
+@media (max-aspect-ratio: 1/2) {
+  .avn-top {
+    display: grid;
+    grid-template: minmax(0, 3fr) minmax(0, 2fr) / repeat(2, minmax(0, 1fr));
+  }
+  .avn-top:has(.avn-side:empty) { grid-template-columns: minmax(0, 1fr); }
+  .avn-pedestal { grid-row: 2; grid-column: 1 / -1; }
+}
 .avn-ped-heads, .avn-ped-instruments, .avn-ped-reads {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -528,6 +539,14 @@ body.ecam .avn-tank .avn-tank-fill {
 body.ecam .avn-engine.fault .avn-hp-fill { --c: var(--no-amber); }
 body.ecam .avn-engine.fault .avn-hp-val { color: var(--no-amber); }
 body.ecam .avn-engine.inop .avn-hp-fill { --c: var(--no-red); }
+/* The upright tape and its readout column leave a card this narrow no room for a readable dial, so
+   the tape lies flat under the dials as the classic skin's does on any tall card. */
+@container engcard (max-width: 120px) {
+  body.ecam .avn-engine-body, body.ecam .avn-engine.mirror .avn-engine-body { flex-direction: column-reverse; }
+  body.ecam .avn-hp { width: auto; height: clamp(14px, 2.4vmin, 20px); flex-direction: row; }
+  body.ecam .avn-hp-tape { flex: 1 1 auto; width: auto; height: 70%; flex-direction: row; justify-content: flex-start; }
+  body.ecam .avn-engine .avn-hp-fill { height: 100%; width: calc(var(--hp, 0) * 100%); border-top: 0; border-right: 2px solid var(--c); }
+}
 
 body.ecam .avn-pedestal {
   border: 0;

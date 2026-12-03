@@ -74,7 +74,10 @@ has no `condition`.
   mirror, HP tape on the outer edge.
 - Each side is a grid: one column while a side holds up to two cards (stacked, so each card is wide
   and sets its two dials side by side), two columns from three a side (2x2 for eight entries).
-- A tall, narrow card lays the HP tape flat under the dials.
+- A tall, narrow card lays the HP tape flat under the dials. The ECAM skin keeps its slimmer tape
+  upright on tall cards and lays it flat only on a card narrower than 120px.
+- In a pane at most half as wide as it is tall (a quarter-width F-35 portal) the cards share the
+  top row and the pedestal takes its own row under them.
 - In a tall pane the fuel band puts the tank bars on their own row.
 - ENG joins the classic layout's `LABEL_INSET_PAGES`, so the bezel labels never cover a card.
 - An engine that blows off keeps its card, reading INOP with zero output.
