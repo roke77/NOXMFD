@@ -262,3 +262,36 @@ body.vsplit .wp-sel-icon { width: 100cqh; height: 100cqw; transform: rotate(90de
    by JS from the forwarded CM band. */
 body.full .cm-panel { width: 60%; max-width: 520px; }
 body.full .cm-title { font-size: 18px; }
+
+/* Stacked (body.stacked, wpn.js isStacked): a full-profile pane 400px wide or less has no room for
+   the weapon image beside the names, nor for flares and jammer side by side. The names take the
+   full width, and the CM band stacks flares over jammer. */
+body.full.stacked .wp-item { right: 18px; }
+body.full.stacked .wp-bar.fill { max-width: 100%; }
+/* Long names ("30mm Rotary Cannon") still outrun the full width: they wrap to two lines, and the
+   face shrinks with the pane so a two-word line like "30mm Rotary" holds together. */
+body.full.stacked .wp-name {
+  font-size: clamp(16px, 11vw, 28px);
+  letter-spacing: 0.5px;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+body.full.stacked .wp-sel-icon-wrap.show { display: none; }
+/* Each readout row spans the width: the flare count left with its dots on the right edge, the kJ
+   readout left with the capacitor bar filling the rest of its row. */
+body.full.stacked .cm-panel {
+  width: calc(100% - 36px);
+  max-width: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto;
+}
+body.stacked .cm-sep { display: none; }
+body.stacked .cm-flares-title { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+body.stacked .cm-flares-body  { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+body.stacked .cm-jammer-title { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+body.stacked #cm-jammer-val   { grid-column: 1; grid-row: 4; }
+body.stacked .cm-jammer-bar   { grid-column: 2; grid-row: 4; justify-self: stretch; }

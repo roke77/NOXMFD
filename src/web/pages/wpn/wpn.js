@@ -49,6 +49,11 @@ let wpnItemEls  = [];
 let wpSelIconKey = null;     // last weapon name pushed to the image src
 
 const isFull = function() { return layout === 'full'; };
+// The full profile in a pane too narrow for the name column beside the weapon image (a
+// quarter-width F-35 portal): body.stacked drops the image and stacks the CM readouts (wpn.css).
+const narrowMq = window.matchMedia('(max-width: 400px)');
+function isStacked() { return isFull() && narrowMq.matches; }
+function applyStacked() { document.body.classList.toggle('stacked', isStacked()); }
 
 // Magazines up to this size draw one pip per round; larger ones (the cannon) draw a fill bar.
 // Capacity decides, not the current count, so a row keeps its shape as ammo drains.
@@ -89,11 +94,16 @@ function applyIconArea() {
 // font-size/height feedback loop on the auto-height fallback.
 function sizeCm() {
   if (!cmPanel.style.height) return;
-  // Columns: `1fr 1px 1fr` with 14px column-gap, so each column track is:
-  const colW  = Math.max(0, (cmPanel.clientWidth - 1 - 14 * 2) / 2);
+  // Side by side the columns are `1fr 1px 1fr` with a 14px column-gap; stacked, flares and jammer
+  // each take a full-width readout row, and the two rows split what the titles leave of the band
+  // (24 = 4px top/bottom padding, three 4px row gaps and the jammer title's 4px margin).
+  const stacked = isStacked();
+  const colW  = stacked ? cmPanel.clientWidth : Math.max(0, (cmPanel.clientWidth - 1 - 14 * 2) / 2);
   const slotH = cmPanel.getBoundingClientRect().height;
   if (slotH < 4 || colW < 4) return;
-  const targetH  = slotH * 0.55;
+  const targetH = stacked
+    ? (slotH - cmFlaresTitle.offsetHeight - cmJammerTitle.offsetHeight - 24) / 2
+    : slotH * 0.55;
   const iconSize = Math.max(0, Math.min(targetH, colW * 0.5));
   cmFlaresIcon.style.width  = iconSize + 'px';
   cmFlaresIcon.style.height = iconSize + 'px';
@@ -109,9 +119,11 @@ function sizeCm() {
   }
   const flaresUsableW = Math.max(0, colW - iconSize - 10);   // 10 = CSS gap
   fitText(cmFlaresVal, targetH, flaresUsableW);
-  fitText(cmJammerVal, targetH, colW);
-  // Match the capacitor bar width to the kJ readout so they read as one grouped unit.
-  cmBarFill.parentElement.style.width = Math.ceil(cmJammerVal.getBoundingClientRect().width) + 'px';
+  // Stacked, the capacitor bar shares the kJ readout's row, so the readout keeps 40% of it free.
+  fitText(cmJammerVal, targetH, stacked ? colW * 0.6 : colW);
+  // Side by side, the bar sits under the kJ readout at its width so they read as one grouped unit;
+  // stacked, it fills the rest of the readout's row.
+  cmBarFill.parentElement.style.width = stacked ? '' : Math.ceil(cmJammerVal.getBoundingClientRect().width) + 'px';
 }
 
 // Place weapon row i: compact pins its vertical centre to slotY(i); full spans the
@@ -297,6 +309,7 @@ window.addEventListener('message', function(e) {
     document.body.classList.toggle('vsplit', isVsplit());
     document.body.classList.toggle('list-left',  listSide === 'left');
     document.body.classList.toggle('list-right', listSide === 'right');
+    applyStacked();
     applyCmBand();
     applyIconArea();
     renderWpn();   // re-render: a profile flip changes row classes + the image
@@ -315,7 +328,7 @@ window.addEventListener('message', function(e) {
   }
 });
 
-window.addEventListener('resize', function() { repositionRows(); applyIconArea(); sizeCm(); });
+window.addEventListener('resize', function() { applyStacked(); repositionRows(); applyIconArea(); sizeCm(); });
 
 renderWpn();   // initial empty-state paint
 renderCm();
