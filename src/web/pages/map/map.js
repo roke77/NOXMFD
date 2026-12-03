@@ -126,10 +126,17 @@ function loadPersistedView() {
 function savePersistedView() {
   try { sessionStorage.setItem(VIEW_STORE_KEY, JSON.stringify({ zoom: view.zoom, follow: followPlayer, grid: gridOn })); } catch (_) {}
 }
-const STALE_ALPHA  = 0.5;                           // faded icon opacity for a stale contact (F2)
-// A unit the TGT filters exclude (u.ex, TargetListSelector.CheckExclusions): the game's own map
+// Unit icons are drawn at ICON_ALPHA through `screen` compositing: on the dark map, screen adds
+// light instead of covering what is under it, so two icons that overlap stay individually readable
+// (the top one lightens the one below instead of painting over it). The glow baked into each icon
+// sprite already relies on that property.
+const ICON_ALPHA   = 0.8;
+const STALE_ALPHA  = 0.5;   // a stale contact fades to half of that (F2)
+// A unit the TGT filters exclude (u.ex, TargetListSelector.CheckExclusions). The game's own map
 // multiplies the icon's whole RGBA by 0.67 (UnitMapIcon_UpdateColor) — darker AND more transparent.
-const EXCLUDED_DIM = 0.67;
+// MAP dims the colour only, and deeper than that: an excluded icon keeps ICON_ALPHA so it never
+// fades into the map, while a colour cut to 0.4 reads clearly as "filtered out" next to a live icon.
+const EXCLUDED_DIM = 0.4;
 // Memoized: it runs per excluded contact per redraw, over a handful of distinct colours.
 const dimCache = Object.create(null);
 function dimHex(hex, k) {
@@ -213,6 +220,20 @@ const jamBar    = document.getElementById('jam-bar');
 const unitLabel = document.getElementById('unit-label');
 const cursorEl  = document.getElementById('soi-cursor');   // SOI crosshair — see pad-cursor.js
 
+// The overlay is rasterised at device resolution: its backing store (overlay.width/height) is the
+// panel's CSS size × devicePixelRatio, so a HiDPI display — a tablet/phone, a scaled desktop, a
+// zoomed browser — gets its own pixels instead of an upscaled 1× bitmap. Everything else in this
+// file stays in CSS px: drawing, hit-testing and the world⇄pixel maths all use viewSize. Nothing
+// else may read overlay.width/height as a size — those are device px, and disposeMap is the only
+// other place that writes them.
+const viewSize = { w: 0, h: 0 };
+// The ratio the backing store is currently sized for. drawOverlay re-checks it every draw because a
+// DPR change need not fire a resize this page can see (a window moved between differently scaled
+// displays can keep its CSS size, and the panel observer only watches the panel): without the
+// re-check the canvas would keep the old density and stay soft.
+let appliedDpr = 0;
+function currentDpr() { return window.devicePixelRatio || 1; }
+
 // The PAD cursor instance: clamps to the map image's rect (same footprint pan is clamped to, so it
 // can't wander into the letterboxed margin), and Select picks the nearest unselected contact
 // within CURSOR_HIT_PAD, same body as a mouse click / touch tap (selectAt, defined below).
@@ -264,12 +285,22 @@ function onCursorEdge(ex, ey, dt) {
 }
 
 // ── Canvas geometry ──────────────────────────────────────────────────────────────
+// Sizes the backing store to the panel at device resolution and sets the DPR transform every draw
+// goes through. The canvas attributes are only rewritten when the pixel count actually changes:
+// assigning them clears the canvas and resets its 2D state, so a same-size resize costs nothing.
 function resizeOverlay() {
   if (!viewActive || disposed) return;
   const panel = document.getElementById('map-panel');
-  if (overlay.width !== panel.clientWidth) overlay.width = panel.clientWidth;
-  if (overlay.height !== panel.clientHeight) overlay.height = panel.clientHeight;
-  clampPan();       // pan limits depend on canvas size; keep the view valid after a resize
+  const dpr = currentDpr();
+  viewSize.w = panel.clientWidth;
+  viewSize.h = panel.clientHeight;
+  const bw = Math.round(viewSize.w * dpr);
+  const bh = Math.round(viewSize.h * dpr);
+  if (overlay.width !== bw) overlay.width = bw;
+  if (overlay.height !== bh) overlay.height = bh;
+  oc.setTransform(dpr, 0, 0, dpr, 0, 0);   // CSS px in, device px out — for every draw below
+  appliedDpr = dpr;
+  clampPan();       // pan limits depend on the viewport size; keep the view valid after a resize
   cursor.resize();  // same — the cursor's clamp rect shrank/grew too
   drawOverlay();
 }
@@ -280,8 +311,8 @@ function resizeOverlay() {
 // the geometry the page owns and the module deliberately doesn't.
 function geom() {
   return {
-    canvas: { w: overlay.width, h: overlay.height },
-    img: { w: mapImg.naturalWidth || overlay.width, h: mapImg.naturalHeight || overlay.height },
+    canvas: { w: viewSize.w, h: viewSize.h },
+    img: { w: mapImg.naturalWidth || viewSize.w, h: mapImg.naturalHeight || viewSize.h },
     view: view,
     meta: mapMeta,
   };
@@ -295,8 +326,8 @@ function overlayToWorld(sx, sy) { return MapTransform.overlayToWorld(geom(), sx,
 
 function onScreen(p, pad) {
   return p && p.cx != null && p.cy != null &&
-         p.cx >= -pad && p.cx <= overlay.width + pad &&
-         p.cy >= -pad && p.cy <= overlay.height + pad;
+         p.cx >= -pad && p.cx <= viewSize.w + pad &&
+         p.cy >= -pad && p.cy <= viewSize.h + pad;
 }
 
 // The module returns the clamped pair rather than mutating; the live view state stays owned here.
@@ -583,7 +614,7 @@ function drawGrid() {
   let iMinZ = Math.ceil(vMinZ / GRID_MINOR_UNIT), iMaxZ = Math.floor(vMaxZ / GRID_MINOR_UNIT);
   // Only the lines the canvas shows, plus one beyond each edge so a square cut by the edge still
   // has both its lines and its label. Zoomed in, the full extent is mostly off-canvas.
-  const tl = overlayToWorld(0, 0), br = overlayToWorld(overlay.width, overlay.height);
+  const tl = overlayToWorld(0, 0), br = overlayToWorld(viewSize.w, viewSize.h);
   if (tl && br) {
     iMinX = Math.max(iMinX, Math.floor((mapMeta.ox + tl.x) / GRID_MINOR_UNIT));
     iMaxX = Math.min(iMaxX, Math.ceil((mapMeta.ox + br.x) / GRID_MINOR_UNIT));
@@ -646,13 +677,13 @@ function drawGrid() {
     oc.textBaseline = 'top';
     for (let i = iMinX; i < iMaxX; i++) {
       const p = worldToOverlay((i + 0.5) * GRID_MINOR_UNIT - mapMeta.ox, wMaxZ);
-      if (p && p.cx >= 56 && p.cx <= overlay.width) oc.fillText(centre(i, iMinZ).slice(2), p.cx, 30);
+      if (p && p.cx >= 56 && p.cx <= viewSize.w) oc.fillText(centre(i, iMinZ).slice(2), p.cx, 30);
     }
     oc.textAlign = 'left';
     oc.textBaseline = 'middle';
     for (let j = iMinZ; j < iMaxZ; j++) {
       const p = worldToOverlay(wMinX, mapMeta.oy - (j + 0.5) * GRID_MINOR_UNIT);
-      if (p && p.cy >= 52 && p.cy <= overlay.height) oc.fillText(centre(iMinX, j).slice(0, 2), 26, p.cy);
+      if (p && p.cy >= 52 && p.cy <= viewSize.h) oc.fillText(centre(iMinX, j).slice(0, 2), 26, p.cy);
     }
   }
   oc.restore();
@@ -778,15 +809,19 @@ function drawSteerPoints() {
 function centerOn(wx, wz) {
   const b = worldToBase(wx, wz);
   if (!b) return;
-  view.panX = -(b.x - overlay.width  / 2) * view.zoom;
-  view.panY = -(b.y - overlay.height / 2) * view.zoom;
+  view.panX = -(b.x - viewSize.w  / 2) * view.zoom;
+  view.panY = -(b.y - viewSize.h / 2) * view.zoom;
   clampPan();
 }
 
 // ── Drawing ──────────────────────────────────────────────────────────────────────
 function drawOverlay() {
-  if (!viewActive || disposed || !overlay.width || !overlay.height) return;
-  oc.clearRect(0, 0, overlay.width, overlay.height);
+  if (!viewActive || disposed) return;
+  // A DPR change can arrive with no resize this page can see (see appliedDpr), so it is re-checked
+  // here; resizeOverlay redraws at the new density.
+  if (currentDpr() !== appliedDpr) { resizeOverlay(); return; }
+  if (!viewSize.w || !viewSize.h) return;
+  oc.clearRect(0, 0, viewSize.w, viewSize.h);
   hitTargets.length = 0;
   navHitTargets.length = 0;
   if (!lastData || !mapMeta) return;
@@ -857,8 +892,10 @@ function drawOverlay() {
       const fc = factionColors || themeFactionColors();
       const baseHex = u.sq ? themeHex('--no-squad-rgb') : (typeHex || fc[u.f] || fc[0]);
       const hex = u.ex ? dimHex(baseHex, EXCLUDED_DIM) : baseHex;
-      oc.globalAlpha = (u.st ? STALE_ALPHA : 1) * (u.ex ? EXCLUDED_DIM : 1);
+      oc.globalAlpha = ICON_ALPHA * (u.st ? STALE_ALPHA : 1);
+      oc.globalCompositeOperation = 'screen';
       const r = drawIcon(u.t, hex, p.cx, p.cy, u.h, u.o, iconBase(), u.s);
+      oc.globalCompositeOperation = 'source-over';
       oc.globalAlpha = 1;
       const idOv = idColors[u.id];
       if (idOv) drawStatusRing(p.cx, p.cy, r, idOv.hex);
@@ -901,10 +938,17 @@ function drawOverlay() {
   if (rawPos) {
     const edgePad = iconBase() / 2 + 4;
     const pos = {
-      cx: Math.max(edgePad, Math.min(overlay.width  - edgePad, rawPos.cx)),
-      cy: Math.max(edgePad, Math.min(overlay.height - edgePad, rawPos.cy)),
+      cx: Math.max(edgePad, Math.min(viewSize.w - edgePad, rawPos.cx)),
+      cy: Math.max(edgePad, Math.min(viewSize.h - edgePad, rawPos.cy)),
     };
+    // The player's own icon is the one exception to ICON_ALPHA: fully opaque, so the pilot's own
+    // position stays the most solid mark on the screen even where contacts overlap it. `screen`
+    // still applies, so it lightens those contacts instead of hiding them.
+    oc.globalAlpha = 1;
+    oc.globalCompositeOperation = 'screen';
     const pr = drawIcon(lastData.name, themeHex('--no-green-rgb'), pos.cx, pos.cy, lastData.hdg, lastData.iconOrient, iconBase(), lastData.iconScale);
+    oc.globalCompositeOperation = 'source-over';
+    oc.globalAlpha = 1;
     if (lastData.pjm) drawJamGlyph(pos.cx, pos.cy, pr);
     hitTargets.push({ cx: pos.cx, cy: pos.cy, r: pr + HIT_PAD, label: lastData.name, color: theme('--no-green') });
   }
@@ -1140,7 +1184,7 @@ function clearViewState() {
   followPlayer = false;                           // follow resets for the next mission
   trackingSelectedUnit = false;                   // ditto for TRACK ON MAP
   centerPending = false;                          // and for a LOCATE ON MAP center not yet drawn
-  oc.clearRect(0, 0, overlay.width, overlay.height);
+  oc.clearRect(0, 0, viewSize.w, viewSize.h);
   document.getElementById('map-panel').classList.remove('has-map');
   mapImg.src = '/map?t=' + Date.now();   // 404 now → falls back to the placeholder
 
@@ -1285,7 +1329,7 @@ function zoomAbout(z1, sx, sy) {
   const z0 = view.zoom;
   if (z1 === z0) return;
   if (followPlayer) { view.zoom = z1; savePersistedView(); clampPan(); drawOverlay(); return; }
-  const ox = overlay.width / 2, oy = overlay.height / 2;
+  const ox = viewSize.w / 2, oy = viewSize.h / 2;
   // pan1 = d - (z1/z0)(d - pan0), with d = anchor − centre — holds the anchor's world point in place.
   view.panX = (sx - ox) - (z1 / z0) * ((sx - ox) - view.panX);
   view.panY = (sy - oy) - (z1 / z0) * ((sy - oy) - view.panY);
@@ -1612,7 +1656,7 @@ function zoomStep(factor) {
   if (!mapMeta) return;
   const z1 = clampZoom(view.zoom * factor);
   const p = activePos();
-  const ox = overlay.width / 2, oy = overlay.height / 2;
+  const ox = viewSize.w / 2, oy = viewSize.h / 2;
   zoomAbout(z1, p ? p.x : ox, p ? p.y : oy);
 }
 window.addEventListener('message', function(e) {
@@ -1656,7 +1700,7 @@ window.addEventListener('message', function(e) {
     case 'waypoint-reset': WaypointsStore.resetWaypoint(0).then(function () { refreshWaypointRoute(); drawOverlay(); }); break;
     // PAD cursor (docs/page-cursor.md, docs/map-cursor.md) — the shell only ever sends these while
     // THIS map is the SOI's focused surface, so no further gating is needed here.
-    case 'cursor-focus':  cursor.setFocus(!!m.on, overlay.width / 2, overlay.height / 2); break;
+    case 'cursor-focus':  cursor.setFocus(!!m.on, viewSize.w / 2, viewSize.h / 2); break;
     case 'cursor':        if (m.x || m.y) setPadMode(true); cursor.setVector(m.x, m.y); break;
     // MAP registers onHold (waypoint placement), so it needs the LIVE held state, not the plain
     // edge-driven 'cursor-select' every other page uses — that fires onSelect() straight away and
@@ -1707,6 +1751,8 @@ function disposeMap() {
   mapImg.onload = mapImg.onerror = null;
   mapImg.removeAttribute('src');
   overlay.width = overlay.height = 0;
+  viewSize.w = viewSize.h = 0;
+  appliedDpr = 0;
   for (const key of Object.keys(iconImages)) {
     const img = iconImages[key].img;
     if (img) { img.onload = img.onerror = null; img.removeAttribute('src'); }
