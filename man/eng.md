@@ -50,3 +50,6 @@ The F-35 layout draws ENG in a minimal ECAM style: the same cards, lever and fue
 dials whose value sits in a box beside them. The RPM dials add a cyan circle showing where the
 throttle is set, the afterburner zone of the lever is red, and the **FUEL** dial boxes the mass,
 with the percentage of full capacity under it.
+
+In a narrow portal (one of four side by side on a tablet), the engine cards share the top row and
+the throttle and heat sit under them, and the **HP** tapes lie flat under the dials.

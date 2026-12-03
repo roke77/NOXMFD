@@ -40,8 +40,9 @@ translated presses through the game PC's one bind set, so the WSO had to learn t
 - **KEY page.** A KEYBOARD LAYER row above the search box, with a picker that chooses DEFAULT
   (the game PC keys) or a layer for this browser, which is both what its listener uses and what
   the keyboard column edits. NEW (a copy of the layer shown), RENAME and DELETE manage layers. In
-  a layer, a key that another bind in the shown set already uses gets the usual KEEP BOTH / REPLACE / CANCEL prompt, settled in the page (the plugin's
-  pending-conflict prompt covers the game PC set only). Rows outside the layer (SAVE/LOAD LAYOUT)
+  a layer, a key that another bind in the shown set already uses gets the usual KEEP BOTH /
+  REPLACE / CANCEL prompt, settled in the page (the plugin's pending-conflict prompt covers the
+  game PC set only). Rows outside the layer (SAVE/LOAD LAYOUT)
   show the game PC key as `SET IN DEFAULT`. EXPORT/IMPORT sit in the same row and act on the
   layer shown. A layer's export is the game PC file with the layer's keys swapped in
   (`KeybindsFile.withLayerKeys`), so it keeps the joystick binds: importing it on DEFAULT can't wipe

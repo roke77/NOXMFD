@@ -607,13 +607,19 @@ var importFile = document.getElementById('kb-import-file');
 document.getElementById('kb-export').onclick = function (e) {
   var layer = activeLayer(); if (!layer) return;
   e.preventDefault();
-  fetch('/keybinds-export', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (text) {
+  fetch('/keybinds-export', { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('/keybinds-export HTTP ' + r.status);
+    return r.text();
+  }).then(function (text) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([KeybindsFile.withLayerKeys(text, layer.keys, RemoteKeybinds.isRemoteBind)], { type: 'application/json' }));
     a.download = 'noxmfd-keybinds-' + (layer.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'layer') + '.json';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 0);
-  }).catch(function () {});
+  }).catch(function (err) {
+    console.warn('KEY: layer export failed', err);
+    openDlg({ title: 'EXPORT KEYBINDS', lines: ["COULDN'T READ THE KEYBINDS FROM THE GAME PC."], ok: null });
+  });
 };
 
 document.getElementById('kb-import').onclick = function () { importFile.value = ''; importFile.click(); };

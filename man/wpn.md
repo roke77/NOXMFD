@@ -27,3 +27,9 @@ Click one to lock into that mode — its label lights up.
 There's no ALL button here: clicking A/A or A/G only ever picks one of the two restricted modes.
 To clear back to ALL (unrestricted), hold either mode's keybind — see
 [Immersion Options](keybinds.md#immersion-options).
+
+## Narrow screens
+
+In a narrow F-35 portal (one of four side by side on a tablet), the page drops the picture of the
+selected weapon so the names get the full width, and long names wrap onto two lines. The IR-flare
+count and jammer charge stack one above the other.
