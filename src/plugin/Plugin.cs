@@ -67,13 +67,13 @@ namespace NOXMFD
             ThemeStore.ConfigDir = Paths.ConfigPath;                           // same BepInEx-free seam as RouteStore
             ThemeStore.LogWarning = msg => Log?.LogWarning(msg);
             ThemeStore.ThemesDir = ThemesFolder();                             // drop-in theme files, beside DOC's kneeboard folder
-            TryBind("Colour themes", ThemeStore.Load);
+            TryBind("Colour themes", ThemeStore.Load);                         // issue #105 — CFG > UI colour themes persisted to disk
             KeyLayerStore.ConfigDir = Paths.ConfigPath;                        // same BepInEx-free seam as ThemeStore
             KeyLayerStore.LogWarning = msg => Log?.LogWarning(msg);
             KeyLayerStore.IsBind = Keybinds.IsKeyBind;
             KeyLayerStore.IsKey = Keybinds.IsKeyName;
             KeyLayerStore.Changed = Keybinds.LayersChanged;
-            TryBind("Keyboard layers", KeyLayerStore.Load);                    // docs/keyboard-layers.md — after Keybinds.Bind, which IsBind reads                         // issue #105 — CFG > UI colour themes persisted to disk
+            TryBind("Keyboard layers", KeyLayerStore.Load);                    // docs/keyboard-layers.md — after Keybinds.Bind, which IsBind reads
             TryBind("HUD presets", HudPresetStore.Load);                       // issue #50 follow-up — 5 numbered HUD-filter presets persisted to disk
             TryBind("HUD presets self-check", HudPresetStore.SelfCheck);        // docs/hud-presets.md — pure JSON round-trip, same reasoning as JsonLite above
             TryBind("TGT presets", TgtPresetStore.Load);                       // issue #78 — 5 numbered TGT-filter presets persisted to disk
