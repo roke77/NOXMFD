@@ -202,6 +202,8 @@ const RWR_LINE_ALPHA = [0.5, 0.7, 0.95];                            // base alph
 const mapImg   = document.getElementById('map-img');
 const overlay  = document.getElementById('overlay');
 const oc       = overlay.getContext('2d');
+const cssSize  = { w: 0, h: 0 };   // the overlay's size in CSS px; see resizeOverlay
+let appliedDpr = 0;                // the devicePixelRatio the overlay bitmap is sized for
 const gridBar   = document.getElementById('grid-bar');
 const cursorBar = document.getElementById('cursor-bar');
 const routeBar  = document.getElementById('route-bar');
@@ -264,11 +266,25 @@ function onCursorEdge(ex, ey, dt) {
 }
 
 // ── Canvas geometry ──────────────────────────────────────────────────────────────
+// The canvas bitmap is sized in device pixels (CSS size × devicePixelRatio) so a scaled display
+// (125 % desktop, tablet, phone, browser zoom) draws at its real resolution instead of having a 1×
+// bitmap stretched over it. Everything else — drawing, hit-testing, pan/zoom, map-transform.js —
+// works in CSS px through cssSize and the scale transform set here; overlay.width/height are the
+// bitmap's size and nothing outside this function and disposeMap may read them as geometry.
+function currentDpr() { return window.devicePixelRatio || 1; }
 function resizeOverlay() {
   if (!viewActive || disposed) return;
   const panel = document.getElementById('map-panel');
-  if (overlay.width !== panel.clientWidth) overlay.width = panel.clientWidth;
-  if (overlay.height !== panel.clientHeight) overlay.height = panel.clientHeight;
+  const dpr = currentDpr();
+  cssSize.w = panel.clientWidth;
+  cssSize.h = panel.clientHeight;
+  const bw = Math.round(cssSize.w * dpr), bh = Math.round(cssSize.h * dpr);
+  // Assigning width/height clears the bitmap even when the value is unchanged, so only on change.
+  if (overlay.width !== bw) overlay.width = bw;
+  if (overlay.height !== bh) overlay.height = bh;
+  // A resize also resets the context's transform, so it is set after the size, unconditionally.
+  oc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  appliedDpr = dpr;
   clampPan();       // pan limits depend on canvas size; keep the view valid after a resize
   cursor.resize();  // same — the cursor's clamp rect shrank/grew too
   drawOverlay();
@@ -280,8 +296,8 @@ function resizeOverlay() {
 // the geometry the page owns and the module deliberately doesn't.
 function geom() {
   return {
-    canvas: { w: overlay.width, h: overlay.height },
-    img: { w: mapImg.naturalWidth || overlay.width, h: mapImg.naturalHeight || overlay.height },
+    canvas: cssSize,
+    img: { w: mapImg.naturalWidth || cssSize.w, h: mapImg.naturalHeight || cssSize.h },
     view: view,
     meta: mapMeta,
   };
@@ -295,8 +311,8 @@ function overlayToWorld(sx, sy) { return MapTransform.overlayToWorld(geom(), sx,
 
 function onScreen(p, pad) {
   return p && p.cx != null && p.cy != null &&
-         p.cx >= -pad && p.cx <= overlay.width + pad &&
-         p.cy >= -pad && p.cy <= overlay.height + pad;
+         p.cx >= -pad && p.cx <= cssSize.w + pad &&
+         p.cy >= -pad && p.cy <= cssSize.h + pad;
 }
 
 // The module returns the clamped pair rather than mutating; the live view state stays owned here.
@@ -583,7 +599,7 @@ function drawGrid() {
   let iMinZ = Math.ceil(vMinZ / GRID_MINOR_UNIT), iMaxZ = Math.floor(vMaxZ / GRID_MINOR_UNIT);
   // Only the lines the canvas shows, plus one beyond each edge so a square cut by the edge still
   // has both its lines and its label. Zoomed in, the full extent is mostly off-canvas.
-  const tl = overlayToWorld(0, 0), br = overlayToWorld(overlay.width, overlay.height);
+  const tl = overlayToWorld(0, 0), br = overlayToWorld(cssSize.w, cssSize.h);
   if (tl && br) {
     iMinX = Math.max(iMinX, Math.floor((mapMeta.ox + tl.x) / GRID_MINOR_UNIT));
     iMaxX = Math.min(iMaxX, Math.ceil((mapMeta.ox + br.x) / GRID_MINOR_UNIT));
@@ -646,13 +662,13 @@ function drawGrid() {
     oc.textBaseline = 'top';
     for (let i = iMinX; i < iMaxX; i++) {
       const p = worldToOverlay((i + 0.5) * GRID_MINOR_UNIT - mapMeta.ox, wMaxZ);
-      if (p && p.cx >= 56 && p.cx <= overlay.width) oc.fillText(centre(i, iMinZ).slice(2), p.cx, 30);
+      if (p && p.cx >= 56 && p.cx <= cssSize.w) oc.fillText(centre(i, iMinZ).slice(2), p.cx, 30);
     }
     oc.textAlign = 'left';
     oc.textBaseline = 'middle';
     for (let j = iMinZ; j < iMaxZ; j++) {
       const p = worldToOverlay(wMinX, mapMeta.oy - (j + 0.5) * GRID_MINOR_UNIT);
-      if (p && p.cy >= 52 && p.cy <= overlay.height) oc.fillText(centre(iMinX, j).slice(0, 2), 26, p.cy);
+      if (p && p.cy >= 52 && p.cy <= cssSize.h) oc.fillText(centre(iMinX, j).slice(0, 2), 26, p.cy);
     }
   }
   oc.restore();
@@ -778,15 +794,19 @@ function drawSteerPoints() {
 function centerOn(wx, wz) {
   const b = worldToBase(wx, wz);
   if (!b) return;
-  view.panX = -(b.x - overlay.width  / 2) * view.zoom;
-  view.panY = -(b.y - overlay.height / 2) * view.zoom;
+  view.panX = -(b.x - cssSize.w  / 2) * view.zoom;
+  view.panY = -(b.y - cssSize.h / 2) * view.zoom;
   clampPan();
 }
 
 // ── Drawing ──────────────────────────────────────────────────────────────────────
 function drawOverlay() {
-  if (!viewActive || disposed || !overlay.width || !overlay.height) return;
-  oc.clearRect(0, 0, overlay.width, overlay.height);
+  if (!viewActive || disposed) return;
+  // Moving the window to a display with a different scale changes devicePixelRatio without
+  // necessarily resizing the panel, so the ResizeObserver can miss it; resizeOverlay redraws.
+  if (currentDpr() !== appliedDpr) { resizeOverlay(); return; }
+  if (!cssSize.w || !cssSize.h) return;
+  oc.clearRect(0, 0, cssSize.w, cssSize.h);
   hitTargets.length = 0;
   navHitTargets.length = 0;
   if (!lastData || !mapMeta) return;
@@ -901,8 +921,8 @@ function drawOverlay() {
   if (rawPos) {
     const edgePad = iconBase() / 2 + 4;
     const pos = {
-      cx: Math.max(edgePad, Math.min(overlay.width  - edgePad, rawPos.cx)),
-      cy: Math.max(edgePad, Math.min(overlay.height - edgePad, rawPos.cy)),
+      cx: Math.max(edgePad, Math.min(cssSize.w  - edgePad, rawPos.cx)),
+      cy: Math.max(edgePad, Math.min(cssSize.h - edgePad, rawPos.cy)),
     };
     const pr = drawIcon(lastData.name, themeHex('--no-green-rgb'), pos.cx, pos.cy, lastData.hdg, lastData.iconOrient, iconBase(), lastData.iconScale);
     if (lastData.pjm) drawJamGlyph(pos.cx, pos.cy, pr);
@@ -1140,7 +1160,7 @@ function clearViewState() {
   followPlayer = false;                           // follow resets for the next mission
   trackingSelectedUnit = false;                   // ditto for TRACK ON MAP
   centerPending = false;                          // and for a LOCATE ON MAP center not yet drawn
-  oc.clearRect(0, 0, overlay.width, overlay.height);
+  oc.clearRect(0, 0, cssSize.w, cssSize.h);
   document.getElementById('map-panel').classList.remove('has-map');
   mapImg.src = '/map?t=' + Date.now();   // 404 now → falls back to the placeholder
 
@@ -1285,7 +1305,7 @@ function zoomAbout(z1, sx, sy) {
   const z0 = view.zoom;
   if (z1 === z0) return;
   if (followPlayer) { view.zoom = z1; savePersistedView(); clampPan(); drawOverlay(); return; }
-  const ox = overlay.width / 2, oy = overlay.height / 2;
+  const ox = cssSize.w / 2, oy = cssSize.h / 2;
   // pan1 = d - (z1/z0)(d - pan0), with d = anchor − centre — holds the anchor's world point in place.
   view.panX = (sx - ox) - (z1 / z0) * ((sx - ox) - view.panX);
   view.panY = (sy - oy) - (z1 / z0) * ((sy - oy) - view.panY);
@@ -1612,7 +1632,7 @@ function zoomStep(factor) {
   if (!mapMeta) return;
   const z1 = clampZoom(view.zoom * factor);
   const p = activePos();
-  const ox = overlay.width / 2, oy = overlay.height / 2;
+  const ox = cssSize.w / 2, oy = cssSize.h / 2;
   zoomAbout(z1, p ? p.x : ox, p ? p.y : oy);
 }
 window.addEventListener('message', function(e) {
@@ -1656,7 +1676,7 @@ window.addEventListener('message', function(e) {
     case 'waypoint-reset': WaypointsStore.resetWaypoint(0).then(function () { refreshWaypointRoute(); drawOverlay(); }); break;
     // PAD cursor (docs/page-cursor.md, docs/map-cursor.md) — the shell only ever sends these while
     // THIS map is the SOI's focused surface, so no further gating is needed here.
-    case 'cursor-focus':  cursor.setFocus(!!m.on, overlay.width / 2, overlay.height / 2); break;
+    case 'cursor-focus':  cursor.setFocus(!!m.on, cssSize.w / 2, cssSize.h / 2); break;
     case 'cursor':        if (m.x || m.y) setPadMode(true); cursor.setVector(m.x, m.y); break;
     // MAP registers onHold (waypoint placement), so it needs the LIVE held state, not the plain
     // edge-driven 'cursor-select' every other page uses — that fires onSelect() straight away and
