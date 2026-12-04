@@ -4,7 +4,7 @@
 //
 // Every function here is pure: map.js keeps the live canvas/image/view/meta state and passes it in.
 // `geom` is that state, in one bag:
-//   canvas {w,h}  the overlay's pixel size
+//   canvas {w,h}  the overlay's size in CSS px (its bitmap may be larger on a scaled display)
 //   img    {w,h}  the map image's natural size (letterboxed inside the canvas by imgRect)
 //   view   {zoom, panX, panY}   the pan/zoom the pilot has applied
 //   meta   {w,h}  the world extent the map image covers, centred on the world origin
