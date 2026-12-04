@@ -37,7 +37,7 @@ This is mostly *wiring existing parts together*, not new machinery. `map.js` alr
 the selection half needs:
 
 - **Hit-testing** — `hitTargets` (rebuilt every `drawOverlay()`: `{cx, cy, r, label, id, tg}` in
-  canvas pixels, post-zoom/pan) is exactly what a cursor hit-tests against, same as the mouse does.
+  overlay CSS pixels, post-zoom/pan) is exactly what a cursor hit-tests against, same as the mouse does.
 - **The select path** — the `overlay` `click` handler already picks the *nearest not-yet-selected*
   contact within reach, optimistically marks it (`pendingSel`), POSTs `target.select`, and
   flash-confirms (`flashSelect`). A cursor SELECT is that same handler with the cursor's position

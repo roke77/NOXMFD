@@ -130,6 +130,15 @@ every SSE message (~10 Hz).
   so bursts aren't coalesced and redraw doesn't align to refresh.
 - **No off-screen cull** — every contact is transformed and drawn even
   when off the visible canvas (matters most zoomed in).
+- **Display scaling multiplies MAP's pixel cost.** The overlay bitmap is
+  sized at CSS size × `devicePixelRatio` so scaled displays draw sharp,
+  which makes raster cost grow with the ratio squared: 1.56× the pixels at
+  125 %, 4× at 200 %, 9× at 300 %. Measured in the preview harness on a
+  858×1486 CSS view (median per redraw with a forced raster flush, so
+  pessimistic): 16 ms at 1×, 20 ms at 1.25×, 29 ms at 2×, 56 ms at 3×. The
+  draw code itself stays ~0.5 ms at every ratio. The ratio is uncapped; a
+  MAP-lag report from a high-DPI phone or tablet points here first, and
+  `Math.min(devicePixelRatio, 2)` in `currentDpr()` is the lever.
 
 ### GPU (TGP feed) → confirmed real, still unfixed
 
