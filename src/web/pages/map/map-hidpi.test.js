@@ -9,9 +9,11 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-// Line comments are blanked to same-length spaces so prose about overlay.width isn't scanned as code
-// while every index still lines up with the original file.
+// CRLF is normalised because a Windows checkout (core.autocrlf) writes the file with CRLF and the
+// function-end scan looks for '\n}\n'. Line comments are blanked to same-length spaces so prose
+// about overlay.width isn't scanned as code while every index still lines up with the file.
 const source = fs.readFileSync(path.join(__dirname, 'map.js'), 'utf8')
+  .replace(/\r\n/g, '\n')
   .replace(/(^|[^:'"])\/\/[^\n]*/g, (c, pre) => pre + ' '.repeat(c.length - pre.length));
 
 function body(signature) {
