@@ -543,7 +543,7 @@ namespace NOXMFD
             // toggle, not a bind row: it has no key/joy/axis source of its own).
             _bgInput = config.Bind("Input", "InputWhenGameUnfocused", false,
                 new ConfigDescription(
-                    "Keep reading your HOTAS while the game window is NOT focused. Turn this ON if you run the MFD in a browser on the SAME PC: otherwise the game must stay focused for the stick to work, which leaves the browser in the background where it throttles its own redraw — and the map cursor stutters. Not needed for a tablet or phone, where the game keeps focus anyway. NOTE: while on, your stick also still flies the aircraft while you are clicking around in another window. The keyboard is not read while the game is unfocused, so typing elsewhere never fires a game key bind.",
+                    "Keep reading your HOTAS while the game window is NOT focused. Turn this ON if you run the MFD in a browser on the SAME PC: otherwise the game must stay focused for the stick to work, which leaves the browser in the background where it throttles its own redraw — and the map cursor stutters. A tablet used as an extra monitor (Super Display, spacedesk, Duet) counts as the same PC. Not needed for a tablet or phone running its own browser, where the game keeps focus anyway. NOTE: while on, your stick also still flies the aircraft while you are clicking around in another window. The keyboard is not read while the game is unfocused, so typing elsewhere never fires a game key bind.",
                     null, Hidden()));
 
             foreach (var b in _binds)

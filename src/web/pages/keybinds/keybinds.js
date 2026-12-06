@@ -98,7 +98,7 @@ var SETTINGS = [
     desc: 'OFF: no in-cockpit HUD until you power up.',
     get: function () { return powerOnOnStart; }, set: function (v) { powerOnOnStart = v; } },
   { grp: 0, label: 'UNFOCUSED INPUT', icon: 'stick', cmd: 'keybind.set-bg-input', title: 'Input when game unfocused',
-    desc: 'Keeps your HOTAS live while this browser has focus. ON on the game PC, OFF on a tablet or phone.',
+    desc: 'Keeps your HOTAS live while this browser has focus. ON on the game PC (an extra-monitor tablet counts), OFF on a tablet or phone running its own browser.',
     get: function () { return bgInput; }, set: function (v) { bgInput = v; } },
   { grp: 0, label: 'REMOTE KEYBINDS', icon: 'remote', title: 'Listen for keybinds (remote)',
     desc: 'This browser sends your keybinds to the game. For a second device; enable on one browser only.',
