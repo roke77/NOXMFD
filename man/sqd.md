@@ -236,7 +236,7 @@ Pilots named in a notice, and as the sender of a shared route on [WPT](wpt.md#sq
 | *Lost contact with NAME…* | A member went silent and was dropped. |
 | *NAME is already in LEADER's squad — invitation rejected.* | The pilot you invited is in another squad. |
 | *NAME tried to recruit MEMBER, who is already in your squad.* | Another leader invited one of your members. Nothing changes. |
-| *NAME is on an older NOXMFD, so their squad invite was declined…* | An invite came from a build without self-assigned callsigns. They need to update. |
+| *NAME is on an older NOXMFD, so their squad invite was declined…* | An invite came from a NOXMFD version without self-assigned callsigns. They need to update. |
 | *Couldn't hand off leadership to NAME…* | The pilot you promoted didn't answer. You're still the leader; try again. |
 
 ## Controls

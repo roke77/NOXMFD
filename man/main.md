@@ -31,7 +31,7 @@ without the `http://` in front.
 
 - **● CONNECTED** — green. A mission is loaded — whether or not you've picked an aircraft yet.
   Live telemetry (position, weapons, etc.) only starts once you have.
-- **● CONNECTED — no mission** — amber. The server is reachable and sending keepalives, but no
+- **● CONNECTED — no mission** — amber. The game is running and reachable, but no
   mission is loaded (sitting at the main menu).
 - **● DISCONNECTED** / **● DISCONNECTED — retrying…** — red. No telemetry has arrived in the last
   ~2.5 seconds — the game isn't running, the plugin hasn't started yet, or the connection dropped.

@@ -114,7 +114,7 @@ The last two clear targets by *why* they're selected, without touching the rest.
 
 ## Presets
 
-Five preset slots for your own filters, saved server-side so any connected browser can save or
+Five preset slots for your own filters, saved on the game PC so any connected browser can save or
 recall one. Under a **PRESETS (hold to save)** heading, five cards sit in a row, one per slot; a
 card's position is its slot. The lit card is the current preset; a slot nobody has saved into reads
 **EMPTY** with a dashed border.

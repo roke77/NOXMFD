@@ -30,7 +30,7 @@ real horizon. Untick it to get the game's own layout back. It applies within hal
 
 ## Presets
 
-Five cards of your own named presets, saved server-side so any connected browser can save or load
+Five cards of your own named presets, saved on the game PC so any connected browser can save or load
 one. The lit card is the current preset; an empty slot reads **EMPTY** with a dashed border. The
 heading reads **PRESETS (hold to save)**.
 

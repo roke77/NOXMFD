@@ -8,8 +8,8 @@ resolution, JPEG quality, and an optional cockpit-feed hide toggle.
 ## TGP
 
 The [targeting-pod camera feed](tgp.md)'s capture rate, independent of MAP's own telemetry rate.
-Defaults to 15 Hz, adjustable up to 60 Hz — above 15 Hz the GPU readback can start dropping
-captures on modest hardware, so raise it only if you have GPU headroom to spend. Higher rates cost
+Defaults to 15 Hz, adjustable up to 60 Hz — above 15 Hz the feed can start skipping frames on
+modest hardware, so raise it only if your graphics card has headroom to spare. Higher rates cost
 more CPU/GPU and network bandwidth; lower rates save it at the cost of smoothness and latency.
 Changes apply immediately and persist across restarts.
 
@@ -27,8 +27,8 @@ whether [TGP](tgp.md) is showing a real unit lock or [manual camera control](tgp
 - **HIGH** — the same separate camera at 1080×720 — roughly 2.25x MID's pixels for a sharper
   picture still.
 
-MID and HIGH both render an extra camera every frame and cost more GPU time than LOW; HIGH also
-reads back and encodes more pixels than MID. A warning appears under this row whenever either is
+MID and HIGH both draw an extra camera view and cost more graphics-card time than LOW; HIGH's
+bigger picture costs more again than MID's. A warning appears under this row whenever either is
 selected.
 
 ## FEED QUALITY
