@@ -137,7 +137,7 @@ export class TelemetrySource {
     es.addEventListener('cursor', (e) => {
       try { this._onCursor(JSON.parse(e.data)); } catch (err) { /* malformed — skip this one */ }
     });
-    // Change-gated server snapshots that pages previously polled independently. Forwarded straight
+    // Change-gated server snapshots, pushed so pages don't each poll for them. Forwarded straight
     // up — this tap only relays, never interprets — and the shell/shared services distribute them.
     es.addEventListener('sqd', (e) => {
       // {ready, state} — same shape GET /squad already returns (SseHub.cs wraps it identically),

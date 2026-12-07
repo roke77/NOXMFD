@@ -1327,9 +1327,9 @@ overlay.addEventListener('wheel', function(e) {
 
 // Pan (single pointer) and pinch-zoom (two pointers). Follow mode stays LOCKED: neither a
 // pan-drag nor a pinch disengages it, matching the in-game followed map — only the FLW button /
-// 'f' key toggles it. Arming pan no longer requires zoom > MIN_ZOOM (issue #65): EDGE_MARGIN_FRAC
-// gives clampPan slack even at zoom 1, and clampPan itself is what actually enforces the limit —
-// this only decides whether to listen for the drag at all.
+// 'f' key toggles it. Pan arms at any zoom, MIN_ZOOM included: EDGE_MARGIN_FRAC gives clampPan
+// slack even at zoom 1, and clampPan itself is what actually enforces the limit — this only
+// decides whether to listen for the drag at all.
 overlay.addEventListener('pointerdown', function(e) {
   if (e.pointerType === 'mouse' && e.button === 2) return;   // right button = deselect (auxclick), never pan or long-press
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });

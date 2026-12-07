@@ -704,13 +704,13 @@ function renderSplitLabels() {
     } else {
       // Static nav (RWR/TGT/…, AVN/AFM/etc. via the same SPLIT_SLOTS table): render the navigation
       // model at this page's declared pane-local slots — SPLIT_SLOTS[page][i] places NAV[page][i].
-      // `mark` lights an item active (NAV.bdf/NAV.pal's current-page flag) — AKF/MIS/OBJ/BDF/PAL/DOC
-      // are no longer here; their own list now outgrows this fixed-slot shape, so they're paginated
+      // `mark` lights an item active (NAV.bdf/NAV.pal's current-page flag). AKF/MIS/OBJ/BDF/PAL/DOC
+      // don't come through here: their list outgrows this fixed-slot shape, so they're paginated
       // above instead (MD_GROUP_PAGES).
       (NAV[page] || []).forEach(function(item, i) {
         const s = slots[i];
         // SPLIT_SLOTS is index-aligned with NAV, so a NAV item added without a matching slot would
-        // silently not render here — the exact failure the old duplicated tables produced. Say so.
+        // silently not render here. Say so.
         if (!s) { console.warn('[mfd] NAV.' + page + '[' + i + '] "' + item.label + '" has no SPLIT_SLOTS entry — not placed'); return; }
         const el = placeSplitKey(paneKey(paneIdx, s.side, s.slot), item.label, item.action, paneTag, item.mark);
         // TGT keeps clickable content under its MAIN label; stand it upright in the pane too, the
