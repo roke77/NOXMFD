@@ -259,7 +259,7 @@ dock. Rendering the manual screenshots as a member caught a class
 clash: the dock's label reused `.tgt-td-head`, TGT's existing leader-only TD column header class, so
 it was hidden for everyone but the leader; the dock's label is `.tgt-td-label` now.
 
-Still needs an in-game check with two players:
+Checked in game with two players:
 
 - A member receives a DESIGNATE and the dock appears on their TGT without opening anything.
 - ADD selects only the new targets; REPLACE deselects everything first; DISMISS selects nothing.
@@ -267,14 +267,14 @@ Still needs an in-game check with two players:
 - A second DESIGNATE while the dock is up replaces it; an emptied list withdraws it.
 - Column status after a member leaves (their column goes, the others keep CHANGED/SENT).
 - The dock and matrix at in-game MFD sizes, including split panes and the F-35 layout.
-- The manual screenshots (`TD_SQD_LEADER.png`, `TGT_TD_DOCK.png`, `TGT_TD_DOCK_OPEN.png`) are the real
-  pages rendered in the harness with sample data, framed in the classic bezel — retake them in-game
-  if they drift from what a live squad shows.
+
+The manual screenshots (`TD_SQD_LEADER.png`, `TGT_TD_DOCK.png`, `TGT_TD_DOCK_OPEN.png`) are the real
+pages rendered in the harness with sample data, framed in the classic bezel — retake them in-game
+if they drift from what a live squad shows.
 
 ## AUTO ACCEPT on the TGT dock (feature/tgt-td-auto-accept)
 
-**Status: merged to `main` and released in 0.76.0; not yet checked in game.** See "Still needs an
-in-game check" below.
+**Status: merged to `main`, released in 0.76.0 and checked in game.**
 
 A lit **AUTO ACCEPT** toggle sits right of DISMISS on the member's dock, off by default. While on,
 every designation is answered with ADD automatically.
@@ -302,7 +302,7 @@ auto-accept path): turning the toggle on ADDs the pending 6 and shows the label-
 designation shows it again with its own count, the bar hides 3.0 s after the update lands, and
 turning it off with nothing pending hides the bar.
 
-Still needs an in-game check with two players:
+Checked in game with two players:
 
 - With AUTO ACCEPT on, a leader's DESIGNATE is selected in-game as ADD (existing locks kept) with no
   TGT page open, and the bar flashes for 3 s on every open TGT.

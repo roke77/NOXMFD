@@ -1,6 +1,6 @@
 # HUD rework — lit-panel layout, preset cards
 
-**Status:** built on `feature/hud-rework`; verified in the `serve_web` harness, not yet in game.
+**Status:** merged to `main` and released in 0.64.0; verified in the `serve_web` harness, not yet in game.
 The layout follows the approved "HUD B · Quick Recall" design from the AVN page alternatives study,
 with the preset controls of the TGT rework ([tgt-rework.md](tgt-rework.md)) and PRESETS placed above
 MODE.

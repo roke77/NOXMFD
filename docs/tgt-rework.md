@@ -1,6 +1,6 @@
 # TGT rework — lit-panel layout, preset cards, WPN/TTI columns, action dock
 
-**Status:** built on `feature/tgt-rework`; verified in the `serve_web` harness, not yet in game.
+**Status:** merged to `main` and released in 0.63.0; verified in the `serve_web` harness, not yet in game.
 The layout follows the approved "TGT A · Lit Panel" design (the AVN page alternatives study).
 
 ## Layout, top to bottom

@@ -1,6 +1,6 @@
 # WPT rework — route manager plus route and steer-point detail pages
 
-**Status:** built on `feature/wpt-rework`; verified in the `serve_web` harness, not yet in game.
+**Status:** merged to `main` and released in 0.70.0; verified in the `serve_web` harness, not yet in game.
 The layout follows the approved designs saved in `_scratch/claude_designs/WPT page redesigns/`
 (gitignored): "WPT A · Routes" for `/wpt`, "WPT B / B1 · Route Details" for `/rtd`, and "WPT C ·
 Steer Point Details" for `/rtd?spd`.

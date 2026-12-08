@@ -1,6 +1,6 @@
 # MAP lifecycle experiment
 
-Branch: `map-lifecycle-experiment`. This experiment separates background telemetry needs from
+Merged to `main`. This experiment separates background telemetry needs from
 MAP rendering lifetime. It does not establish the cause of reported cumulative browser RAM growth.
 
 ## Implemented boundary

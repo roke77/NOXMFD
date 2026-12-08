@@ -87,7 +87,7 @@ require a real Nuclear Option install just to build the test project. This repo 
 precedent for a standalone sibling tool project: `tools/apicheck/` — its own `.csproj`, own TFM,
 excluded from the main plugin build (`<Compile Remove="tools\**\*.cs" />` in `NOXMFD.csproj`).
 
-- New folder: `tools/tests/` (or `NOXMFD.Tests/` at repo root — naming TBD), own `.csproj`,
+- New folder: `tools/tests/`, own `.csproj`,
   `net8.0` (no Unity-Mono constraint needed — the files under test have zero Unity references).
 - References the specific pure `.cs` files directly (`<Compile Include="..\..\src\plugin\JsonLite.cs" />`,
   etc.), not the whole plugin project — keeps the test project's dependency graph limited to exactly

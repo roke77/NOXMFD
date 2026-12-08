@@ -565,6 +565,6 @@ do not bundle them into one pass.
       delegates to the handler's subscriber count. Verified by `ci-check.ps1`; still worth
       live-checking that `/tgp.mjpg` streams and subscriber tracking gates TGP capture work before
       release.
-- [ ] **Later folder moves.** Consider `src/plugin/Commands/`, `Telemetry/`, `Input/`, or `Assets/`
-      only when moving at least two related files or extracting a real module. Avoid a broad reshuffle
-      just to satisfy the folder map.
+- [x] **Later folder moves.** `src/plugin/Telemetry/`, `Input/` and `Assets/` exist.
+- [ ] **`src/plugin/Commands/`.** Consider it only when moving at least two related files or
+      extracting a real module. Avoid a broad reshuffle just to satisfy the folder map.
