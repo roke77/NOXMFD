@@ -281,6 +281,9 @@ and TGT filters included. All six are main-thread only.
 
 ## Known limitations
 
+Bezel keys for extension pages, a page-visibility signal, ping-slice and event forwarding, and a
+page client helper are planned in [extension-page-kit.md](extension-page-kit.md).
+
 - The generic browser side does not subscribe to names published through `Api.PublishEvent`.
 - Mission-end `_emitEmpties()` cannot emit id-specific clears because the telemetry service does not
   own the runtime extension manifest. An extension page should also derive mission availability from
