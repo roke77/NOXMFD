@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: planned, not started.** Target: extension API version 9.
+**Status: planned, not started; open questions settled.** Target: extension API version 9.
 
 NOXMFD grows by extension rather than by outside contributions to its core, so an extension page
 has to be able to do everything a built-in page does without reaching into the shell. Today it
@@ -67,8 +67,9 @@ Design decisions:
 4. **One fixed style vocabulary.** `primary` (filled, like a commit key), `disabled` (dimmed, no
    dispatch) and `hidden`. Anything richer stays inside the page.
 5. **Validated at the boundary.** The shell accepts the message only from the iframe currently
-   hosting that extension, caps the list (proposed: 10 keys) and the label length, drops unknown
-   fields, and ignores ids that aren't `[a-z0-9-]{1,24}`.
+   hosting that extension, keeps at most 10 keys, cuts labels to 8 characters, drops unknown
+   fields, and ignores ids that aren't `[a-z0-9-]{1,24}`. Ten fits a Classic full view (12 keys
+   less MAIN) with one to spare; split panes and small F-35 portals page the rest.
 
 `ext-nav.js`'s `buildExtNavPlan` gains the merge step (pure, tested in `ext-nav.test.js`); the
 shells only learn the `ext-keys` message and the `extkey:` dispatch.
@@ -83,14 +84,17 @@ background (`visibilitychange`). The first message follows the frame's `load`.
 display shows the page in a frame or pane. The shell reports its shown extension pages with the
 instance id it already has from the SSE `hello` (`cid`, the SOI instance registry). The core
 keeps one set of open pages per instance and drops it when that instance's SSE connection closes,
-so there is no heartbeat and no lease for an extension to run. An optional
-`Api.SetPageOpenHandler(id, Action<bool>)` fires on the false→true and true→false edges.
+so there is no heartbeat and no lease for an extension to run. There is no open/close callback:
+an extension that reacts to the edges compares `IsPageOpen` against its last value in `Update()`.
 
 ## 3. Data delivery
 
 1. **Ping slices.** Shells also forward an extension's slice from the no-aircraft ping
    (`TelemetrySource.onNoMission`), so a page stays live at the main menu, the spawn screen and
-   after death. The message is the same `{ mfd: true, type: 'ext', data }`.
+   after death. The message is the same `{ mfd: true, type: 'ext', data }`. This applies to every
+   extension, with no opt-in flag; `extensions-api.md`'s note that pages see no change outside a
+   mission is replaced, and each existing extension page (SRS, TAC, ATC, NOAutopilot) is checked
+   for an assumption that an `ext` message means a mission is running.
 2. **Events.** For each id in `/ext-manifest`, the shell's existing telemetry connection listens
    for `ext-<id>` and forwards it to that extension's frame as `{ mfd: true, type: 'ext-event',
    data }`. Only the event named exactly `ext-<id>` is relayed; other names stay reachable only to
@@ -120,8 +124,7 @@ by `ext-page.test.js` (message parsing, standalone fallback selection, key-list 
 
 ## 5. Payload size cap
 
-`ExtensionRegistry.PublishSlice` and `PublishEvent` reject a value over a fixed size (proposed:
-64 KiB of UTF-8), keep the previous value live and log one warning per extension, the same way an
+`ExtensionRegistry.PublishSlice` and `PublishEvent` reject a value over 64 KiB of UTF-8, keep the previous value live and log one warning per extension, the same way an
 invalid-JSON value is handled today. A slice is copied into every 10 Hz frame for every client, so
 an unbounded slice (a full session history, for example) costs every display, not only the page
 that uses it. xUnit test in `tools/tests/` beside the existing registry validation.
@@ -141,7 +144,7 @@ Added to `extensions-api.md`:
 
 ## API version
 
-`ApiVersion` 9 adds `IsPageOpen` and `SetPageOpenHandler`. The shell messages and `ext-page.js`
+`ApiVersion` 9 adds `IsPageOpen`. The shell messages and `ext-page.js`
 carry no C# surface but ship in the same NOXMFD version, which an extension pins through
 `BepInDependency` `MinimumVersion`.
 
@@ -166,10 +169,12 @@ Live-game checks: `IsPageOpen` flips with two displays open and one closed; ping
 page at the main menu, spawn screen and after death; the CHAT extension, ported to the kit, runs
 with no `window.parent` access.
 
-## Open questions
+## Decisions
 
-1. Key cap and label length — 10 keys / 8 characters, or match the longest built-in page?
-2. Should ping-slice forwarding (3.1) be the default, or opt-in per extension, given
-   `extensions-api.md` currently promises pages "see no change outside a mission"?
-3. Size cap value — 64 KiB, or smaller?
-4. Is `SetPageOpenHandler` worth adding now, or is polling `IsPageOpen` from `Update()` enough?
+The four open questions of the first draft, settled before implementation:
+
+1. **Key limits:** 10 keys, labels of at most 8 characters (section 1, item 5).
+2. **Ping data:** forwarded to every extension page, no opt-in flag; existing extension pages are
+   checked in the same change (section 3, item 1).
+3. **Size cap:** 64 KiB of UTF-8 per slice or event (section 5).
+4. **Open/close callback:** none; `IsPageOpen` only (section 2).
