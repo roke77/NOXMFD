@@ -1,11 +1,18 @@
 using System;
+using System.Text;
 
 namespace NOXMFD
 {
     // Extension payloads are inserted verbatim into shared SSE JSON. This validator deliberately
-    // checks syntax only: extension-owned schemas remain opaque to the NOXMFD core contract.
+    // checks syntax and size only: extension-owned schemas remain opaque to the NOXMFD core contract.
     internal static class ExtensionJsonValidator
     {
+        // A published slice is copied into every 10 Hz frame for every connected display, so one
+        // unbounded extension (a full session history) would cost every client, not only its page.
+        internal const int MaxPayloadBytes = 64 * 1024;
+
+        internal static bool FitsSizeCap(string json) => Encoding.UTF8.GetByteCount(json) <= MaxPayloadBytes;
+
         internal static bool IsCompleteValue(string? json)
         {
             if (string.IsNullOrWhiteSpace(json)) return false;

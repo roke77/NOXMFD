@@ -66,7 +66,7 @@ namespace NOXMFD
                                 // wpt.* : route or steer-point id ("" = clear selection)
         public string? key;    // keybind.set-key : Unity KeyCode name ("" or "None" clears)
                                 // tgt.sort : "" (lock order) | "n" | "src" | "r"
-        public string? cid;    // soi.panes / soi.page / soi.include : which instance is reporting
+        public string? cid;    // soi.panes / soi.page / soi.include / ext.view : which instance is reporting
                                 // (a POST isn't tied to its /stream)
         public int    n;       // soi.panes : how many focusable surfaces that instance now shows
                                 // sqd.set-self-callsign : the pilot's own callsign number 1-9
@@ -95,6 +95,7 @@ namespace NOXMFD
         public string? text;   // wpt.import* portable JSON, layout.save's DataJson blob, td.designate's payload,
                                 // keybind.import's KeybindFile JSON
                                 // theme.set-color : the #rrggbb value; theme.import : the share code
+                                // ext.view : the extension ids the display shows, comma-separated
     }
 #pragma warning restore CS0649
 
@@ -288,6 +289,9 @@ namespace NOXMFD
                 // looking at the external TGP page directly (docs/tgp-manual-control.md's PAD
                 // Cursor consolidation plan, TelemetryServer.IsTgpSoi).
                 { "soi.page",           e => TelemetryServer.ReportSoiPage(e.cid ?? string.Empty, e.n, e.wname ?? string.Empty) },
+                // A display reports every extension page it shows (text : comma-separated ids), for
+                // Api.IsPageOpen. Only from a display with a live /stream, whose disconnect clears it.
+                { "ext.view",           e => { if (SseHub.HasInstance(e.cid ?? string.Empty)) ExtensionPageViews.Report(e.cid!, e.text); } },
                 // A browser's LOAD LAYOUT checkbox (issue #58) opting one of its own surfaces in/out
                 // of the SOI ring — n : pane index, on : desired included state.
                 { "soi.include",        e => TelemetryServer.SetSoiIncluded(e.cid ?? string.Empty, e.n, e.on) },

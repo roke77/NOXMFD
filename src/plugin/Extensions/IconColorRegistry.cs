@@ -28,7 +28,7 @@ namespace NOXMFD
 
         // One warning per rejecting key for the life of the session — an extension retrying the same
         // bad call every frame (Update()) must not flood the log the way ExtensionRegistry.cs's own
-        // WarnInvalidPayload already guards against for ITS publish surface.
+        // IsPublishable already guards against for ITS publish surface.
         private static void WarnRejected(string key, string message)
         {
             if (_invalidOverrideWarnings.TryAdd(key, 0)) LogWarning?.Invoke("[NOXMFD] " + message);

@@ -30,6 +30,48 @@
 
   function isExtensionPage(name) { return extIds.has(name); }
 
+  // Bezel keys an extension page declares for itself (docs/extension-page-kit.md section 1). The
+  // page names which keys, never where: each becomes an ordinary NAV item after MAIN, so both
+  // layouts place, page and style it exactly like a built-in page's. Its action is namespaced so
+  // it can never collide with a shell action; the shell hands a press back to the page.
+  var KEY_PREFIX = 'extkey:';
+  var MAX_KEYS = 10;      // a Classic full view's 12 keys, less MAIN, with one to spare
+  var MAX_LABEL = 8;
+  var KEY_ID = /^[a-z0-9-]{1,24}$/;
+
+  // Pure: a page's untrusted ext-keys list → NAV items. Hidden, malformed and duplicate entries
+  // are dropped; primary lights the key, disabled shows it unwired.
+  function pageKeyItems(keys) {
+    var out = [], seen = {};
+    if (!Array.isArray(keys)) return out;
+    for (var i = 0; i < keys.length && out.length < MAX_KEYS; i++) {
+      var k = keys[i];
+      if (!k || typeof k.id !== 'string' || !KEY_ID.test(k.id) || seen[k.id] || k.hidden === true) continue;
+      seen[k.id] = true;
+      var label = typeof k.label === 'string' && k.label.trim() ? k.label.trim() : k.id.toUpperCase();
+      var item = { label: label.slice(0, MAX_LABEL), action: KEY_PREFIX + k.id };
+      if (k.primary === true) item.mark = true;
+      if (k.disabled === true) item.pending = true;
+      out.push(item);
+    }
+    return out;
+  }
+
+  // The extension key id a nav action names, or null for any other action.
+  function keyIdOf(action) {
+    return typeof action === 'string' && action.indexOf(KEY_PREFIX) === 0 ? action.slice(KEY_PREFIX.length) : null;
+  }
+
+  // Replaces NAV[id]'s keys with the page's declared ones, MAIN always first. Returns whether
+  // anything changed, so a page resending the same list costs no re-render.
+  function applyPageKeys(NAV, id, keys) {
+    if (!extIds.has(id)) return false;
+    var next = [{ label: 'MAIN', action: 'main' }].concat(pageKeyItems(keys));
+    if (JSON.stringify(next) === JSON.stringify(NAV[id])) return false;
+    NAV[id] = next;
+    return true;
+  }
+
   // NAV.ext's pristine static baseline (just the MAIN back-link, from nav-model.js), snapshotted
   // the first time load() runs — BEFORE anything appends to it. Every load() rebuilds NAV.ext from
   // THIS, never from NAV.ext itself, so a rescan (EXT clicked again) replaces the extension list
@@ -51,14 +93,18 @@
         var plan = buildExtNavPlan(extBase, items);
         NAV.ext = plan.ext;
         Object.keys(plan.perExtension).forEach(function (id) {
-          NAV[id] = plan.perExtension[id];
+          // A rescan keeps the keys an open page already declared (applyPageKeys).
+          if (!extIds.has(id)) NAV[id] = plan.perExtension[id];
           extIds.add(id);
         });
       })
       .catch(function () { /* /ext-manifest unreachable — same as "no extensions installed" */ });
   }
 
-  var api = { buildExtNavPlan: buildExtNavPlan, load: load, isExtensionPage: isExtensionPage };
+  var api = { buildExtNavPlan: buildExtNavPlan, load: load, isExtensionPage: isExtensionPage,
+              pageKeyItems: pageKeyItems, keyIdOf: keyIdOf, applyPageKeys: applyPageKeys,
+              // Tests only: mark ids as installed without a fetch.
+              _addIds: function (ids) { ids.forEach(function (id) { extIds.add(id); }); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ExtNav = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -581,6 +581,7 @@
       // SOI instance id (telemetry-source.js), and "is the cid stable across a reload?" is
       // the one thing about it worth checking without the game.
       window.__PREVIEW_STREAM_URL = url;
+      window.__PREVIEW_STREAM = this;   // __fireExtEvent below fires on it
       this._listeners = {};
       // The server answers a new connection with the id it filed the client under, echoing the cid
       // the client sent. Same here, so telemetry-source settles on an id in the harness too.
@@ -666,6 +667,14 @@
   FRAME.selectedUnitId     = FRAME.selectedUnitId     || 0;
   FRAME.selectedUnitCenter = FRAME.selectedUnitCenter || 0;
   window.__locateOnMap = (id) => { FRAME.selectedUnitId = id; FRAME.selectedUnitCenter++; };
+
+  // An extension's Api.PublishSlice / PublishEvent by hand (docs/extension-page-kit.md), for an
+  // extension preview built on this harness: the slice rides every following frame, the event
+  // fires once. The event reaches the shell only for an id /ext-manifest lists.
+  window.__setExtSlice = (id, data) => { (FRAME.ext = FRAME.ext || {})[id] = data; };
+  window.__fireExtEvent = (id, data) => {
+    if (window.__PREVIEW_STREAM) window.__PREVIEW_STREAM._fire('ext-' + id, JSON.stringify(data));
+  };
 
   // Drive the MAP cursor by hand (docs/map-cursor.md): no game, so nothing moves it or presses
   // Cursor Select on its own. Same "present from frame 1" reasoning as the SOI fields above.

@@ -85,11 +85,7 @@ namespace NOXMFD
         internal static void PublishSlice(string id, string json)
         {
             if (string.IsNullOrEmpty(id) || json == null) return;
-            if (!ExtensionJsonValidator.IsCompleteValue(json))
-            {
-                WarnInvalidPayload("slice", id);
-                return;
-            }
+            if (!IsPublishable("slice", id, json)) return;
             _slices[id] = json;
             Interlocked.Increment(ref _slicesVersion);
         }
@@ -113,19 +109,20 @@ namespace NOXMFD
         internal static void PublishEvent(string eventName, string json)
         {
             if (string.IsNullOrEmpty(eventName) || json == null) return;
-            if (!ExtensionJsonValidator.IsCompleteValue(json))
-            {
-                WarnInvalidPayload("event", eventName);
-                return;
-            }
+            if (!IsPublishable("event", eventName, json)) return;
             _events[eventName] = json;
         }
 
-        private static void WarnInvalidPayload(string kind, string name)
+        // Rejected values leave the last accepted one live; each kind/name pair warns once.
+        private static bool IsPublishable(string kind, string name, string json)
         {
-            string key = kind + ":" + name;
-            if (_invalidPayloadWarnings.TryAdd(key, 0))
-                Plugin.Log?.LogWarning($"[NOXMFD] extension {kind} '{name}' published invalid JSON; keeping the last valid value.");
+            string? problem = !ExtensionJsonValidator.IsCompleteValue(json) ? "invalid JSON"
+                            : !ExtensionJsonValidator.FitsSizeCap(json) ? $"more than {ExtensionJsonValidator.MaxPayloadBytes} bytes"
+                            : null;
+            if (problem == null) return true;
+            if (_invalidPayloadWarnings.TryAdd(kind + ":" + name, 0))
+                Plugin.Log?.LogWarning($"[NOXMFD] extension {kind} '{name}' published {problem}; keeping the last valid value.");
+            return false;
         }
 
         // Snapshot for one SSE connection's per-tick diff pass — a copy so that connection's own

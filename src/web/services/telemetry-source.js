@@ -121,6 +121,7 @@ export class TelemetrySource {
     if (this._es) return;
     this._cid = instanceId();
     const es = this._es = new EventSource('/stream?cid=' + encodeURIComponent(this._cid));
+    this._extEventIds = new Set();   // listeners belong to this EventSource; see _listenExtEvents
     // The server answers with the id it actually filed us under. Normally that's the one just
     // sent; when storage is unavailable nothing was sent and the server named us itself. Either
     // way this is the id SOI focus is broadcast by, so it's the one to compare against — and it's
@@ -131,6 +132,7 @@ export class TelemetrySource {
       // Fires on every hello, including an SSE reconnect — the server resets pane count to 1 on a
       // fresh connection, so the shell must re-report.
       this._postUp({ type: 'soi-cid', cid: this._cid });
+      this._listenExtEvents(es);
     });
     // The MAP cursor rides its own event at a much higher rate than the telemetry frame
     // (docs/map-cursor.md) — a slewed axis is continuous, so latency here is felt directly.
@@ -308,6 +310,7 @@ export class TelemetrySource {
       const didEnd = this._inMission;
       if (didEnd) { this._inMission = false; this._meta = null; this._emitEmpties(); }
       if (this._onNoMission) this._onNoMission(didEnd, d);
+      this._postExtSlices(d.ext);
       this._postUp({ type: 'map-frame', ping: true, didEnd });
       return;
     }
@@ -604,9 +607,32 @@ export class TelemetrySource {
     // extension's slice, rather than a named block per extension like everything above. Wrapped in
     // `data` rather than spread, since — unlike NOXMFD's own blocks — its shape isn't known here
     // and might not even be a plain object (an extension could publish an array or a bare number).
-    if (d.ext) {
-      for (const id of Object.keys(d.ext)) this._postUp({ type: 'ext_' + id, data: d.ext[id] });
-    }
+    this._postExtSlices(d.ext);
+  }
+
+  // Frames and no-aircraft pings both carry the slices, so an extension page stays live at the
+  // main menu, the spawn screen and after death (docs/extension-page-kit.md section 3).
+  _postExtSlices(ext) {
+    if (!ext) return;
+    for (const id of Object.keys(ext)) this._postUp({ type: 'ext_' + id, data: ext[id] });
+  }
+
+  // Each extension's own Api.PublishEvent channel, named exactly after its id, relayed up as
+  // 'extev_<id>'. SSE named events need one listener per name, so the names come from the
+  // manifest, re-read on every hello: an extension registered after the first connect is picked
+  // up on the next reconnect or reload.
+  _listenExtEvents(es) {
+    const seen = this._extEventIds;
+    fetch('/ext-manifest').then((r) => (r.ok ? r.json() : [])).then((items) => {
+      if (!Array.isArray(items) || es !== this._es) return;
+      for (const it of items) {
+        if (!it || typeof it.id !== 'string' || seen.has(it.id)) continue;
+        seen.add(it.id);
+        es.addEventListener('ext-' + it.id, (e) => {
+          try { this._postUp({ type: 'extev_' + it.id, data: JSON.parse(e.data) }); } catch (err) { /* malformed — skip this one */ }
+        });
+      }
+    }).catch(() => { /* manifest unreachable — same as no extensions */ });
   }
 
   // On mission exit, tell every consumer the data is gone so no page renders stale state.

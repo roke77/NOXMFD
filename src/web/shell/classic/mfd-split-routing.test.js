@@ -59,15 +59,15 @@ assert.ok(guardIndex >= 0 && guardIndex < mutationIndex,
 assert.ok(paneNavigate.includes('LayoutPages.navigateFrame(paneIframes[paneIdx], url)'),
   'paneNavigate must use the destination validated by its unknown-page guard');
 
-// isVmainPage: every extension page's own MAIN label must stand upright
-// the same way TGT/BDF/etc. do, since NOXMFD has no way to ask a specific extension whether its
-// page has top-left content worth clearing. A regression here silently un-does that for every
-// installed extension at once, not just one page.
+// Extension pages keep horizontal labels (their declared keys need to read across) and rely on the
+// label-inset gutters instead, which must cover every extension page.
 const vmainStart = source.indexOf('function isVmainPage(p)');
 const vmainEnd = source.indexOf('\n', vmainStart);
 assert.ok(vmainStart >= 0, 'could not isolate isVmainPage');
-assert.ok(source.slice(vmainStart, vmainEnd).includes('ExtNav.isExtensionPage(p)'),
-  'isVmainPage must apply to every extension page, not just the hardcoded core-page list');
+assert.ok(!source.slice(vmainStart, vmainEnd).includes('ExtNav.isExtensionPage(p)'),
+  'extension pages must not stand their labels upright');
+assert.ok(/label-inset', !!LABEL_INSET_PAGES\[page\] \|\| ExtNav\.isExtensionPage\(page\)/.test(source),
+  'every extension page must get the label-inset gutters');
 
 // Entering a split seeds the first pane with the full-view page. An extension page has no
 // CLASSIC_SPLIT entry, so the seed must ask paneUrl (which resolves extensions too), not the raw table.

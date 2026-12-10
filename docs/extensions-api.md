@@ -2,12 +2,13 @@
 
 ## Status
 
-**Built and available as API version 8.** A separate BepInEx plugin can register an MFD page,
+**Built and available as API version 9.** A separate BepInEx plugin can register an MFD page,
 publish telemetry, receive commands on the Unity main thread, appear under the EXT navigation hub,
 provide an MJPEG feed, override MAP's unit icon colors (by faction, by type, or by one specific
 unit instance), drive a shared MAP highlight, read and step the active WPT route, read the faction's
-NOXMFD pilots and its own squad standing, and message other players' copies of itself
-(docs/extension-messaging.md) — all without changing NOXMFD source.
+NOXMFD pilots and its own squad standing, message other players' copies of itself
+(docs/extension-messaging.md), and give its page bezel keys, a visibility signal and
+`Api.IsPageOpen` (section 9, docs/extension-page-kit.md) — all without changing NOXMFD source.
 
 The concrete example is
 [NOXMFD-Extension-Remote-Control-Missile-Camera-POC](https://github.com/roke77/NOXMFD-Extension-Remote-Control-Missile-Camera-POC),
@@ -40,7 +41,7 @@ Threading requirements differ by callback:
 - The command handler always runs on the Unity main thread after its request has been validated and
   queued.
 
-`Api.ApiVersion` is currently `8`. Breaking public-API changes require incrementing it. Runtime
+`Api.ApiVersion` is currently `9`. Breaking public-API changes require incrementing it. Runtime
 compatibility is informational; BepInEx's `MinimumVersion` is the load-time enforcement mechanism.
 
 ## 1. Page and asset serving
@@ -82,25 +83,26 @@ current values into the normal telemetry frame:
 ```
 
 The no-aircraft ping (`TelemetryJson.Ping`) carries the same `ext` object, so an extension whose
-state is independent of the game (SRS) stays live at the main menu and on the spawn screen. Pages
-read it from `TelemetrySource`'s `onNoMission(didEnd, ping)`; the shells' `ext` forward stays
-frame-only, so pages that use it see no change outside a mission.
+state is independent of the game (SRS) stays live at the main menu, on the spawn screen and after
+death. A page with its own `TelemetrySource` reads it from `onNoMission(didEnd, ping)`.
 
-The browser telemetry service emits this as `ext_<id>`. Both shells forward the active extension's
-slice into its iframe using the stable page-facing message:
+The browser telemetry service emits the slice as `ext_<id>`, from frames and pings alike. Both
+shells forward the active extension's slice into its iframe using the stable page-facing message:
 
 ```js
 { mfd: true, type: 'ext', data: payload }
 ```
 
-Published JSON must be a complete JSON value. NOXMFD validates syntax at publication time; invalid
-payloads are rejected, the last valid value remains live, and the plugin logs one warning for that
-extension slice or event name.
+Published JSON must be a complete JSON value of at most 64 KiB of UTF-8: a slice is copied into
+every frame for every connected display. NOXMFD checks both at publication time; a rejected
+payload leaves the last valid value live, and the plugin logs one warning for that extension slice
+or event name.
 
 `Api.PublishEvent(eventName, json)` stores a latest-value, change-gated SSE event. `SseHub` sends it
-as `event: ext-<eventName>`. The server side exists, but the shells do not automatically subscribe
-to runtime-discovered event names. An extension that needs this channel must currently arrange its
-own browser listener; use `PublishSlice` for the portable default.
+as `event: ext-<eventName>`. The browser telemetry service listens for `ext-<id>` for every id in
+`/ext-manifest` (read on each connect), and both shells relay it to that extension's page as
+`{ mfd: true, type: 'ext-event', data }`, replaying the latest one to a page that loads later. An
+event under any other name reaches only a page that opens its own stream.
 
 ## 3. Commands
 
@@ -128,8 +130,8 @@ The classic and F-35 shells resolve those destinations through `/ext/<id>` fallb
 static per-extension page tables.
 
 EXT always opens the hub first. Selecting an installed extension opens its registered page. An
-extension page currently has a MAIN return item; switching directly between extensions requires a
-trip through MAIN and EXT.
+extension page has a MAIN return item plus any keys it declares (section 9); switching directly
+between extensions requires a trip through MAIN and EXT.
 
 The merge and layout behavior is covered by `ext-nav.test.js`, `nav-model.test.js`,
 `layout-coverage.test.js`, and `split-slots.test.js`.
@@ -279,20 +281,61 @@ known to run NOXMFD and delivered to the same extension id's handler on the main
 `SelectTarget` runs MAP's own `target.select` path (`CommandDispatcher.SelectById`), detection gate
 and TGT filters included. All six are main-thread only.
 
+## 9. Page kit: keys, visibility and the page client
+
+Designed in [extension-page-kit.md](extension-page-kit.md).
+
+**Bezel keys.** A page declares its keys; the layout places them, in Classic full view, Classic
+split panes (paged with prev/next when they don't fit) and F-35 portals:
+
+```js
+// page → shell; resend the whole list on any change
+{ mfd: true, type: 'ext-keys', keys: [{ id: 'send', label: 'SEND', primary: true, disabled: false }] }
+// shell → page, on a press
+{ mfd: true, action: 'ext-key', id: 'send' }
+```
+
+MAIN stays first. At most 10 keys; labels are cut to 8 characters; ids match `[a-z0-9-]{1,24}`;
+`hidden` keys are left out, `primary` lights a key and `disabled` shows it unwired. The shell
+accepts the list only from the frame that shows that extension's page. Every display showing the
+same extension shares its keys.
+
+**Visibility.** Each shell posts `{ mfd: true, type: 'ext-visible', on }` to an extension page when
+it is shown or hidden (page switch, split change, browser tab to the background), and again to a
+freshly loaded document. On the plugin side, `Api.IsPageOpen(id)` is true while any connected
+display shows the page with its tab in front. Displays report their pages (`ext.view`, carrying the
+SSE `hello` id) and a report ends with that display's `/stream` connection.
+
+**Page client.** `/assets/shared/ext-page.js` wraps all of it:
+
+```js
+var ext = NoxExt.connect('my-ext', { onState, onEvent, onVisible, onKey });
+ext.setKeys([{ id: 'send', label: 'SEND', primary: true }]);
+ext.send({ cmd: 'send', text: 'hi' });   // POST /ext/my-ext/command
+```
+
+Inside a shell everything arrives through the shell. Opened directly (`/ext/<id>` in a plain tab),
+it reads `/stream` itself and reports its own visibility.
+
+## Conventions
+
+- **Plugin GUID.** An extension uses its own namespace for its BepInEx GUID and Harmony id, never
+  `com.roque.*` or `com.noxmfd.*`, so logs and the plugin list don't present it as part of NOXMFD.
+- **Colours.** Link `/assets/shared/theme.css` and use the `colors.css` tokens it imports; they
+  follow the pilot's CFG > UI theme through `/colors-override.css`. Hard-coded colours don't.
+- **LAN trust.** `/ext/<id>/command` is reachable by any device that can reach NOXMFD, with the same
+  trust as NOXMFD's own `/command`. An extension whose commands act on other players (chat,
+  messaging) validates its input and keeps its actions within what the player could do in game.
+
 ## Known limitations
 
-Bezel keys for extension pages, a page-visibility signal, ping-slice and event forwarding, and a
-page client helper are planned in [extension-page-kit.md](extension-page-kit.md).
-
-- The generic browser side does not subscribe to names published through `Api.PublishEvent`.
 - Mission-end `_emitEmpties()` cannot emit id-specific clears because the telemetry service does not
   own the runtime extension manifest. An extension page should also derive mission availability from
   normal frame state when stale data matters.
-- Published telemetry and SSE strings are syntax-validated by NOXMFD before they are retained.
+- An extension that registers after a display connected has its `PublishEvent` channel relayed
+  only after that display reconnects or reloads; its slice and nav entry don't wait.
 - Extension ids are not normalized or escaped for use as route segments; extensions must choose
   stable URL-safe ids.
-- The API does not provide a generic browser command helper. An extension posts to its own endpoint
-  directly because the built-in `send-command.js` targets NOXMFD's internal `/command` envelope.
 - `SetSelectedUnit` (surface 7) is one-way only. No API tells an extension what a pilot clicked on
   MAP — that click is a `target.select` weapons command, not a generic selection broadcast, and
   there's no extension-facing echo of it beyond the normal `tg`/`focusedTargetId` fields.
@@ -308,7 +351,10 @@ page client helper are planned in [extension-page-kit.md](extension-page-kit.md)
   serialization.
 - `src/web/shell/shared/ext-nav.js` and `src/web/pages/ext/ext.html` — runtime discovery and EXT hub.
 - `src/web/services/telemetry-source.js` plus the classic and F-35 shells — extension telemetry
-  forwarding.
+  and event forwarding, declared keys, `ext-visible` and the `ext.view` report.
+- `src/plugin/Extensions/ExtensionPageViews.cs` — per-display open extension pages behind
+  `IsPageOpen`; `ExtensionJsonValidator.cs` — payload syntax and the 64 KiB cap.
+- `src/web/shared/ext-page.js` — the page client.
 - `src/plugin/Extensions/IconColorRegistry.cs` — faction and per-unit-type color override storage.
 - `src/web/pages/map/map.js` — consumes `colors.types` alongside the existing `colors.f/e/n`.
 - `src/plugin/Stores/RouteStore.cs` — `NavRoute`/`NavPoint` snapshots and `Revision` behind the WPT

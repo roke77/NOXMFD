@@ -245,10 +245,7 @@ let paneMapNavPage = [0, 0];
 // Per-pane EXT pagination index — NAV.ext paged the same way MAIN/MAP's own lists are
 // (extPaneSlice). NAV.ext grows by one item per installed extension (ext-nav.js) on top of its
 // one-item static baseline, so a split pane's fixed 6-key budget is exceeded as soon as any
-// extension is installed — SPLIT_SLOTS.ext's single fixed slot only ever fit that static
-// baseline, silently dropping every installed extension from a split pane (every item past
-// index 0 had nowhere declared to go — renderSplitLabels' own "has no SPLIT_SLOTS entry" warning,
-// never surfaced because nothing was watching the console). Reset to 0 when a pane (re)enters EXT.
+// extension is installed. Reset to 0 when a pane (re)enters EXT.
 let paneExtPage = [0, 0];
 
 // AKF/MIS/OBJ/BDF/PAL (the MD-hub switch, docs/doc-page.md) — one shared pagination index for all
@@ -413,12 +410,8 @@ function placeSplitKey(m, label, action, paneTag, mark, pending) {
 // cramped enough to need the narrow vertical treatment. KEY is in it: its section rail starts at the
 // left edge, where a horizontal label would cover it.
 // HUD is in it too.
-// Every extension page gets this treatment too, unconditionally — NOXMFD has no way to ask a
-// third-party extension whether its own page has top-left content (RegisterExtension declares no
-// such flag, EXTENSIONS.md), and the one item every extension page's own NAV[<id>] ever carries is
-// this same lone MAIN label (ext-nav.js), so there's no per-extension list to hardcode here the
-// way TGT/AKF/etc. are — this either clears real content (ATC's own table header, the reason this
-// was added) or costs nothing on a page with none.
+// Extension pages are not: they declare their own keys (ext-nav.js), whose labels need to read
+// across, and LABEL_INSET_PAGES' gutters already keep any label off their content.
 const AVIONICS_PAGES = ['adi', 'afm', 'hsi', 'avn'];
 
 // Pages whose frame this layout insets from the left/right edges (.label-inset, mfd.css), so the
@@ -466,7 +459,7 @@ new MutationObserver(function (records) {
   if (labelsChanged) fitLabelGutters();
 }).observe(overlayEl, { childList: true, subtree: true, attributeFilter: ['class'] });
 
-function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'ui' || ExtNav.isExtensionPage(p); }
+function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'ui'; }
 
 // The item count on each MAIN split page. Unlike WPN, MAIN reserves no fixed back-slot: PREV anchors
 // the first key only on pages past the first, NEXT the last key only on pages before the last, and
@@ -640,7 +633,8 @@ function renderSplitLabels() {
       continue;
     }
 
-    if (MD_GROUP_PAGES[page]) {
+    if (MD_GROUP_PAGES[page] || ExtNav.isExtensionPage(page)) {
+      // An extension page's declared keys (docs/extension-page-kit.md) page the same way.
       // AKF/MIS/OBJ/BDF/PAL's own switch — NAV[page] paginated exactly like MAIN's own list
       // (via mdPaneSlice above) rather than declaring SPLIT_SLOTS for it (split-slots.js's own
       // comment), since DOC (issue #82) joining this switch pushed its list past a split pane's
@@ -651,7 +645,7 @@ function renderSplitLabels() {
       const { positions, cells } = pagedListCells(paneIdx, page, mdPaneSlice(page, paneIdx), 'md-prev', 'md-next');
       cells.forEach(function (cell, i) {
         if (!cell) return;
-        const el = placeSplitKey(positions[i], cell.label, cell.action, paneTag, cell.mark);
+        const el = placeSplitKey(positions[i], cell.label, cell.action, paneTag, cell.mark, cell.pending);
         if (el && isVmainPage(page)) el.classList.add('vlabel');
       });
       continue;
@@ -659,17 +653,14 @@ function renderSplitLabels() {
 
     if (page === 'ext') {
       // The EXT hub's own list paging — NAV.ext paginated exactly like MAIN's own list (via
-      // extPaneSlice above), same reasoning as the MD-hub branch just above: SPLIT_SLOTS.ext's
-      // single fixed slot only ever fit NAV.ext's static one-item baseline (see extPaneSlice's
-      // own comment). This does NOT apply to an individual extension's own page (e.g. 'atc') —
-      // NAV[<id>] is always exactly one item (ext-nav.js), so those still fall through to the
-      // generic SPLIT_SLOTS branch below via its own extension fallback.
+      // extPaneSlice above), same reasoning as the MD-hub branch just above. An individual extension's own page (e.g. 'atc') is paged by the MD-hub
+      // branch above instead, since its NAV[<id>] carries whatever keys the page declared.
       const { positions, cells } = pagedListCells(paneIdx, 'ext', extPaneSlice(paneIdx), 'ext-nav-prev', 'ext-nav-next');
       cells.forEach(function (cell, i) { if (cell) placeSplitKey(positions[i], cell.label, cell.action, paneTag); });
       continue;
     }
 
-    const slots = SPLIT_SLOTS[page] || (ExtNav.isExtensionPage(page) ? SPLIT_SLOTS.ext : undefined);
+    const slots = SPLIT_SLOTS[page];
     if (!slots) continue;                            // not a split-capable page (e.g. LYT)
 
     if (isListPage(page)) {
@@ -721,6 +712,7 @@ function renderSplitLabels() {
       if (page === 'rdr' || page === 'hsd') placeRdrDecorators(paneKey(paneIdx, slots[3].side, slots[3].slot));
     }
   }
+  syncExtViews();            // a pane may have changed page, or the split come up
   renderPaneMainPageInd();   // main-prev/next (mfdButton) calls renderSplitLabels directly, not
                              // refreshFollowIndicator, so the chip needs its own call here too.
   renderSoiCursor();         // same reason: the labels this just rebuilt carry the cursor mark
@@ -749,7 +741,7 @@ function paneNavigate(paneIdx, page) {
   if (page === 'map')  paneMapNavPage[paneIdx] = 0; // fresh pane always opens on MAP's first nav page
   if (page === 'ext')  paneExtPage[paneIdx]    = 0; // fresh pane always opens on EXT's first nav page
   if (page === 'tgp')  paneTgpPage[paneIdx]  = 0;   // fresh pane always opens on TGP's first page
-  if (MD_GROUP_PAGES[page]) paneMdPage[paneIdx] = 0;   // fresh pane always opens on that page's own first screen
+  if (MD_GROUP_PAGES[page] || ExtNav.isExtensionPage(page)) paneMdPage[paneIdx] = 0;   // fresh pane always opens on that page's own first screen
   if (page === 'doc') paneDocView[paneIdx] = 'index';   // fresh pane always opens on DOC's own index
   paneFollowOn[paneIdx] = false;   // iframe reloads; follow restarts off (re-reported on load)
   LayoutPages.navigateFrame(paneIframes[paneIdx], url);
@@ -858,6 +850,9 @@ function forwardTgpToFrame() { forwardToFrame(tgpMsg()); }
 function extMsg(page) { return { mfd: true, type: 'ext', data: extData[page] }; }
 function forwardExtToPanes(page) { forwardToPanes(page, extMsg(page)); }
 function forwardExtToFrame(page) { forwardToFrame(extMsg(page)); }
+function extEventMsg(page) { return { mfd: true, type: 'ext-event', data: extEventData[page] }; }
+function forwardExtEventToPanes(page) { if (page in extEventData) forwardToPanes(page, extEventMsg(page)); }
+function forwardExtEventToFrame(page) { if (page in extEventData) forwardToFrame(extEventMsg(page)); }
 function rwrMsg() { return { mfd: true, type: 'rwr', items: rwrData.items || [] }; }
 function forwardRwrToPanes() { forwardToPanes('rwr', rwrMsg()); }
 // Full-view RWR: forward the contact + missile streams to the #page-frame iframe (same payloads
@@ -1398,7 +1393,10 @@ paneIframes.forEach(function(iframe, idx) {
     else if (page === 'hsi')  { forwardAdiToPanes(); forwardWptToPanes(); }
     else if (page === 'wpn')  { forwardWpnToPanes(); forwardCmToPanes(); forwardWpnLayoutToPanes(); }
     else if (page === 'sqd')  forwardServerPlayersToPanes();
-    else if (ExtNav.isExtensionPage(page)) forwardExtToPanes(page);
+    else if (ExtNav.isExtensionPage(page)) {
+      forwardExtToPanes(page); forwardExtEventToPanes(page);
+      extVisibleSent.delete(iframe.contentWindow); syncExtViews();   // a fresh document missed it
+    }
     // Not mutually exclusive with the chain above — 'tgt' needs both its own catch-up AND these.
     if (SQD_STATE_PAGES.indexOf(page) !== -1) forwardSqdStateToPanes();
     if (TD_STATE_PAGES.indexOf(page) !== -1) forwardTdStateToPanes();
@@ -1437,7 +1435,10 @@ pageFrame.addEventListener('load', function() {
   else if (currentPage === 'adi') { forwardAdiToFrame(); }
   else if (currentPage === 'hsi') { forwardAdiToFrame(); forwardWptToFrame(); }
   else if (currentPage === 'sqd') { forwardServerPlayersToFrame(); }
-  else if (ExtNav.isExtensionPage(currentPage)) forwardExtToFrame(currentPage);
+  else if (ExtNav.isExtensionPage(currentPage)) {
+    forwardExtToFrame(currentPage); forwardExtEventToFrame(currentPage);
+    extVisibleSent.delete(pageFrame.contentWindow); syncExtViews();   // a fresh document missed it
+  }
   // Not mutually exclusive with the chain above — see the pane-load handler's own comment.
   if (SQD_STATE_PAGES.indexOf(currentPage) !== -1) forwardSqdStateToFrame();
   if (TD_STATE_PAGES.indexOf(currentPage) !== -1) forwardTdStateToFrame();
@@ -1661,6 +1662,7 @@ function tgpMarks() {
 // id — mirrored from the map iframe the same way as every other slice above, just for a
 // runtime-discovered set of keys instead of one fixed field.
 const extData = {};
+const extEventData = {};
 
 // Latest selected-target list mirrored from the map iframe. The TGT page renders it under its
 // filters (forwardTgtTargetsToFrame) — the whole list, unpaginated, since that page scrolls.
@@ -1848,7 +1850,7 @@ function showPage(name) {
     // an item active (e.g. NAV.bdf/NAV.pal flagging whichever of BDF/PAL is the current page).
     (NAV[name] || []).forEach(function(item, i) {
       const m = fullViewSlot(i);
-      placeOverlayLabel(m.bank, m.index, item.label, item.action, item.mark);
+      placeOverlayLabel(m.bank, m.index, item.label, item.action, item.mark, item.pending);
     });
     // ...then this layout's own, which name their own key (see BEZEL_EXTRAS).
     (BEZEL_EXTRAS[name] || []).forEach(function(item) {
@@ -1997,6 +1999,7 @@ function showPage(name) {
   refreshFollowIndicator();
   renderSoiCursor();   // the labels were just rebuilt; re-mark the cursored one (and clamp it)
   syncCursorFocus();   // full view just navigated onto/off MAP — the focused surface may be it
+  syncExtViews();
   reportSoiPage();     // full view just navigated onto/off TGP — tell the server, for the manual
                         // camera's PAD Cursor input
 }
@@ -2041,7 +2044,16 @@ window.addEventListener('message', function(e) {
   // 'doc-view' (issue #82 follow-up) comes from DOC's own iframe, same reasoning again — it's
   // page-internal UI state (index vs image) with no game-telemetry equivalent to ride in on.
   // 'lyt-act' (the LYT page's shell switch / LOAD) comes from #page-frame, same reasoning again.
-  if (m.type !== 'follow' && m.type !== 'grid' && m.type !== 'slew' && m.type !== 'wpt-routes-request' && m.type !== 'doc-view' && m.type !== 'lyt-act' && e.source !== mapFrame.contentWindow) return;
+  // 'ext-keys' (docs/extension-page-kit.md) comes from an extension page's own frame or pane.
+  if (m.type !== 'follow' && m.type !== 'grid' && m.type !== 'slew' && m.type !== 'wpt-routes-request' && m.type !== 'doc-view' && m.type !== 'lyt-act' && m.type !== 'ext-keys' && e.source !== mapFrame.contentWindow) return;
+  if (m.type === 'ext-keys') {
+    // Accepted only for the extension page the sending frame is showing right now.
+    const shown = extFrames().filter(function (f) { return f.shown && f.frame.contentWindow === e.source; })[0];
+    if (!shown || !ExtNav.applyPageKeys(NAV, shown.page, m.keys)) return;
+    if (splitMode) renderSplitLabels();
+    else showPage(shown.page);
+    return;
+  }
   if (m.type === 'status') {
     lastStatusCls  = m.cls;
     lastStatusText = m.text;
@@ -2054,6 +2066,7 @@ window.addEventListener('message', function(e) {
     // also fires after an SSE reconnect, when the server has reset the count to 1).
     myCid = m.cid || '';
     reportPanes();
+    syncExtViews(true);
   } else if (m.type === 'soi') {
     // Which of this instance's surfaces (if any) is the sensor of interest. Reported by the tap, the
     // only part that knows this instance's cid. Ring frames the focused pane; the cursor scopes to
@@ -2149,6 +2162,13 @@ window.addEventListener('message', function(e) {
     extData[page] = m.data;
     if (currentPage === page && !splitMode) forwardExtToFrame(page);
     if (splitMode) forwardExtToPanes(page);
+  } else if (m.type.indexOf('extev_') === 0) {
+    // The extension's own Api.PublishEvent channel (docs/extension-page-kit.md section 3) — a
+    // latest-value channel like the slice, kept so a page that loads later still gets it.
+    const page = m.type.slice(6);
+    extEventData[page] = m.data;
+    if (currentPage === page && !splitMode) forwardExtEventToFrame(page);
+    if (splitMode) forwardExtEventToPanes(page);
   } else if (m.type === 'avn') {
     avnData = {
       name: m.name || null,
@@ -2468,6 +2488,38 @@ function positionSoiRing() {
 // it's 'tgp' so the manual camera also receives PAD Cursor input while the pilot is looking at the
 // external TGP page directly, not just when they've Tab'd onto the camera's own ring entry. Skips
 // silently until myCid arrives (mirrors reportPanes()); harmless no-op if this isn't the SOI.
+// Extension page visibility (docs/extension-page-kit.md section 2). Every frame that can hold a
+// page — the full-view frame and both panes — with the page it holds and whether it's on screen.
+// The full-view frame keeps its page loaded (hidden) while a split is up, hence `shown`.
+function extFrames() {
+  return [{ frame: pageFrame, page: currentPage, shown: !splitMode }].concat(paneIframes.map(function (f, i) {
+    return { frame: f, page: panePages[i], shown: splitMode };
+  }));
+}
+// Tells each extension page when it is shown or hidden (only on change; a freshly loaded document
+// is told again), and reports the set this display shows to the server for Api.IsPageOpen. A tab
+// in the background counts as hidden.
+const extVisibleSent = new Map();   // contentWindow -> last 'ext-visible' sent
+let extViewReported = null;
+function syncExtViews(forceReport) {
+  const tabShown = document.visibilityState !== 'hidden';
+  const pages = [];
+  extFrames().forEach(function (f) {
+    const w = f.frame.contentWindow;
+    if (!w || !ExtNav.isExtensionPage(f.page)) return;
+    const on = f.shown && tabShown;
+    if (on && pages.indexOf(f.page) === -1) pages.push(f.page);
+    if (extVisibleSent.get(w) === on) return;
+    extVisibleSent.set(w, on);
+    w.postMessage({ mfd: true, type: 'ext-visible', on: on }, '*');
+  });
+  const text = pages.sort().join(',');
+  if (!myCid || (text === extViewReported && !forceReport)) return;
+  extViewReported = text;
+  sendCommand('ext.view', { cid: myCid, text: text }).catch(function () {});
+}
+document.addEventListener('visibilitychange', function () { syncExtViews(); });
+
 function reportSoiPage() {
   if (soiPane < 0 || !myCid) return;
   const page = splitMode ? panePages[soiPane] : currentPage;
@@ -2555,6 +2607,15 @@ function mfdButton(el) {
   if (el.dataset.pending) return;   // a stub label (EXT) — not wired to anything yet, not even feedback
   el.classList.add('lit');                                   // brief press feedback
   setTimeout(function() { el.classList.remove('lit'); }, 150);
+
+  // An extension page's declared key: handed back to the page that owns it, in full view or the
+  // pane whose key was pressed (docs/extension-page-kit.md section 1).
+  const extKey = ExtNav.keyIdOf(el.dataset.action);
+  if (extKey !== null) {
+    const frame = splitMode && el.dataset.pane ? paneIframes[el.dataset.pane === 'top' ? 0 : 1] : pageFrame;
+    if (frame.contentWindow) frame.contentWindow.postMessage({ mfd: true, action: 'ext-key', id: extKey }, '*');
+    return;
+  }
 
   // Split-mode line-select keys carry a data-pane tag (top/bot). In-place actions target that
   // pane or aircraft state below; remaining actions are treated as destination pages for it.

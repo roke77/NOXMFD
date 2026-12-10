@@ -1,4 +1,5 @@
-// Run: `node ext-nav.test.js`. Covers buildExtNavPlan only — the pure core of ext-nav.js.
+// Run: `node ext-nav.test.js`. Covers the pure core of ext-nav.js: buildExtNavPlan and the
+// declared page keys (pageKeyItems/keyIdOf/applyPageKeys).
 // load()'s fetch + mutation glue is deliberately thin and untested here, same convention the
 // rest of this codebase uses for fetch/DOM glue (see nav-model.js's own test for the parallel
 // "pure logic tested, wiring isn't" split).
@@ -42,6 +43,40 @@ const { buildExtNavPlan } = require('./ext-nav.js');
   const base = [{ label: 'MAIN', action: 'main' }];
   buildExtNavPlan(base, [{ id: 'x', label: 'X' }]);
   assert.deepStrictEqual(base, [{ label: 'MAIN', action: 'main' }]);
+}
+
+// Declared page keys (docs/extension-page-kit.md section 1): untrusted input from the page.
+{
+  const { pageKeyItems, keyIdOf, applyPageKeys, _addIds } = require('./ext-nav.js');
+  assert.deepStrictEqual(pageKeyItems([
+    { id: 'send', label: 'SEND', primary: true },
+    { id: 'last', label: 'LAST', hidden: true },
+    { id: 'size-up', label: 'LONGLABEL99', disabled: true },
+    { id: 'Bad Id', label: 'X' },
+    { id: 'send', label: 'DUP' },
+    'junk', null,
+  ]), [
+    { label: 'SEND', action: 'extkey:send', mark: true },
+    { label: 'LONGLABE', action: 'extkey:size-up', pending: true },
+  ]);
+  assert.strictEqual(pageKeyItems(Array.from({ length: 15 }, (_, i) => ({ id: 'k' + i }))).length, 10,
+    'at most 10 keys');
+  assert.strictEqual(pageKeyItems({ id: 'x' }).length, 0, 'a non-array declares nothing');
+  assert.strictEqual(pageKeyItems([{ id: 'filter' }])[0].label, 'FILTER', 'missing label falls back to the id');
+
+  assert.strictEqual(keyIdOf('extkey:send'), 'send');
+  assert.strictEqual(keyIdOf('main'), null);
+
+  const NAV = { chat: [{ label: 'MAIN', action: 'main' }] };
+  assert.strictEqual(applyPageKeys(NAV, 'chat', [{ id: 'send' }]), false, 'an uninstalled id is ignored');
+  _addIds(['chat']);
+  assert.strictEqual(applyPageKeys(NAV, 'chat', [{ id: 'send', label: 'SEND' }]), true);
+  assert.deepStrictEqual(NAV.chat, [{ label: 'MAIN', action: 'main' }, { label: 'SEND', action: 'extkey:send' }],
+    'MAIN stays first');
+  assert.strictEqual(applyPageKeys(NAV, 'chat', [{ id: 'send', label: 'SEND' }]), false, 'same list, no change');
+  assert.strictEqual(applyPageKeys(NAV, 'chat', [{ id: 'main', label: 'GONE' }]), true);
+  assert.strictEqual(NAV.chat[0].action, 'main', "a key named 'main' can't replace MAIN");
+  assert.strictEqual(NAV.chat[1].action, 'extkey:main');
 }
 
 console.log('ext-nav.test.js: OK');

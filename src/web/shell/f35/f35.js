@@ -306,9 +306,9 @@
   // ExtNav.isExtensionPage into `has` is what makes them a valid `showPage`/`dispatch`/`canDo`
   // target everywhere those three already gate on it, with no other change needed here.
   function has(page) { return Object.prototype.hasOwnProperty.call(F35_PAGES, page) || ExtNav.isExtensionPage(page); }
-  function feedsFor(page) { return PAGE_FEEDS[page] || (ExtNav.isExtensionPage(page) ? ['ext_' + page] : []); }
+  function feedsFor(page) { return PAGE_FEEDS[page] || (ExtNav.isExtensionPage(page) ? ['ext_' + page, 'extev_' + page] : []); }
   function canDo(action) {
-    return has(action) || (action in PAGER) || (action in MAP_ACTIONS) ||
+    return has(action) || ExtNav.keyIdOf(action) !== null || (action in PAGER) || (action in MAP_ACTIONS) ||
            (action in MASTER_ARMS_ACTIONS) || (action in COMBAT_MODE_ACTIONS) ||
            (action in TGP_VIEW_ACTIONS) || (action in TGP_IR_ACTIONS) || (action in TGP_ZOOM_ACTIONS) ||
            TGP_ONESHOT_ACTIONS.indexOf(action) !== -1;
@@ -462,6 +462,7 @@
       // extension's page.js is written once and renders identically under either layout. `id`
       // is dropped: the extension already knows who it is.
       if (type.indexOf('ext_') === 0) { w.postMessage({ mfd: true, type: 'ext', data: m.data }, '*'); return; }
+      if (type.indexOf('extev_') === 0) { w.postMessage({ mfd: true, type: 'ext-event', data: m.data }, '*'); return; }
       w.postMessage(FEED_AS[type] ? Object.assign({}, m, { type: FEED_AS[type] }) : m, '*');
     }
     function forwardAfm() {
@@ -503,6 +504,8 @@
       // every page switch exactly like MAP does.
       if (PAD_CURSOR_PAGES[currentPage] && focusedCursorWindow() === frameWin())
         frameWin().postMessage({ mfd: true, action: 'cursor-focus', on: true }, '*');
+      // Same fresh-document gap for an extension page's visibility (docs/extension-page-kit.md).
+      if (ExtNav.isExtensionPage(currentPage)) { extVisibleSent.delete(frameWin()); syncExtViews(); }
     }
 
     // ── WPN ────────────────────────────────────────────────────────────────────────────
@@ -776,6 +779,13 @@
     }
 
     function dispatch(action) {
+      // An extension page's declared key goes back to this portal's page (docs/extension-page-kit.md).
+      const extKey = ExtNav.keyIdOf(action);
+      if (extKey !== null) {
+        const w = frameWin();
+        if (w) w.postMessage({ mfd: true, action: 'ext-key', id: extKey }, '*');
+        return;
+      }
       // EXT (docs/extensions-api.md): F35_PAGES.ext already names the hub page, so `has('ext')` is
       // true and the generic showPage(action) tail below lands there like any other page. NAV.ext
       // (ext-nav.js) lists MAIN plus one entry per installed extension; picking one of those is
@@ -852,7 +862,7 @@
                        '" falls outside the ' + ROWS + '-row grid — not placed');
           return;
         }
-        const wired = canDo(item.action);
+        const wired = canDo(item.action) && !item.pending;   // pending: a key an extension page disabled
         const b = document.createElement('button');
         b.className   = 'nav-item' + (wired ? '' : ' pending')
                        + (item.mark ? ' on' : '');   // e.g. NAV.bdf/NAV.pal lighting the live one
@@ -1000,6 +1010,7 @@
       LayoutPages.navigateFrame(frame, F35_PAGES[name] || (ExtNav.isExtensionPage(name) ? '/ext/' + name : 'about:blank'));
       forwardToPage();
       renderNav();   // forwardToPage reruns on the frame's load
+      syncExtViews();
     }
 
     frame.addEventListener('load', forwardToPage);
@@ -1177,12 +1188,36 @@
   // soiCursor indexes that portal's nav items.
   let soiPane = -1, soiCursor = -1, myCid = '';
 
+  // Extension page visibility (docs/extension-page-kit.md section 2): each portal's extension page
+  // is told when it is shown or hidden (on change; a fresh document is told again), and the set this
+  // display shows is reported for Api.IsPageOpen. A tab in the background counts as hidden.
+  const extVisibleSent = new Map();   // contentWindow -> last 'ext-visible' sent
+  let extViewReported = null;
+  function syncExtViews(forceReport) {
+    const tabShown = document.visibilityState !== 'hidden';
+    const pages = [];
+    livePortals().forEach(function (p) {
+      const w = p.frameWin(), page = p.page();
+      if (!w || !ExtNav.isExtensionPage(page)) return;
+      if (tabShown && pages.indexOf(page) === -1) pages.push(page);
+      if (extVisibleSent.get(w) === tabShown) return;
+      extVisibleSent.set(w, tabShown);
+      w.postMessage({ mfd: true, type: 'ext-visible', on: tabShown }, '*');
+    });
+    const text = pages.sort().join(',');
+    if (!myCid || (text === extViewReported && !forceReport)) return;
+    extViewReported = text;
+    sendCommand('ext.view', { cid: myCid, text: text }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { syncExtViews(); });
+
   // Report the live surface count so the server cycles portals, not documents. Needs the cid, which
   // the tap supplies (soi-cid); until then this no-ops and the soi-cid handler re-invokes it.
   function reportPanes() {
     if (!myCid) return;
     sendCommand('soi.panes', { cid: myCid, n: portals.length }).catch(function () {});
     reportSoiPage();   // myCid may have just arrived after focus was already established (reconnect)
+    syncExtViews();    // the portal set changed: a merge may have closed an extension page
   }
 
   function focusedPortal() { return (soiPane >= 0 && soiPane < portals.length) ? portals[soiPane] : null; }
@@ -1329,6 +1364,17 @@
       return;
     }
 
+    // 'ext-keys' — an extension page declaring its keys (docs/extension-page-kit.md) — routes by
+    // source too, and is accepted only for the extension page that portal shows. Every portal
+    // showing the same extension shares its NAV entry, so all of them redraw.
+    if (m.type === 'ext-keys') {
+      const sender = livePortals().filter(function (p) { return p.frameWin() === e.source; })[0];
+      const id = sender && sender.page();
+      if (!id || !ExtNav.isExtensionPage(id) || !ExtNav.applyPageKeys(NAV, id, m.keys)) return;
+      livePortals().forEach(function (p) { if (p.page() === id) p.refreshNav(); });
+      return;
+    }
+
     // 'lyt-act' — the LYT page's requests — routes by source too: LYT is whichever portal opened it.
     if (m.type === 'lyt-act') {
       livePortals().forEach(function (p) { if (p.page() === 'lyt' && p.frameWin() === e.source) onLytAct(p, m); });
@@ -1341,7 +1387,7 @@
     if (e.source !== mapTap.contentWindow) return;
 
     // SOI control messages from the tap — not telemetry slices, so handle and return before caching.
-    if (m.type === 'soi-cid') { myCid = m.cid || ''; reportPanes(); return; }
+    if (m.type === 'soi-cid') { myCid = m.cid || ''; reportPanes(); syncExtViews(true); return; }
     if (m.type === 'soi')     { onSoiFocus(m); return; }
     if (m.type === 'soi-act') { onSoiAct(m.act); return; }
     if (m.type === 'cursor') {

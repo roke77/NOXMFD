@@ -108,10 +108,14 @@ const assert = require('assert');
   // being spawned (SRS) reads them from onNoMission's second argument.
   {
     let got = null;
+    const posted = [];
     const srcX = new TelemetrySource({ onNoMission: (didEnd, ping) => { got = ping; } });
-    srcX._postUp = () => {};
+    srcX._postUp = (m) => posted.push(m);
     srcX._onMessage({ data: JSON.stringify({ ping: true, missionRunning: false, soiSeq: 0, ext: { srs: { ok: true } } }) });
     assert.deepStrictEqual(got && got.ext, { srs: { ok: true } }, 'onNoMission should hand the ping, ext and all, to the page');
+    // ...and the shells get the same slice, so a shell-hosted extension page stays live off-mission.
+    assert.ok(posted.some((m) => m.type === 'ext_srs' && m.data && m.data.ok === true),
+      'a ping should post its ext slices up as ext_<id>, the same as a frame');
   }
 
   const src = new TelemetrySource({});

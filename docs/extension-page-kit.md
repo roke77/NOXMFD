@@ -2,7 +2,8 @@
 
 ## Status
 
-**Status: planned, not started; open questions settled.** Target: extension API version 9.
+**Status: built on `feature/extension-page-kit`, not yet merged; checked in the browser harness, not
+yet in game.** Extension API version 9.
 
 NOXMFD grows by extension rather than by outside contributions to its core, so an extension page
 has to be able to do everything a built-in page does without reaching into the shell. Today it

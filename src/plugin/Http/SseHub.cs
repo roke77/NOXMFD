@@ -43,6 +43,13 @@ namespace NOXMFD
             new ConcurrentDictionary<long, MfdInstance>();
         private static long _nextConn;
 
+        internal static bool HasInstance(string cid)
+        {
+            foreach (var it in _instances.Values)
+                if (it.Cid == cid) return true;
+            return false;
+        }
+
         // Snapshot of the live instances, oldest connection first — a stable order to cycle SOI
         // through, unlike the dictionary's own.
         internal static List<MfdInstance> Instances()
@@ -278,6 +285,8 @@ namespace NOXMFD
             {
                 _instances.TryRemove(conn, out _);
                 TelemetryServer.SoiReleaseOnDisconnect(cid);
+                // A reload can open the new stream before the old one closes; its report stands.
+                if (!HasInstance(cid)) ExtensionPageViews.Drop(cid);
                 try { ctx.Response.Close(); } catch { }
                 Plugin.Log?.LogInfo($"[NOXMFD] Client disconnected from {ctx.Request.RemoteEndPoint} (instance {conn})");
             }

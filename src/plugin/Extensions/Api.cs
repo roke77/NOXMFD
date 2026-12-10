@@ -15,8 +15,9 @@ namespace NOXMFD
         // follow-this-unit mode instead of only highlighting it. 7 adds the WPT route/steer-point
         // reads and SetActiveRouteNextIndex, for coupling an autopilot to NOXMFD's route (issue #86).
         // 8 adds the faction/squad reads and per-extension messaging (docs/extension-messaging.md),
-        // SelectTarget, and LocateOnMap (a one-shot MAP re-center on the selected unit).
-        public const int ApiVersion = 8;
+        // SelectTarget, and LocateOnMap (a one-shot MAP re-center on the selected unit). 9 adds
+        // IsPageOpen and the 64 KiB publish cap (docs/extension-page-kit.md).
+        public const int ApiVersion = 9;
 
         // Called on an HTTP worker: relPath "" is the page's own HTML (/ext/<id>); otherwise it is
         // an asset under that path. Return null for 404. Content-Type is inferred from its path suffix.
@@ -32,12 +33,19 @@ namespace NOXMFD
 
         public static void UnregisterExtension(string id) => ExtensionRegistry.Unregister(id);
 
-        // Spliced into the outgoing 10 Hz frame under "ext":{"<id>":<json>}; last-write-wins.
-        // json must be a complete JSON value. Invalid input is rejected and the previous value stays live.
+        // True while at least one connected display shows this extension's page, in full view, a
+        // split pane or an F-35 portal, with its browser tab in front. Each display reports its own
+        // pages and its report ends with its connection, so an extension needs no heartbeat.
+        public static bool IsPageOpen(string id) => ExtensionPageViews.IsOpen(id);
+
+        // Spliced into the outgoing 10 Hz frame and the no-aircraft ping under "ext":{"<id>":<json>};
+        // last-write-wins. json must be a complete JSON value of at most 64 KiB of UTF-8. Invalid or
+        // oversized input is rejected and the previous value stays live.
         public static void PublishSlice(string id, string json) => ExtensionRegistry.PublishSlice(id, json);
 
         // High-rate, change-gated value on its own SSE channel, for anything too laggy on the 10 Hz
-        // frame. Arrives client-side as "ext-<eventName>". json must be a complete JSON value.
+        // frame. Arrives client-side as "ext-<eventName>"; the shells relay the one named exactly
+        // after the extension id to its page. Same JSON and 64 KiB rules as PublishSlice.
         public static void PublishEvent(string eventName, string json) => ExtensionRegistry.PublishEvent(eventName, json);
 
         // Continuous MJPEG feed served at /ext/<id>/feed.mjpg. WantsMjpegFrames reports whether
