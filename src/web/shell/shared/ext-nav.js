@@ -72,6 +72,23 @@
     return true;
   }
 
+  // Visibility sync both shells share (docs/extension-page-kit.md section 2). frames: every frame
+  // that can hold a page, as { win, page, shown }. Posts 'ext-visible' to each extension page whose
+  // state changed since `sent` (a Map, win -> last value; delete a win to resend to a fresh
+  // document) and returns the comma-separated ids on screen, the display's ext.view report.
+  function syncVisible(frames, sent, tabShown) {
+    var pages = [];
+    frames.forEach(function (f) {
+      if (!f.win || !extIds.has(f.page)) return;
+      var on = !!f.shown && tabShown;
+      if (on && pages.indexOf(f.page) === -1) pages.push(f.page);
+      if (sent.get(f.win) === on) return;
+      sent.set(f.win, on);
+      f.win.postMessage({ mfd: true, type: 'ext-visible', on: on }, '*');
+    });
+    return pages.sort().join(',');
+  }
+
   // NAV.ext's pristine static baseline (just the MAIN back-link, from nav-model.js), snapshotted
   // the first time load() runs — BEFORE anything appends to it. Every load() rebuilds NAV.ext from
   // THIS, never from NAV.ext itself, so a rescan (EXT clicked again) replaces the extension list
@@ -103,6 +120,7 @@
 
   var api = { buildExtNavPlan: buildExtNavPlan, load: load, isExtensionPage: isExtensionPage,
               pageKeyItems: pageKeyItems, keyIdOf: keyIdOf, applyPageKeys: applyPageKeys,
+              syncVisible: syncVisible,
               // Tests only: mark ids as installed without a fetch.
               _addIds: function (ids) { ids.forEach(function (id) { extIds.add(id); }); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

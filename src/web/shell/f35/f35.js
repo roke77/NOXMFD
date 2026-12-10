@@ -1191,20 +1191,12 @@
   // Extension page visibility (docs/extension-page-kit.md section 2): each portal's extension page
   // is told when it is shown or hidden (on change; a fresh document is told again), and the set this
   // display shows is reported for Api.IsPageOpen. A tab in the background counts as hidden.
-  const extVisibleSent = new Map();   // contentWindow -> last 'ext-visible' sent
+  const extVisibleSent = new Map();
   let extViewReported = null;
   function syncExtViews(forceReport) {
-    const tabShown = document.visibilityState !== 'hidden';
-    const pages = [];
-    livePortals().forEach(function (p) {
-      const w = p.frameWin(), page = p.page();
-      if (!w || !ExtNav.isExtensionPage(page)) return;
-      if (tabShown && pages.indexOf(page) === -1) pages.push(page);
-      if (extVisibleSent.get(w) === tabShown) return;
-      extVisibleSent.set(w, tabShown);
-      w.postMessage({ mfd: true, type: 'ext-visible', on: tabShown }, '*');
-    });
-    const text = pages.sort().join(',');
+    const text = ExtNav.syncVisible(livePortals().map(function (p) {
+      return { win: p.frameWin(), page: p.page(), shown: true };
+    }), extVisibleSent, document.visibilityState !== 'hidden');
     if (!myCid || (text === extViewReported && !forceReport)) return;
     extViewReported = text;
     sendCommand('ext.view', { cid: myCid, text: text }).catch(function () {});

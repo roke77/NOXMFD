@@ -653,8 +653,9 @@ function renderSplitLabels() {
 
     if (page === 'ext') {
       // The EXT hub's own list paging — NAV.ext paginated exactly like MAIN's own list (via
-      // extPaneSlice above), same reasoning as the MD-hub branch just above. An individual extension's own page (e.g. 'atc') is paged by the MD-hub
-      // branch above instead, since its NAV[<id>] carries whatever keys the page declared.
+      // extPaneSlice above), same reasoning as the MD-hub branch just above. An individual
+      // extension's own page (e.g. 'atc') is paged by the MD-hub branch instead, since its
+      // NAV[<id>] carries whatever keys the page declared.
       const { positions, cells } = pagedListCells(paneIdx, 'ext', extPaneSlice(paneIdx), 'ext-nav-prev', 'ext-nav-next');
       cells.forEach(function (cell, i) { if (cell) placeSplitKey(positions[i], cell.label, cell.action, paneTag); });
       continue;
@@ -2483,11 +2484,6 @@ function positionSoiRing() {
   soiRingEl.style.display = 'block';
 }
 
-// Report which page the SOI-focused surface is showing (docs/tgp-manual-control.md's PAD Cursor
-// consolidation plan) — the plugin can't know a pane's content on its own, but needs to know when
-// it's 'tgp' so the manual camera also receives PAD Cursor input while the pilot is looking at the
-// external TGP page directly, not just when they've Tab'd onto the camera's own ring entry. Skips
-// silently until myCid arrives (mirrors reportPanes()); harmless no-op if this isn't the SOI.
 // Extension page visibility (docs/extension-page-kit.md section 2). Every frame that can hold a
 // page — the full-view frame and both panes — with the page it holds and whether it's on screen.
 // The full-view frame keeps its page loaded (hidden) while a split is up, hence `shown`.
@@ -2496,30 +2492,25 @@ function extFrames() {
     return { frame: f, page: panePages[i], shown: splitMode };
   }));
 }
-// Tells each extension page when it is shown or hidden (only on change; a freshly loaded document
-// is told again), and reports the set this display shows to the server for Api.IsPageOpen. A tab
-// in the background counts as hidden.
-const extVisibleSent = new Map();   // contentWindow -> last 'ext-visible' sent
+// Tells each extension page when it is shown or hidden and reports the set this display shows,
+// for Api.IsPageOpen. A tab in the background counts as hidden.
+const extVisibleSent = new Map();
 let extViewReported = null;
 function syncExtViews(forceReport) {
-  const tabShown = document.visibilityState !== 'hidden';
-  const pages = [];
-  extFrames().forEach(function (f) {
-    const w = f.frame.contentWindow;
-    if (!w || !ExtNav.isExtensionPage(f.page)) return;
-    const on = f.shown && tabShown;
-    if (on && pages.indexOf(f.page) === -1) pages.push(f.page);
-    if (extVisibleSent.get(w) === on) return;
-    extVisibleSent.set(w, on);
-    w.postMessage({ mfd: true, type: 'ext-visible', on: on }, '*');
-  });
-  const text = pages.sort().join(',');
+  const text = ExtNav.syncVisible(extFrames().map(function (f) {
+    return { win: f.frame.contentWindow, page: f.page, shown: f.shown };
+  }), extVisibleSent, document.visibilityState !== 'hidden');
   if (!myCid || (text === extViewReported && !forceReport)) return;
   extViewReported = text;
   sendCommand('ext.view', { cid: myCid, text: text }).catch(function () {});
 }
 document.addEventListener('visibilitychange', function () { syncExtViews(); });
 
+// Report which page the SOI-focused surface is showing (docs/tgp-manual-control.md's PAD Cursor
+// consolidation plan) — the plugin can't know a pane's content on its own, but needs to know when
+// it's 'tgp' so the manual camera also receives PAD Cursor input while the pilot is looking at the
+// external TGP page directly, not just when they've Tab'd onto the camera's own ring entry. Skips
+// silently until myCid arrives (mirrors reportPanes()); harmless no-op if this isn't the SOI.
 function reportSoiPage() {
   if (soiPane < 0 || !myCid) return;
   const page = splitMode ? panePages[soiPane] : currentPage;

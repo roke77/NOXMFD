@@ -17,7 +17,7 @@ seen NOXMFD's internals — everything you need is the public surface described 
 
 - [Prerequisites](#prerequisites)
 - [Quick start](#quick-start)
-- [The thirteen surfaces](#the-thirteen-surfaces)
+- [The fourteen surfaces](#the-fourteen-surfaces)
   - [1. Registering your extension](#1-registering-your-extension)
   - [2. Serving your page](#2-serving-your-page)
   - [3. Publishing telemetry](#3-publishing-telemetry)
@@ -31,8 +31,10 @@ seen NOXMFD's internals — everything you need is the public surface described 
   - [11. Your own squad](#11-your-own-squad)
   - [12. Messages to other players](#12-messages-to-other-players)
   - [13. Selecting a target](#13-selecting-a-target)
+  - [14. Your page's keys, visibility and client](#14-your-pages-keys-visibility-and-client)
 - [Appearing in the EXT nav — automatic](#appearing-in-the-ext-nav--automatic)
 - [Reusing NOXMFD's shared assets](#reusing-noxmfds-shared-assets)
+- [Conventions](#conventions)
 - [Versioning](#versioning)
 - [What's not supported yet](#whats-not-supported-yet)
 - [Troubleshooting](#troubleshooting)
@@ -93,10 +95,11 @@ Build, drop the DLL into `BepInEx/plugins/`, restart the game. Your page appears
 **EXT** nav, labeled "MY PAGE", reachable in both the classic bezel and F-35 layouts, in full
 view and split panes — you didn't write any of that wiring yourself.
 
-## The thirteen surfaces
+## The fourteen surfaces
 
-Everything an extension can do goes through `NOXMFD.Api` (`using NOXMFD;`), a static class with
-thirteen capabilities. You don't need all thirteen — the quick-start example above only used the first.
+Everything an extension can do goes through `NOXMFD.Api` (`using NOXMFD;`), a static class, plus
+one browser-side helper for your page (surface 14). You don't need all fourteen — the quick-start
+example above only used the first.
 
 ### 1. Registering your extension
 
@@ -170,6 +173,12 @@ window.addEventListener('message', function (e) {
 
   if (m.type === 'ext') {
     // m.data is whatever you last passed to Api.PublishSlice (see surface #3) — parsed already.
+  } else if (m.type === 'ext-event') {
+    // m.data is your latest Api.PublishEvent value on the channel named after your id (#3).
+  } else if (m.type === 'ext-visible') {
+    // m.on: whether your page is on screen right now (surface #14).
+  } else if (m.action === 'ext-key') {
+    // m.id: which of your declared bezel keys was pressed (surface #14).
   } else if (m.type === 'orient') {
     // m.orientation is 'portrait' or 'landscape' — app-wide, same as every other page gets.
   }
@@ -177,7 +186,7 @@ window.addEventListener('message', function (e) {
 ```
 
 You never need to detect which layout is hosting you, or whether you're in a split pane — the
-message shape is identical either way.
+message shape is identical either way. The page client (surface 14) wraps this listener for you.
 
 ### 3. Publishing telemetry
 
@@ -186,15 +195,16 @@ public static void PublishSlice(string id, string json)
 ```
 
 Call this whenever your state changes (or on a timer — NOXMFD's own pages publish at 10 Hz).
-`json` must already be a valid JSON value — NOXMFD never parses it, only splices it verbatim into
-the outgoing frame under `"ext":{"<id>":<json>}`. Last write wins if you call it faster than the
-frame goes out.
+`json` must already be a valid JSON value of at most 64 KiB of UTF-8 — NOXMFD checks both, never
+parses further, and splices it verbatim into the outgoing frame under `"ext":{"<id>":<json>}`. A
+value that fails either check is dropped (logged once) and your last good one stays live. Last
+write wins if you call it faster than the frame goes out. The cap exists because every connected
+display receives every slice on every frame: publish the current state, not a growing history.
 
 Slices also ride the ping NOXMFD sends while there is no local aircraft (the main menu, or a
-mission still on the spawn screen), from NOXMFD 0.80.0. The shells forward the `ext` message below
-only from real frames; a page whose state doesn't depend on being spawned opens its own
-`TelemetrySource` (`/assets/services/telemetry-source.js`) and reads `ping.ext.<id>` from its
-`onNoMission(didEnd, ping)` callback.
+mission still on the spawn screen), and from `ApiVersion` 9 the shells forward them to your page
+as the same `ext` message, so a page whose state doesn't depend on being spawned stays live there.
+An `ext` message therefore doesn't mean a mission is running.
 
 After the player's aircraft is gone mid-mission (dead, or back on the spawn screen after flying),
 NOXMFD keeps sending the last real frame rather than a ping, so other pages keep their last
@@ -213,10 +223,12 @@ NOXMFD.Api.PublishSlice(ExtId, "{\"speed\":420,\"heading\":90}");
 There's a second, higher-rate mechanism —
 `PublishEvent(string eventName, string json)`, delivered as its own SSE event
 (`ext-<eventName>`) instead of riding the 10 Hz frame — for something that would feel laggy at
-that rate. **No NOXMFD page currently subscribes to this automatically on the browser side**, so
-if you use it you'll need to open your own `EventSource` listener for `ext-<eventName>` from your
-page's own JS. Most extensions won't need this — publish on the normal slice unless you've
-specifically hit a smoothness problem there.
+that rate. It is latest-value and change-gated, under the same JSON and 64 KiB rules. From
+`ApiVersion` 9, the channel named exactly after your extension id (`PublishEvent(ExtId, json)`) is
+relayed to your page as `{mfd:true, type:'ext-event', data}`, and its latest value is replayed to
+your page when it loads. A channel under any other name reaches only a page that opens its own
+`EventSource('/stream')`. Most extensions won't need this — publish on the normal slice unless
+you've specifically hit a smoothness problem there.
 
 ### 4. Receiving commands
 
@@ -245,8 +257,8 @@ private static void HandleCommand(string json)
 internal class MyCommandEnvelope { public string cmd = ""; public float value; }
 ```
 
-From your page's JS, POST straight to your own endpoint — don't reuse NOXMFD's own
-`send-command.js`, it's hardcoded to NOXMFD's own command shape:
+From your page's JS, POST straight to your own endpoint (or use the page client's `send`, surface
+14) — don't reuse NOXMFD's own `send-command.js`, it's hardcoded to NOXMFD's own command shape:
 
 ```js
 function postCmd(cmd, args) {
@@ -473,6 +485,54 @@ deselects. Returns `true` when this call selected the unit, `false` when it was 
 isn't selectable (NOXMFD logs why). `unitId` is the same id a contact's `id` field carries.
 Main thread only.
 
+### 14. Your page's keys, visibility and client
+
+**Bezel keys.** Your page can put its own actions on the MFD's keys. Post the whole list to the
+shell, and again on any change; a press comes back as an `ext-key` message:
+
+```js
+parent.postMessage({ mfd: true, type: 'ext-keys', keys: [
+  { id: 'send', label: 'SEND', primary: true },
+  { id: 'mute', label: 'MUTE', disabled: true },
+] }, '*');
+```
+
+The layout places them after MAIN, in the classic bezel's full view and split panes (paged with
+PREV/NEXT when they don't fit) and in F-35 portals. At most 10 keys; labels are cut to 8
+characters; ids match `[a-z0-9-]{1,24}`. `primary` lights a key, `disabled` shows it unwired and
+`hidden` leaves it out. Every display showing your page shares the same keys.
+
+**Visibility.** The shell posts `{mfd:true, type:'ext-visible', on}` when your page is shown or
+hidden (a page switch, a split change, the browser tab going to the background), so it can pause
+work nobody sees. Your plugin can ask the same question:
+
+```csharp
+public static bool IsPageOpen(string id);
+```
+
+`true` while at least one connected display shows your page with its tab in front. Displays report
+it themselves and the report ends with their connection, so there's no heartbeat to run — check it
+before doing expensive work only the page uses.
+
+**The page client.** `/assets/shared/ext-page.js` wraps all of the above, plus your command POST:
+
+```html
+<script src="/assets/shared/ext-page.js"></script>
+<script>
+  var ext = NoxExt.connect('my-extension', {
+    onState:   function (data) { /* PublishSlice */ },
+    onEvent:   function (data) { /* PublishEvent on your id */ },
+    onVisible: function (on)   { /* shown / hidden */ },
+    onKey:     function (id)   { /* a declared key was pressed */ },
+  });
+  ext.setKeys([{ id: 'send', label: 'SEND', primary: true }]);
+  ext.send({ cmd: 'send', text: 'hi' });   // POST /ext/my-extension/command, returns a Promise
+</script>
+```
+
+Inside a layout everything arrives through the shell. Opened on its own (`/ext/<id>` in a plain
+browser tab), the client reads the stream itself, so the same page works there too, minus keys.
+
 ## Appearing in the EXT nav — automatic
 
 Once `RegisterExtension` succeeds, your `id`/`label` show up in `GET /ext-manifest`, which
@@ -489,11 +549,9 @@ empty state instead:
 ![EXT hub with no extensions installed](man/images/EXT.png)
 
 Your page also works in the classic bezel's split-pane mode automatically — no extra code needed.
-And since your page's own content commonly starts right at the top-left corner (a table header, a
-title), the same corner the MAIN nav label would otherwise sit over (the classic bezel's, and the
-F-35 layout's, which draws it on the page itself), MAIN stands upright there automatically in both
-layouts (the same treatment TGT/BDF/etc. use) — there's no way for your
-extension to opt out of this today, since NOXMFD has no way to ask it whether it wants to.
+The layout keeps its key labels off your page: the classic bezel insets your page between label
+gutters, and the F-35 layout gives the labels their own column. Lay your page out to fill whatever
+box it gets.
 
 ## Reusing NOXMFD's shared assets
 
@@ -512,10 +570,22 @@ without hand-matching colors, and it also follows the player's colour theme (CFG
 [man/ui.md](man/ui.md)): the shell repaints every page, extension pages included, when the theme
 changes. A hardcoded colour stays as it is under every theme.
 
+## Conventions
+
+- **Your own GUID.** Use your own namespace for your `[BepInPlugin]` GUID and any Harmony id,
+  never `com.roque.*` or `com.noxmfd.*`, so logs and plugin lists don't present your mod as part
+  of NOXMFD.
+- **Theme colours.** Use the `var(--no-*)` tokens from `theme.css` (above) rather than hard-coded
+  colours, so your page follows the player's theme.
+- **Commands are LAN-reachable.** `/ext/<id>/command` accepts a POST from any device that can
+  reach NOXMFD on the network, with the same trust as NOXMFD's own commands. Validate what you
+  receive, and if your commands act on other players (chat, messaging), keep them within what the
+  player could do in game themselves.
+
 ## Versioning
 
 ```csharp
-public const int ApiVersion = 8;
+public const int ApiVersion = 9;
 ```
 
 `NOXMFD.Api.ApiVersion` is there if you want to branch on it at runtime, but the real enforcement
@@ -531,12 +601,11 @@ your code half-working against a shape that moved out from under it.
 
 ## What's not supported yet
 
-- **`PublishEvent`'s browser side.** The C# emission mechanism works, but no NOXMFD page
-  subscribes to `ext-<name>` events automatically — you'd need to open your own `EventSource`
-  from your page's JS today. Publish on the normal 10 Hz slice (`PublishSlice`) unless you've hit
-  a specific smoothness problem that needs a higher rate.
-- **Jumping directly between two installed extensions.** Every extension's own nav currently
-  offers only a MAIN back-link — hopping from one extension's page to another's costs a trip
+- **`PublishEvent` right after registering.** A display picks up which event channels to relay
+  when it connects, so an extension registered after a display connected reaches it through
+  `ext-event` only after that display reconnects or reloads. Slices and the EXT entry don't wait.
+- **Jumping directly between two installed extensions.** An extension's nav offers a MAIN
+  back-link and its own keys, not other extensions — hopping from one extension's page to another's costs a trip
   through MAIN (and then EXT) in between. Fine with a handful of extensions installed, a rough
   edge past that.
 - **A clean "mission just ended" signal for your own slice.** NOXMFD's own built-in slices get
@@ -562,3 +631,6 @@ your code half-working against a shape that moved out from under it.
   the *exact same* `id` you registered with — a typo between the two means your data goes to a
   key nothing reads. Also confirm your page's `message` listener checks `m.mfd === true` and
   `m.type === 'ext'` before reading `m.data`, as shown above.
+- **My keys don't appear.** Only the frame actually showing your page can set its keys, and ids
+  outside `[a-z0-9-]{1,24}` are dropped. Send the list after your page loads (or from
+  `NoxExt.connect`'s return value, as in surface 14).

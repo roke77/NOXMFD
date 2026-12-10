@@ -1,5 +1,5 @@
 // Run: `node ext-nav.test.js`. Covers the pure core of ext-nav.js: buildExtNavPlan and the
-// declared page keys (pageKeyItems/keyIdOf/applyPageKeys).
+// declared page keys (pageKeyItems/keyIdOf/applyPageKeys) and visibility (syncVisible).
 // load()'s fetch + mutation glue is deliberately thin and untested here, same convention the
 // rest of this codebase uses for fetch/DOM glue (see nav-model.js's own test for the parallel
 // "pure logic tested, wiring isn't" split).
@@ -77,6 +77,23 @@ const { buildExtNavPlan } = require('./ext-nav.js');
   assert.strictEqual(applyPageKeys(NAV, 'chat', [{ id: 'main', label: 'GONE' }]), true);
   assert.strictEqual(NAV.chat[0].action, 'main', "a key named 'main' can't replace MAIN");
   assert.strictEqual(NAV.chat[1].action, 'extkey:main');
+}
+
+// Visibility: posts only on change, reports what's on screen (sorted, once per id).
+{
+  const { syncVisible } = require('./ext-nav.js');   // 'chat' is installed (above)
+  const win = () => { const w = { got: [], postMessage: (m) => w.got.push(m.on) }; return w; };
+  const a = win(), b = win(), core = win(), sent = new Map();
+  const frames = [{ win: a, page: 'chat', shown: true }, { win: b, page: 'chat', shown: false },
+                  { win: core, page: 'map', shown: true }, { win: null, page: 'chat', shown: true }];
+  assert.strictEqual(syncVisible(frames, sent, true), 'chat');
+  assert.strictEqual(syncVisible(frames, sent, true), 'chat');
+  assert.deepStrictEqual([a.got, b.got, core.got], [[true], [false], []], 'once per change, core pages untouched');
+  assert.strictEqual(syncVisible(frames, sent, false), '', 'a background tab shows nothing');
+  assert.deepStrictEqual(a.got, [true, false]);
+  sent.delete(a);   // a fresh document in that frame
+  syncVisible(frames, sent, false);
+  assert.deepStrictEqual(a.got, [true, false, false], 'a fresh document is told again');
 }
 
 console.log('ext-nav.test.js: OK');
