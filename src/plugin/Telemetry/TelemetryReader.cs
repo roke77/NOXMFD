@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NuclearOption.Networking;
 using NuclearOption.SavedMission;
@@ -266,7 +267,10 @@ namespace NOXMFD
 
         private void ScanWorld()
         {
-            Unit[] units = UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
+            Unit[] units = MissionManager.IsRunning
+                ? UnitRegistry.allUnits.Where(u => u != null && u.gameObject.activeInHierarchy &&
+                    (u.hideFlags & HideFlags.DontSave) == 0).ToArray()
+                : UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
             _units = units;
 
             int iconBudget = AssetCapture.IconsPerScan;
