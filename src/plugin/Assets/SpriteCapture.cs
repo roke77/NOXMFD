@@ -32,9 +32,21 @@ namespace NOXMFD
         private const GraphicsFormat Fmt = GraphicsFormat.R8G8B8A8_SRGB;
 
         // Kick off a capture. maxDim>0 caps the longer side (downscale); 0 = native size.
-        // quality is JPEG 0–100 (ignored for PNG). Returns true if a capture was started/done.
+        // quality is JPEG 0–100 (ignored for PNG). Returns true if a capture was accepted; completion arrives through onEncoded.
         public static bool Request(Sprite sprite, Encoding enc, bool synthAlpha, int quality,
                                    int maxDim, Action<byte[]?> onEncoded)
+        {
+            if (sprite == null || sprite.texture == null) return false;
+            var request = new SpriteCaptureQueue.Request {
+                Sprite = sprite, Encoding = enc, SynthAlpha = synthAlpha,
+                Quality = quality, MaxDimension = maxDim, Callback = onEncoded
+            };
+            // At saturation retain the previous immediate-capture behavior.
+            return SpriteCaptureQueue.TryEnqueue(request) || RequestNow(sprite, enc, synthAlpha, quality, maxDim, onEncoded);
+        }
+
+        internal static bool RequestNow(Sprite sprite, Encoding enc, bool synthAlpha, int quality,
+                                       int maxDim, Action<byte[]?> onEncoded)
         {
             if (sprite == null || sprite.texture == null) return false;
 
