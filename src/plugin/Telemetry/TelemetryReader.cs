@@ -61,9 +61,10 @@ namespace NOXMFD
         // source, Radar.IsJammed() doesn't remember it — so we hook every radar-equipped unit once
         // and remember its last jammer. Radar.IsJammed() (polled fresh each scan) gates whether a
         // unit is CURRENTLY jammed; _jammedBy just answers "by whom" once it is.
-        // Hooked units are never unhooked (a despawned unit's entry just sits inert) — bounded by
-        // total units spawned in one mission, not worth pruning for a HOTAS MFD mod.
+        // Keep our exact callback so despawn and reader teardown can unsubscribe it.
         private readonly HashSet<Unit> _jamHooked = new HashSet<Unit>();
+        private readonly Dictionary<Unit, Action<Unit.JamEventArgs>> _jamCallbacks = new();
+        private readonly List<Unit> _retiredUnits = new();
         private readonly Dictionary<Unit, Unit> _jammedBy = new Dictionary<Unit, Unit>();
 
         // Picture jamming (docs/jamming-contact-telemetry-hardening.md, F1): CombatHUD.jamAccumulation
@@ -77,7 +78,7 @@ namespace NOXMFD
         // position already freezes once a datalink track goes stale (TrackingInfo.GetPosition()
         // keeps returning lastKnownPosition), but heading was still read live every frame, which
         // could reveal a maneuver the faction's tracking database no longer actually knows about.
-        // Same unpruned-cache tradeoff as _jammedBy above.
+        // Destroyed contact keys are pruned during the world scan.
         private readonly Dictionary<Unit, float> _lastHeading = new Dictionary<Unit, float>();
 
         // fresh: true while the contact should track the unit's live heading (friendly, actively
@@ -266,6 +267,7 @@ namespace NOXMFD
 
         private void ScanWorld()
         {
+            PruneContacts();
             Unit[] units = UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
             _units = units;
 
@@ -279,7 +281,9 @@ namespace NOXMFD
                 if (u.radar != null && _jamHooked.Add(u))
                 {
                     Unit jammed = u;
-                    u.onJam += e => _jammedBy[jammed] = e.jammingUnit;
+                    Action<Unit.JamEventArgs> callback = e => _jammedBy[jammed] = e.jammingUnit;
+                    _jamCallbacks.Add(u, callback);
+                    u.onJam += callback;
                 }
             }
 
@@ -1836,8 +1840,37 @@ namespace NOXMFD
             return true;
         }
 
+        private void PruneContacts()
+        {
+            _retiredUnits.Clear();
+            foreach (var unit in _jamCallbacks.Keys)
+                if (unit == null) _retiredUnits.Add(unit!);
+            foreach (var unit in _retiredUnits)
+            {
+                // The managed event remains accessible on a destroyed Unity wrapper.
+                unit.onJam -= _jamCallbacks[unit];
+                _jamCallbacks.Remove(unit);
+                _jamHooked.Remove(unit);
+            }
+            _retiredUnits.Clear();
+            foreach (var pair in _jammedBy)
+                if (pair.Key == null || pair.Value == null) _retiredUnits.Add(pair.Key!);
+            foreach (var unit in _retiredUnits) _jammedBy.Remove(unit);
+            _retiredUnits.Clear();
+            foreach (var unit in _lastHeading.Keys)
+                if (unit == null) _retiredUnits.Add(unit!);
+            foreach (var unit in _retiredUnits) _lastHeading.Remove(unit);
+            _retiredUnits.Clear();
+        }
+
         private void OnDestroy()
         {
+            foreach (var pair in _jamCallbacks) pair.Key.onJam -= pair.Value;
+            _jamCallbacks.Clear();
+            _jamHooked.Clear();
+            _jammedBy.Clear();
+            _lastHeading.Clear();
+            _retiredUnits.Clear();
             _tgp.Shutdown();
             if (_rwrSubscribed != null) { _rwrSubscribed.onRadarWarning -= OnRadarWarning; _rwrSubscribed = null; }
             if (AkfTracker.Active == _akf) AkfTracker.Active = null;
