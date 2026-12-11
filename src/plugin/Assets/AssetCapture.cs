@@ -69,8 +69,26 @@ namespace NOXMFD
         // so reflection is needed to reach them (cached once below). Part layouts are emitted
         // normalized 0..1 in the background's local UI rect, so the web side just multiplies by
         // its rendered silhouette size.
+        private Aircraft? _retryAircraft;
+        private float _airframeRetryAt, _frontalRetryAt;
+        private bool BeginCaptureAttempt(Aircraft aircraft, bool frontal)
+        {
+            if (_retryAircraft != aircraft)
+            {
+                _retryAircraft = aircraft;
+                _airframeRetryAt = _frontalRetryAt = 0;
+            }
+            float now = Time.unscaledTime;
+            float due = frontal ? _frontalRetryAt : _airframeRetryAt;
+            if (now < due && due - now <= 2f) return false;
+            if (frontal) _frontalRetryAt = now + 2f;
+            else _airframeRetryAt = now + 2f;
+            return true;
+        }
+
         public void TryCaptureAirframe(Aircraft ac)
         {
+            if (!BeginCaptureAttempt(ac, false)) return;
             string? key = ac.definition != null ? ac.definition.unitName : null;
             if (string.IsNullOrEmpty(key) || _capturedAirframes.Contains(key)) return;
 
@@ -316,6 +334,7 @@ namespace NOXMFD
 
         public void TryCaptureFrontalSilhouette(Aircraft ac)
         {
+            if (!BeginCaptureAttempt(ac, true)) return;
             string? key = ac.definition != null ? ac.definition.unitName : null;
             if (string.IsNullOrEmpty(key) || _capturedFrontal.Contains(key)) return;
 
