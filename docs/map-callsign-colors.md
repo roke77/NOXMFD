@@ -1,7 +1,7 @@
 # MAP: callsign-group aircraft colors
 
-Issue #116. Status: **exploration**. This doc proposes an approach and lists the decisions that
-still need an answer before an implementation ticket is cut.
+Issue #116. Status: **designed**, not started. The approach and the decisions below are agreed;
+the next step is an implementation ticket.
 
 ## Goal
 
@@ -64,8 +64,8 @@ an existing per-tick pass plus one more contact field.
 
 ### Web
 
-`map.js`'s colour pick gains the group, in the precedence order decided below (proposal:
-flight > squad > package > extension type > faction). Same icon pipeline; stale and excluded
+`map.js`'s colour pick gains the group, in the precedence order under Decisions
+(flight > squad > package > extension type > faction). Same icon pipeline; stale and excluded
 dimming still apply on top. `themeHex()` reads the new colours like it reads `--no-squad-rgb`.
 
 ### Colours
@@ -80,33 +80,31 @@ distinguishable from:
 - extension type colours and status rings (unknown in advance, chosen by extension authors),
 - their own dimmed (excluded) and faded (stale) variants,
 
-in both shells and every colour theme, and for common colour-vision deficiencies. Candidates to
-mock up: a warm white or pale gold for **flight** (the closest group, the most prominent), a
-desaturated blue or violet for **package**.
+in both shells and every colour theme, and for common colour-vision deficiencies. **Flight** is a
+warm pale gold (the closest group, the most prominent); **package** is a desaturated soft blue.
 
 ### Setting
 
-A MAPCFG toggle backed by a new `ConfigEntry` and sent with `showPlayerNames` in the frame. The
-plugin still sends `cg` regardless; the toggle only changes what MAP draws, so flipping it is
-instant and costs no telemetry change.
+A MAPCFG ON/OFF toggle, default ON, backed by a new `ConfigEntry` and sent with
+`showPlayerNames` in the frame. The plugin still sends `cg` regardless; the toggle only changes
+what MAP draws, so flipping it is instant and costs no telemetry change. While the pilot has no
+callsign, MAPCFG shows a hint under the toggle that one must be set in SQD; this needs the frame
+(or MAPCFG's config read) to say whether `SelfCallsign.IsSet`.
 
-## Decisions needed
+## Decisions
 
-These are open. Each lists a proposal to react to, not a choice already made.
-
-1. **Precedence** when a pilot is in more than one group (e.g. squadmate and same flight).
-   Proposal: flight > squad > package. Alternative: squad first, since it's an explicit,
-   confirmed grouping while callsigns are self-assigned.
-2. **Groups shown**: flight and package both, or flight only (simpler map, one new colour)?
-3. **Setting shape**: one ON/OFF toggle, or a three-way OFF / FLIGHT / FLIGHT + PACKAGE?
-   Default on or off?
-4. **Colours**: pick from mockups of a busy MAP with all groups present.
-5. **Viewer without a callsign**: proposal is no grouping at all (today's behavior), with no
-   prompt. Alternative: a hint on MAPCFG that the feature needs a callsign set in SQD.
-6. **Other surfaces**: MAP only for now, or also TSD and HUD markers? Proposal: MAP only, others
-   as follow-ups once the colours are settled.
-7. **Duplicates**: a pilot with exactly the viewer's callsign (`PHANTOM 1-1` twice) falls in the
-   flight group by the rule above. Proposal: accept it; SQD already warns about duplicates.
+1. **Precedence**: flight > squad > package > extension type > faction. The closest group stands
+   out most.
+2. **Groups shown**: both flight and package, each with its own colour.
+3. **Setting**: one ON/OFF toggle on MAPCFG, **default ON**.
+4. **Colours**: flight in a warm **pale gold**, package in a desaturated **soft blue**. Exact values
+   are tuned during implementation against the constraints under Colours, and can change after
+   in-game use.
+5. **Viewer without a callsign**: no grouping on MAP. MAPCFG shows a short hint under the toggle
+   that the feature needs a callsign set in SQD.
+6. **Surfaces**: MAP only. TSD and HUD markers are follow-ups once the colours are settled.
+7. **Duplicates**: a pilot with exactly the viewer's callsign (`PHANTOM 1-1` twice) gets the flight
+   colour. SQD already warns about the duplicate.
 
 ## Limits
 
