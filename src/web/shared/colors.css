@@ -57,6 +57,13 @@
      rendering the same under the classic shell). Any PAGE wanting this colour reads --no-squad. */
   --no-squad-rgb:  78, 201, 201;
   --no-squad:      rgb(var(--no-squad-rgb));
+  /* MAP's callsign-group colours (docs/map-callsign-colors.md): aircraft whose pilot shares the
+     viewer's callsign and flight (flight, the closest group, so the most prominent) or only the
+     callsign name (package). Kept apart from faction green/red, --no-squad and --no-amber. */
+  --no-flight-rgb:  255, 214, 120;
+  --no-flight:      rgb(var(--no-flight-rgb));
+  --no-package-rgb: 140, 168, 230;
+  --no-package:     rgb(var(--no-package-rgb));
   --no-purple-rgb: 179, 136, 255;  /* mod-only controls that aren't real game filters (e.g. TGT's DATALINK) */
   --no-purple:     rgb(var(--no-purple-rgb));
   --no-hsd-pink-rgb: 121, 21, 81;   /* #791551 — F-16 HSD-style dark pink/magenta symbology */

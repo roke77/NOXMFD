@@ -305,6 +305,30 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
+        public void Unit_contact_carries_cg_only_while_grouped()
+        {
+            var s = default(TelemetrySnapshot);
+            s.Units = new[]
+            {
+                new UnitInfo { Id = 1, Type = "F-16C", CallsignGroup = CallsignGroup.Flight },
+                new UnitInfo { Id = 2, Type = "F-16C", CallsignGroup = CallsignGroup.Package },
+                new UnitInfo { Id = 3, Type = "F-16C" },
+            };
+            var contacts = Arr(Root(s)["contacts"]);
+            Assert.Equal(2.0, Obj(contacts[0])["cg"]);
+            Assert.Equal(1.0, Obj(contacts[1])["cg"]);
+            Assert.False(Obj(contacts[2]).ContainsKey("cg"));
+        }
+
+        [Fact]
+        public void CallsignColors_flag_is_exposed_top_level()
+        {
+            var s = default(TelemetrySnapshot);
+            s.MapCallsignColors = true;
+            Assert.True((bool)Root(s)["callsignColors"]!);
+        }
+
+        [Fact]
         public void Unit_contact_carries_the_steam_name_only_while_renamed()
         {
             var s = default(TelemetrySnapshot);

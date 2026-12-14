@@ -452,7 +452,9 @@ def _rates_config():
         "tgpJpegQuality": "mid",
         "tgpQuality": "native",
         "tgpSuppressNative": False,
-        "mapShowPlayerNames": False
+        "mapShowPlayerNames": False,
+        "mapCallsignColors": True,
+        "callsignSet": True
     }).encode("utf-8")
 
 
@@ -650,7 +652,9 @@ def _rates_config_merged():
         "tgpJpegQuality": "mid",
         "tgpQuality": "native",
         "tgpSuppressNative": False,
-        "mapShowPlayerNames": False
+        "mapShowPlayerNames": False,
+        "mapCallsignColors": True,
+        "callsignSet": True
     }
     merged.update(val)
     return json.dumps(merged).encode("utf-8")

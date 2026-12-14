@@ -221,6 +221,9 @@
     // (Airbase/SAM/Vessel), exercising the same omitted-line case for a different reason (never
     // eligible in the first place, not merely stale).
     showPlayerNames: true,
+    // MAP CFG's "CALLSIGN COLORS" toggle (docs/map-callsign-colors.md); the grouped contacts are
+    // added below against the active frame's ownship.
+    callsignColors: true,
     contacts: [
       { id: 201, t: 'Airbase', f: 1, x: -8000,  z: 12000,  h: 0,   o: false, s: 1 },
       { id: 202, t: 'F18',     f: 1, x: 3000,   z: 4000,   h: 60,  o: true,  s: 1, pn: 'TALON 1-2', psn: 'Roke', hd: true, sp: '420 kt', al: '12,500 ft' },
@@ -330,10 +333,27 @@
     FRAME.xz = [{ id: 900, x: ow.x + 9000, z: ow.z + 6000, r: 5200 }];
   }
 
+  // Callsign-group contacts (u.cg, docs/map-callsign-colors.md), placed off the active frame's
+  // ownship so they land on-screen for any capture: one in the viewer's flight (gold), one in the
+  // package (blue), a plain squadmate (teal), a squadmate also in the flight (flight wins) and a
+  // squadmate in the package (squad wins). Pushed after the ex marking below, so none is dimmed.
+  const CG_ROWS = [
+    { id: 9101, dx: 4000,  dz: 3000,  h: 60,  pn: 'PHANTOM 1-2', cg: 2 },
+    { id: 9102, dx: 6000,  dz: -1000, h: 90,  pn: 'PHANTOM 2-1', cg: 1 },
+    { id: 9103, dx: 2000,  dz: 6000,  h: 30,  pn: 'VIPER 3-1',   sq: true },
+    { id: 9104, dx: -2000, dz: 4000,  h: 45,  pn: 'PHANTOM 1-3', sq: true, cg: 2 },
+    { id: 9105, dx: 8000,  dz: 4000,  h: 120, pn: 'PHANTOM 3-1', sq: true, cg: 1 },
+  ];
+
   // TGT-filtered contacts (u.ex — MAP dims them like the game's own map): mark every third
   // non-targeted contact so the dimmed look shows in any capture that doesn't carry the flag.
   if (Array.isArray(FRAME.contacts) && !FRAME.contacts.some(u => u.ex)) {
     FRAME.contacts.forEach((u, i) => { if (!u.tg && i % 3 === 0) u.ex = 1; });
+  }
+  if (Array.isArray(FRAME.contacts) && !FRAME.contacts.some(u => u.cg)) {
+    const ow = FRAME.world || { x: 0, z: 0 };
+    CG_ROWS.forEach(r => FRAME.contacts.push({ id: r.id, t: 'F18', f: 1, x: ow.x + r.dx, z: ow.z + r.dz,
+      h: r.h, o: true, s: 1, pn: r.pn, sq: r.sq, cg: r.cg }));
   }
 
   // TGT column sort (TargetSort.cs mirror): serve_web.py holds the tgt.sort state and hands it back

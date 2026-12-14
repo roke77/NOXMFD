@@ -12,8 +12,10 @@ var panelEl = document.getElementById('mcfg-panel');
 var DEFAULT_FAST_HZ = 10;      // matches RatesConfig.cs Bind() default
 var DEFAULT_CONTACT_HZ = 4;    // matches RatesConfig.cs Bind() default
 var DEFAULT_SHOW_PLAYER_NAMES = false;   // matches RatesConfig.cs Bind() default
+var DEFAULT_CALLSIGN_COLORS = true;      // matches RatesConfig.cs Bind() default
 
 var showPlayerNames = DEFAULT_SHOW_PLAYER_NAMES;
+var callsignColors = DEFAULT_CALLSIGN_COLORS;
 
 function setSlider(prefix, hz) {
   var slider = document.getElementById('mcfg-' + prefix + '-slider');
@@ -52,6 +54,26 @@ document.getElementById('mcfg-show-player-names-btn').onclick = function () {
   }).catch(function () {});
 };
 
+function setCallsignColors(on) {
+  callsignColors = !!on;
+  var btn = document.getElementById('mcfg-callsign-colors-btn');
+  btn.textContent = callsignColors ? 'ON' : 'OFF';
+  btn.classList.toggle('on', callsignColors);
+}
+
+function sendCallsignColors() {
+  sendCommand('rates.set', {
+    group: 'mapCallsignColors',
+    wname: callsignColors ? 'on' : 'off',
+    on: callsignColors
+  }).catch(function () {});
+}
+
+document.getElementById('mcfg-callsign-colors-btn').onclick = function () {
+  setCallsignColors(!callsignColors);
+  sendCallsignColors();
+};
+
 document.getElementById('mcfg-reset').onclick = function () {
   setSlider('tlm', DEFAULT_FAST_HZ);
   setSlider('contact', DEFAULT_CONTACT_HZ);
@@ -59,6 +81,8 @@ document.getElementById('mcfg-reset').onclick = function () {
   sendCommand('rates.set', { group: 'fast', hz: DEFAULT_FAST_HZ }).catch(function () {});
   sendCommand('rates.set', { group: 'contact', hz: DEFAULT_CONTACT_HZ }).catch(function () {});
   sendCommand('rates.set', { group: 'mapShowPlayerNames', wname: 'off', on: false }).catch(function () {});
+  setCallsignColors(DEFAULT_CALLSIGN_COLORS);
+  sendCallsignColors();
 };
 
 fetch('/rates-config')
@@ -67,6 +91,9 @@ fetch('/rates-config')
     setSlider('tlm', cfg.fastHz);
     setSlider('contact', cfg.contactHz);
     setShowPlayerNames(cfg.mapShowPlayerNames);
+    // An older plugin sends neither field: keep the default and show no hint.
+    setCallsignColors(cfg.mapCallsignColors !== false);
+    document.getElementById('mcfg-callsign-hint').hidden = cfg.callsignSet !== false;
     panelEl.classList.remove('unavailable');
   })
   .catch(function () { panelEl.classList.add('unavailable'); });

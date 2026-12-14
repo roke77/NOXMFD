@@ -1,7 +1,15 @@
 # MAP: callsign-group aircraft colors
 
-Issue #116. Status: **designed**, not started. The approach and the decisions below are agreed;
-the next step is an implementation ticket.
+Issue #116. Status: **built** on `feature/callsign-map-colors`, following the approach and
+decisions below. Flight is `--no-flight` (255, 214, 120), package `--no-package` (140, 168, 230).
+Neither is a CFG > UI theme token, so both stay the same under every theme.
+
+**Still needs an in-game check** (two NOXMFD pilots in the same faction):
+- Matching callsign and flight: the other pilot's aircraft shows gold; different flight, blue.
+- Also in an SQD squad: flight pilot stays gold, package pilot turns teal.
+- Change a callsign mid-mission: the colour follows within a few seconds.
+- Respawn in a new aircraft: the new aircraft is coloured.
+- MAPCFG toggle OFF: plain faction/squad colours return at once; hint shows with no callsign set.
 
 ## Goal
 

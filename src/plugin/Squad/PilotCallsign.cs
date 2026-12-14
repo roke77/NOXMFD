@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace NOXMFD
 {
+    // The wire values of a contact's `cg` field: map.js reads 1 and 2 directly.
+    internal enum CallsignGroup { None = 0, Package = 1, Flight = 2 }
+
     // A pilot's own callsign, "CALLSIGN F-N" (issue #107, docs/self-callsign.md): a name from the SQD
     // picker plus two numbers 1-9. Pure and BCL-only so tools/tests links it directly. The same name
     // rule covers a squad's callsign, and a received record is held to it too: it checks the SHAPE
@@ -23,6 +26,17 @@ namespace NOXMFD
         }
 
         internal static bool NumberOk(int n) => n >= MinNumber && n <= MaxNumber;
+
+        // Where another pilot's callsign puts them relative to ours, for MAP's colours (issue #116,
+        // docs/map-callsign-colors.md): same name and flight is our flight, same name alone our
+        // package. Names compare case-insensitively since a custom list (#102) may not be upper-case.
+        // An exact duplicate of our own callsign counts as our flight.
+        internal static CallsignGroup Group(string selfName, int selfFlight, string otherName, int otherFlight)
+        {
+            if (selfName.Length == 0 || !string.Equals(selfName, otherName, StringComparison.OrdinalIgnoreCase))
+                return CallsignGroup.None;
+            return selfFlight == otherFlight ? CallsignGroup.Flight : CallsignGroup.Package;
+        }
 
         // Normalises a callsign typed or sent by a client: false (and an empty name) when any part is out of range.
         internal static bool TryCreate(string? name, int flight, int number, out string callsign)
