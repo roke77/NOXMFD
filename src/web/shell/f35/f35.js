@@ -1086,11 +1086,10 @@
   // after anything that changes the glass — a merge, a split, full or restore.
   function refreshGlass() {
     const cs = cells();
-    portals.forEach(function (p, i) {
-      p.applySpan();
-      p.setGrips(F35Glass.gripsFor(cs, i));
-      p.resized();
-    });
+    // Every span is applied before any portal measures: a portal's width depends on its
+    // neighbours' flex-grow, so measuring mid-loop places decorators against a stale layout.
+    portals.forEach(function (p, i) { p.applySpan(); p.setGrips(F35Glass.gripsFor(cs, i)); });
+    portals.forEach(function (p) { p.resized(); });
     // The glass just changed shape — a portal was added or destroyed. Tell the server the new
     // surface count (SOI cycles portals), and re-apply the ring/cursor: a destroyed portal may have
     // held focus, and a merge shifts indices until the server's clamped target arrives.
