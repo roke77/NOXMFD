@@ -644,18 +644,7 @@ def _rates_config_merged():
     val = _asset_json("rates-config")
     if val is None:
         return _rates_config()
-    merged = {
-        "fastHz": 10,
-        "contactHz": 4,
-        "tgpHz": 15,
-        "tgpResolution": "native",
-        "tgpJpegQuality": "mid",
-        "tgpQuality": "native",
-        "tgpSuppressNative": False,
-        "mapShowPlayerNames": False,
-        "mapCallsignColors": True,
-        "callsignSet": True
-    }
+    merged = json.loads(_rates_config())   # a capture predating a field keeps the mock's default
     merged.update(val)
     return json.dumps(merged).encode("utf-8")
 
