@@ -22,7 +22,9 @@ When ON, friendly aircraft on [MAP](map.md) flown by NOXMFD pilots who share you
 their own colors: **gold** for your flight (same callsign and flight number, e.g. PHANTOM 1-2 when
 you're PHANTOM 1-1) and **blue** for your package (same callsign, any flight, e.g. PHANTOM 2-1). No
 [squad](sqd.md) is needed. Your flight's gold takes priority over the squad's teal; your package's
-blue doesn't. Needs your own callsign set in [SQD](sqd.md) — the page says so until you set one.
+blue doesn't. Gold and blue are the defaults; change them in the FLIGHT and PACKAGE rows of
+[CFG > UI](ui.md). Needs your own callsign set in [SQD](sqd.md) — the page says so until you set
+one.
 Pilots not running NOXMFD are never colored, whatever their name. On by default; persists across
 restarts.
 

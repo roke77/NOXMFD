@@ -2,7 +2,8 @@
 
 Issue #116. Status: **built** on `feature/callsign-map-colors`, following the approach and
 decisions below. Flight is `--no-flight` (255, 214, 120), package `--no-package` (140, 168, 230).
-Neither is a CFG > UI theme token, so both stay the same under every theme.
+Both are CFG > UI theme tokens (FLIGHT and PACKAGE under ACCENTS, theme-file keys `flight` and
+`package`), so a player can change them.
 
 **Still needs an in-game check** (two NOXMFD pilots in the same faction):
 - Matching callsign and flight: the other pilot's aircraft shows gold; different flight, blue.
