@@ -167,7 +167,9 @@ function themeHex(rgbName) {
   return hex;
 }
 // A squadmate's aircraft (issue #48, docs/squadron-transport.md) is --no-squad. It takes priority
-// over the plain faction color, but never applies to the viewer's own plane — that's a separate
+// over the plain faction color. Callsign groups (`cg`, docs/map-callsign-colors.md) rank around it:
+// the viewer's flight (2) beats the squad, the package (1) only beats extension and faction colors.
+// None of these ever applies to the viewer's own plane — that's a separate
 // draw call below that never reads factionColors at all, so there's nothing here for it to override.
 // factionColors comes from the game's HUD colors; until then, the theme's (themeFactionColors).
 let   factionColors = null;
@@ -875,7 +877,11 @@ function drawOverlay() {
       const typeOv = typeColors[u.t];
       const typeHex = typeOv && (typeOv.f == null || typeOv.f === u.f) ? typeOv.hex : null;
       const fc = factionColors || themeFactionColors();
-      const baseHex = u.sq ? themeHex('--no-squad-rgb') : (typeHex || fc[u.f] || fc[0]);
+      const cg = lastData.callsignColors ? u.cg : 0;
+      const baseHex = cg === 2 ? themeHex('--no-flight-rgb')
+        : u.sq ? themeHex('--no-squad-rgb')
+        : cg === 1 ? themeHex('--no-package-rgb')
+        : (typeHex || fc[u.f] || fc[0]);
       const hex = u.ex ? dimHex(baseHex, EXCLUDED_DIM) : baseHex;
       oc.globalAlpha = (u.st ? STALE_ALPHA : 1) * (u.ex ? EXCLUDED_DIM : 1);
       const r = drawIcon(u.t, hex, p.cx, p.cy, u.h, u.o, iconBase(), u.s);

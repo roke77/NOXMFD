@@ -28,6 +28,7 @@ namespace NOXMFD
         private static ConfigEntry<string>? _tgpJpegQuality;
         private static ConfigEntry<bool>?   _tgpSuppressNative;
         private static ConfigEntry<bool>?   _mapShowPlayerNames;
+        private static ConfigEntry<bool>?   _mapCallsignColors;
 
         public static float FastHz    => _fastHz?.Value    ?? 10f;
         public static float ContactHz => _contactHz?.Value ?? 4f;
@@ -40,6 +41,7 @@ namespace NOXMFD
             TgpFeedSettings.LegacyQualityName(TgpFeedSettings.ParseResolution(TgpResolutionName));
         public static bool TgpSuppressNative => _tgpSuppressNative?.Value ?? false;
         public static bool MapShowPlayerNames => _mapShowPlayerNames?.Value ?? false;
+        public static bool MapCallsignColors => _mapCallsignColors?.Value ?? true;
 
         public static void SetFastHz(float hz)
         {
@@ -88,6 +90,11 @@ namespace NOXMFD
             if (_mapShowPlayerNames != null) _mapShowPlayerNames.Value = on;
         }
 
+        public static void SetMapCallsignColors(bool on)
+        {
+            if (_mapCallsignColors != null) _mapCallsignColors.Value = on;
+        }
+
         // Applies the persisted (or default) Hz to the reader/feed immediately on bind.
         public static void Bind(ConfigFile config)
         {
@@ -106,6 +113,8 @@ namespace NOXMFD
                 new ConfigDescription("When the TGP feed is active, hide the native in-cockpit TGP overlay so the normal cockpit display remains visible.", null, Hidden));
             _mapShowPlayerNames = config.Bind(section, "MapShowPlayerNames", false,
                 new ConfigDescription("Show a pilot name label above player-controlled aircraft on MAP.", null, Hidden));
+            _mapCallsignColors = config.Bind(section, "MapCallsignColors", true,
+                new ConfigDescription("Color aircraft on MAP whose pilots share your callsign (flight) or callsign name (package).", null, Hidden));
 
             SetFastHz(_fastHz.Value);
             SetContactHz(_contactHz.Value);

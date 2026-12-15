@@ -64,6 +64,11 @@ namespace NOXMFD
         // aircraft changes/despawns — no separate invalidation path needed for either case.
         private static readonly HashSet<uint> _squadAircraftIds = new HashSet<uint>();
 
+        // Aircraft persistentID -> its pilot's callsign group relative to ours (issue #116), for every
+        // faction-mate other than us whose callsign we've heard. Rebuilt every Refresh() for the same
+        // reason as _squadAircraftIds; empty while we have no callsign.
+        private static readonly Dictionary<uint, CallsignGroup> _callsignGroupByAircraft = new Dictionary<uint, CallsignGroup>();
+
         // SteamID -> when they entered the local faction's roster, for Presence.IsLost's grace window.
         // Includes self and non-NOXMFD players; cleared when we leave the faction.
         private static readonly Dictionary<ulong, float> _factionSince = new Dictionary<ulong, float>();
@@ -83,6 +88,9 @@ namespace NOXMFD
 
         internal static bool IsSquadAircraft(uint id) => id != 0 && _squadAircraftIds.Contains(id);
 
+        internal static CallsignGroup CallsignGroupOf(uint id) =>
+            id != 0 && _callsignGroupByAircraft.TryGetValue(id, out CallsignGroup g) ? g : CallsignGroup.None;
+
         // Called once per slow-scan tick from TelemetryReader.Update. Cheap: one FactionHQ lookup,
         // not FindObjectsByType. Empty (not stale) whenever there's no local aircraft/HQ yet — the
         // main menu, or between missions.
@@ -97,6 +105,7 @@ namespace NOXMFD
                 _aircraftIdBySteamId.Clear();
                 _steamNameBySteamId.Clear();
                 _squadAircraftIds.Clear();
+                _callsignGroupByAircraft.Clear();
                 return;
             }
 
@@ -176,6 +185,18 @@ namespace NOXMFD
             {
                 if (_aircraftIdBySteamId.TryGetValue(steamId, out uint aircraftId) && aircraftId != 0)
                     _squadAircraftIds.Add(aircraftId);
+            }
+
+            _callsignGroupByAircraft.Clear();
+            if (SelfCallsign.IsSet)
+            {
+                foreach (KeyValuePair<ulong, uint> kv in _aircraftIdBySteamId)
+                {
+                    if (kv.Key == self || kv.Value == 0) continue;
+                    if (!Presence.TryGetIdentity(kv.Key, out FactionIdentity.Identity id) || !id.HasCallsign) continue;
+                    CallsignGroup g = PilotCallsign.Group(SelfCallsign.Name, SelfCallsign.Flight, id.Callsign, id.Flight);
+                    if (g != CallsignGroup.None) _callsignGroupByAircraft[kv.Value] = g;
+                }
             }
         }
     }

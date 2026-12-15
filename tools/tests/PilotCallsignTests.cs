@@ -98,5 +98,17 @@ namespace NOXMFD.Tests
             Assert.Equal(new[] { "VIPER", "TALON", "COLT", "ghost", "REAPER", "SHADOW" }, favs);
             Assert.True(PilotCallsign.SetFavorite(favs, "VIPER", false, active));    // unpin still works on hidden
         }
+
+        [Theory]
+        [InlineData("PHANTOM", 1, "PHANTOM", 1, 2)]    // a wingman, or an exact duplicate
+        [InlineData("PHANTOM", 1, "phantom", 1, 2)]    // case-insensitive
+        [InlineData("PHANTOM", 1, "PHANTOM", 2, 1)]
+        [InlineData("PHANTOM", 1, "VIPER", 1, 0)]
+        [InlineData("", 1, "", 1, 0)]          // no own callsign: never grouped
+        [InlineData("PHANTOM", 1, "", 1, 0)]
+        public void Group_sorts_by_callsign_name_then_flight(string self, int selfFlight, string other, int otherFlight, int expected)
+        {
+            Assert.Equal((CallsignGroup)expected, PilotCallsign.Group(self, selfFlight, other, otherFlight));   // the enum is internal, so the cases pass its wire value
+        }
     }
 }

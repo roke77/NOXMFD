@@ -19,6 +19,8 @@
     ] },
     { title: 'ACCENTS', tokens: [
       ['--no-squad-rgb',     'SQUAD'],
+      ['--no-flight-rgb',    'FLIGHT'],
+      ['--no-package-rgb',   'PACKAGE'],
       ['--no-purple-rgb',    'MOD CONTROLS'],
       ['--no-blue-rgb',      'MOD ACCENT'],
       ['--no-friendly-blue', 'FRIENDLY (TGT / TD)'],
