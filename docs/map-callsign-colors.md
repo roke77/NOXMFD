@@ -1,6 +1,6 @@
 # MAP: callsign-group aircraft colors
 
-Issue #116. Status: **built** on `feature/callsign-map-colors`, following the approach and
+Issue #116. Status: **built**, following the approach and
 decisions below. Flight is `--no-flight` (255, 214, 120), package `--no-package` (140, 168, 230).
 Both are CFG > UI theme tokens (FLIGHT and PACKAGE under ACCENTS, theme-file keys `flight` and
 `package`), so a player can change them.
