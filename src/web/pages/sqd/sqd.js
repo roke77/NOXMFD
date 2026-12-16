@@ -317,11 +317,9 @@ function renderCreate() {
 }
 
 // Aircraft icon cache, keyed by unitName — same idea as MAP's own loadIcon (map.js), scaled down
-// (no canvas tinting needed here, just an <img>). Without this, addSquadRow created a fresh <img>
-// every 1s poll regardless of whether the type had already 404'd, which spammed the console with
-// repeat failed requests AND caused the aircraft column to visibly jump every render (blank while
-// the fresh image request was in flight, then collapse again the instant it failed) — a type is
-// now only ever probed once per page load; a known result renders synchronously, no flash.
+// (no canvas tinting needed here, just an <img>). Rows are rebuilt on the 1s poll, so each type is
+// resolved once per page load: a known result renders synchronously, with no repeat requests for a
+// missing icon and no column jump while an image is in flight.
 const iconStatus = {};   // type -> 'pending' | 'ok' | 'none'
 // Bumped whenever a type resolves — renderSquad's row-rebuild signature includes this, since an
 // icon resolving is a real reason to redraw even though nothing in `state`/`players` changed.
@@ -340,8 +338,9 @@ function getIconStatus(type) {
     render();   // now that the type is resolved, re-render so it shows without waiting for the
                  // next 1s poll (state hasn't changed, but iconStatus has)
   };
-  img.onerror = function () { iconStatus[type] = 'none'; iconStatusVersion++; render(); };
-  img.src = '/icon?type=' + encodeURIComponent(type);
+  // Stays 'pending' through the retries and settles on 'none' only once they run out.
+  retryImage(img, '/icon?type=' + encodeURIComponent(type),
+    function () { iconStatus[type] = 'none'; iconStatusVersion++; render(); });
   return 'pending';
 }
 

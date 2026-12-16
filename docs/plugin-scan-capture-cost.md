@@ -49,10 +49,11 @@ that has been accepted still finishes, and still calls back, across a mission te
 
 - **Stale callbacks after a mission change.** `MissionLifecycle.StopReader` destroys the reader and
   calls `TelemetryServer.Reset()`. Because the queue survives that, a capture accepted in mission A
-  can deliver its bytes into the server state after the reset, e.g. mission A's map JPEG or icons
-  showing up in mission B. Today the same race exists only for readbacks already in flight (1–3
-  frames). With the queue it can last up to 256 × 50 ms ≈ 13 s. The fix needs either to drop the
-  queue on reader teardown or to stamp each request with a session generation that the callback checks.
+  can deliver its bytes into the server state after the reset, e.g. mission A's map JPEG showing up
+  in mission B. (Icons are keyed by type and survive a reset anyway, so only the map matters.)
+  Today the same race exists only for readbacks already in flight (1–3 frames). With the queue it
+  can last up to 256 × 50 ms ≈ 13 s. The fix needs either to drop the queue on reader teardown or to
+  stamp each request with a session generation that the callback checks.
 - **Lifetime convention.** Anything that must outlive `Plugin` lives on the `NOXMFD_Worker`
   GameObject, not on a GameObject of its own (see CLAUDE.md, "Unity / BepInEx safety").
 - **Callers that use the return value.** `TryCaptureIcon`, `TryCaptureMap` and the frontal capture
@@ -69,6 +70,25 @@ that has been accepted still finishes, and still calls back, across a mission te
   session (`_scratch/perf-sessions/`) before the extra machinery goes in.
 - **Testing.** The throttle (interval and in-flight cap) is pure logic and could be pulled out for an
   xUnit test in `tools/tests/`.
+
+### Decision
+
+A smaller queue inside `SpriteCapture`, with no new GameObject, timer or in-flight counter:
+
+- `Request` validates the sprite and queues it. `TelemetryReader.Update` calls `SpriteCapture.Pump`,
+  which starts at most two captures per frame.
+- `TelemetryReader.OnDestroy` clears the queue, so nothing queued crosses into the next mission. The
+  captured-sets live in the reader's `AssetCapture`, so the next mission requests everything again.
+  A readback already in flight at teardown (1–3 frames) can still land after the reset.
+- No saturation fallback: each image is requested once per mission, which bounds the queue.
+- Images can arrive about half a second after the telemetry that names them. The WPN selected-weapon
+  image, the BDF faction logo and the SQD aircraft icons retry a failed load, as the other pages do
+  (`src/web/services/retry-image.js`, shared with the TGT, HUD and BDF type icons).
+- The cap is on the number of starts, not their size: the map's blit costs the same in its own frame.
+
+`Pump` logs each burst's start count, total time and worst frame. The total approximates what one
+frame would pay without the queue. If it is small in a real mission start, the queue isn't worth
+keeping.
 
 ---
 
@@ -208,8 +228,7 @@ All four touch code only a running game exercises:
 
 ## Open questions
 
-- Issue 1: ship the queue, given the teardown race and its unmeasured gain, or first record a perf
-  session to confirm the burst is a real hitch?
+- Issue 1: does the `SpriteCapture burst` log line show a total large enough to keep the queue?
 - Issue 2: throttle, or a miss-count cap on the airframe path matching the frontal one?
 - Issue 3: keep the destroyed-unit unsubscribe for symmetry, or drop it as redundant with
   `Unit.OnDestroy`?

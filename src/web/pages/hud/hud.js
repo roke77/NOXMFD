@@ -19,20 +19,14 @@ const FACTION_CLASS = { 0: 'friendly', 1: 'enemy' };
 // AssetCapture.TryCaptureHudCategoryIcons). FRIENDLY/ENEMY (0, 1) have no entry and show a dot.
 const CAT_ICON_INDICES = new Set([2, 3, 4, 5, 6]);
 
-// Same retry-on-404 approach as typeIcon below: the mod extracts these over the mission's first few
-// scans, so an early request can 404.
 function catIcon(index) {
   if (!CAT_ICON_INDICES.has(index)) return null;
   const img = document.createElement('img');
   img.alt = '';
   const url = '/hud-cat-icon?cat=' + encodeURIComponent(CATEGORY_LABELS[index]);
-  let tries = 0;
-  img.addEventListener('error', function () {
-    img.style.visibility = 'hidden';
-    if (++tries <= 6) setTimeout(function () { img.src = url + '&r=' + tries; }, 1200);
-  });
+  img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
   img.addEventListener('load', function () { img.style.visibility = ''; });
-  img.src = url;
+  retryImage(img, url);
   return img;
 }
 
@@ -239,21 +233,15 @@ function renderTypes(group, sectionEl, gridEl, items) {
   });
 }
 
-// The captured type sprite. The mod extracts these over the first few mission scans, so a request
-// can 404 if the page is opened early — hide and retry a handful of times, the label carries it
-// meanwhile. Exactly the TGT page's approach.
+// The captured type sprite. Hidden until it loads; the label carries the meaning meanwhile.
 function typeIcon(group, name) {
   const img = document.createElement('img');
   img.className = 'hud-type-icon';
   img.alt = '';
   const url = ICON_BASE[group] + '?type=' + encodeURIComponent(name);
-  let tries = 0;
-  img.addEventListener('error', function () {
-    img.style.visibility = 'hidden';
-    if (++tries <= 6) setTimeout(function () { img.src = url + '&r=' + tries; }, 1200);
-  });
+  img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
   img.addEventListener('load', function () { img.style.visibility = ''; });
-  img.src = url;
+  retryImage(img, url);
   return img;
 }
 

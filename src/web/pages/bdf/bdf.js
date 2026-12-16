@@ -54,14 +54,7 @@ function buildSection(key) {
     if (cfg.icon) {
       const img = document.createElement('img');
       img.className = 'bdf-icon';
-      // The mod captures these sprites over the first few mission scans, so a request can 404 if
-      // the page is opened early. Retry a handful of times (same pattern as TGT's vehicle-icon
-      // loader) — otherwise an early open leaves it blank for the session.
-      let tries = 0;
-      img.addEventListener('error', function () {
-        img.classList.remove('ready');
-        if (++tries <= 6) setTimeout(function () { img.src = img.dataset.url + '&r=' + tries; }, 1200);
-      });
+      img.addEventListener('error', function () { img.classList.remove('ready'); });
       img.addEventListener('load', function () { img.classList.add('ready'); });
       cell.appendChild(img);
     }
@@ -90,7 +83,7 @@ function paintSection(key) {
     if (cfg.icon) {
       const img = cell.querySelector('.bdf-icon');
       const url = cfg.icon(t.n);
-      if (img.dataset.url !== url) { img.dataset.url = url; img.classList.remove('ready'); img.src = url; }
+      if (img.dataset.url !== url) { img.dataset.url = url; img.classList.remove('ready'); retryImage(img, url); }
       img.alt = t.n;
     }
     if (cfg.label) cell.querySelector('.bdf-label').textContent = label(t.n);
@@ -114,9 +107,8 @@ function paint() {
   if (state.faction && loadedLogo !== state.faction) {
     loadedLogo = state.faction;
     logoEl.classList.remove('ready');
-    logoEl.onerror = function () { logoEl.classList.remove('ready'); };
-    logoEl.onload  = function () { logoEl.classList.add('ready'); };
-    logoEl.src = '/bdf-icon?type=' + encodeURIComponent(state.faction);
+    logoEl.onload = function () { logoEl.classList.add('ready'); };
+    retryImage(logoEl, '/bdf-icon?type=' + encodeURIComponent(state.faction));
   }
 
   paintSection('ships'); paintSection('buildings'); paintSection('vehicles'); paintSection('aircraft');
