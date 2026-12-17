@@ -26,13 +26,13 @@ namespace NOXMFD
         private static ConfigEntry<bool>? _enabled;
         private static bool Enabled => _enabled?.Value ?? false;
 
-        // The one F1-menu checkbox; read every Sync, so a toggle applies or restores within 0.5 s.
+        // The one F1-menu checkbox; Update reads it every frame.
         public static void Bind(ConfigFile config) =>
             _enabled = config.Bind("HUD", "Compact HUD", false,
                 "Pull the nose-following HUD readouts into a compact cluster around the pitch ladder.");
 
         // The Toggle Compact HUD keybind and its remote twin. Writing .Value persists to the cfg, and
-        // the next Sync applies or restores.
+        // the next Update applies or restores.
         internal static void Toggle()
         {
             if (_enabled != null) _enabled.Value = !_enabled.Value;

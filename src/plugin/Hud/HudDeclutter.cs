@@ -77,6 +77,7 @@ namespace NOXMFD
         private void UpdateWeaponPanel(bool shouldHide)
         {
             if (!shouldHide && !_weaponPanelHidden) return;
+            _weaponPanelHidden = shouldHide;
             SetAppActive<PhysicalWeaponIndicator>(!shouldHide);
             SetAppActive<PhysicalCounterMeasureIndicator>(!shouldHide);
 
@@ -85,7 +86,7 @@ namespace NOXMFD
             if (_topRightPanelField == null)
                 _topRightPanelField = typeof(CombatHUD).GetField("topRightPanel", BindingFlags.Instance | BindingFlags.NonPublic);
             GameObject? panel;
-            try { panel = _topRightPanelField?.GetValue(hud) as GameObject; }
+            try { panel = (_topRightPanelField ?? throw new MissingFieldException("CombatHUD.topRightPanel")).GetValue(hud) as GameObject; }
             catch (Exception ex)
             {
                 if (!_loggedWeaponPanelReadFailure)
@@ -98,7 +99,6 @@ namespace NOXMFD
             if (panel == null) return;
 
             panel.SetActive(!shouldHide && PlayerSettings.hudWeapons == 1);
-            _weaponPanelHidden = shouldHide;
         }
 
         private static void SetAppActive<T>(bool active) where T : PhysicalHUDApp
@@ -124,7 +124,7 @@ namespace NOXMFD
             if (_killFeedTextField == null)
                 _killFeedTextField = typeof(MessageUI).GetField("killFeedText", BindingFlags.Instance | BindingFlags.NonPublic);
             Graphic? feed;
-            try { feed = _killFeedTextField?.GetValue(ui) as Graphic; }
+            try { feed = (_killFeedTextField ?? throw new MissingFieldException("MessageUI.killFeedText")).GetValue(ui) as Graphic; }
             catch (Exception ex)
             {
                 if (!_loggedKillFeedReadFailure)

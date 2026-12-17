@@ -14,7 +14,8 @@ namespace NOXMFD
     // ten times the line height in those units.
     internal static class PhysicalHudOverlay
     {
-        // #FFAA00, colors.css's --no-amber: the one accent for every cue NOXMFD adds to the HUD.
+        // #FFAA00, colors.css's --no-amber: the one accent for every cue NOXMFD adds to the HUD, distinct
+        // from the game's green symbology where the two overlap.
         internal static readonly Color Amber = new Color(1f, 0.6667f, 0f, 1f);
 
         // `style` decides the stencil as well as the look: cockpit-fixed readouts use a material the

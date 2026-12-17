@@ -14,20 +14,19 @@ vehicle types, building types.
 ## Declutter
 
 Four cards for the mod's own native-HUD hiding — **WEAPONS** (the weapon panel), **MINIMAP** (the
-corner minimap), **FLIGHT** (the heading, speed and altitude readouts
-that follow your head when you look away from the nose; the ones around the nose stay) and **FEED** (the native kill-feed ticker
-— the game's own version of what [AKF](akf.md)'s ALL feed replicates). A lit card reads **SHOWN**:
-that widget is on the HUD. A dark card reads **HIDDEN**. Independent of everything below; these
-aren't part of the game's own HUD OPTIONS.
+corner minimap), **FLIGHT** (the heading, speed and altitude readouts that follow your head when you
+look away from the nose; the ones around the nose stay) and **FEED** (the native kill-feed ticker —
+the game's own version of what [AKF](akf.md)'s ALL feed replicates). A lit card reads **SHOWN**: that
+widget is on the HUD. A dark card reads **HIDDEN**. Independent of everything below; these aren't part
+of the game's own HUD OPTIONS.
 
 ### Compact HUD
 
 Not on this page: it's a checkbox in the in-game F1 mod settings, under **NO XMFD → HUD →
 Compact HUD**. Ticking it pulls the in-game HUD's speed, altitude and heading readouts in close
-around the pitch ladder and shrinks them. The fuel and throttle arcs and the
-clocks move in too. Untick it to get the game's own layout back. It applies at once, or as soon as you look
-forward again. The
-**Toggle Compact HUD** keybind ([KEY](keybinds.md#misc)) flips the same checkbox.
+around the pitch ladder and shrinks them. The fuel and throttle arcs and the clocks move in too.
+Untick it to get the game's own layout back. It applies at once, or as soon as you look forward
+again. The **Toggle Compact HUD** keybind ([KEY](keybinds.md#misc)) flips the same checkbox.
 
 ## Presets
 

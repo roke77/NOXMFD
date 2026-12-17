@@ -31,7 +31,7 @@ any web browser, on the same PC or on another device on the same network.
 
 ## Requirements
 
-- **Nuclear Option** (PC, via Steam). Currently tested against game version 0.34.6.
+- **Nuclear Option** (PC, via Steam). Requires game version 0.35 or later.
 - **BepInEx 5** (x64) installed into the game.
 - A device with a modern web browser — the same PC, or a tablet/phone on the
   same local network.

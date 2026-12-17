@@ -19,6 +19,7 @@ namespace NOXMFD
         private TMP_Text? _bug;
         private TMP_Text? _readout;
         private string?   _lastReadoutText;
+        private static bool _loggedBuildFailure;
 
         private void LateUpdate()
         {
@@ -111,7 +112,15 @@ namespace NOXMFD
             _tape = root.HUDCenterController.CompassTapeRenderer;
             PhysicalBearing bearing = apps.GetComponentInChildren<PhysicalBearing>(true);
             _style = bearing != null ? bearing.GetComponentInChildren<TextMeshPro>(true) : null;
-            if (_tape == null || _style == null) return false;
+            if (_tape == null || _style == null)
+            {
+                if (!_loggedBuildFailure)
+                {
+                    _loggedBuildFailure = true;
+                    Plugin.Log?.LogWarning("[NOXMFD] HUD heading tape or PhysicalBearing readout not found; waypoint cue unavailable.");
+                }
+                return false;
+            }
 
             Transform parent = _tape.transform.parent;
             _bug = PhysicalHudOverlay.CreateText("NOXMFD_WaypointBug", _style, parent,
