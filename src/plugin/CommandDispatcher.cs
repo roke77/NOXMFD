@@ -1055,8 +1055,6 @@ namespace NOXMFD
                     return;
             }
             Plugin.Log?.LogInfo($"[NOXMFD] avn.toggle {env.group}.");
-            // NVG only applies on NightVision's next Update, so its after-state shows in the reader's
-            // DIAG98 state line instead.
             Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group} after: {TelemetryReader.Diag98State(ac)}");
         }
 
