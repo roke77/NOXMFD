@@ -1,121 +1,46 @@
+using NuclearOption.PhysicalHUD;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace NOXMFD
 {
-    // Amber "+" mark over the shared focused lock's own native target marker (TargetFocus.Id, issue
-    // #62), placed at its top-left so a pilot with several targets locked can tell which one
-    // Next/Previous currently has focus without looking away to a display. Added as a follow-up
-    // requirement to issue #68 (docs/single-target-weapon-release.md), which reads the same shared
-    // focus for which lock it releases at.
+    // Amber "+" at the top-left of the shared focused lock's native target marker (TargetFocus.Id,
+    // issue #62), so a pilot with several targets locked can tell which one Next/Previous has focus
+    // without looking away to a display. Issue #68 (docs/single-target-weapon-release.md) releases at
+    // that same lock.
     //
-    // Rides CombatHUD's own marker instead of reprojecting world position independently: every
-    // locked target already gets a HUDUnitMarker (CombatHUD.markerLookup, reflected via
-    // CombatHudMarkerLookup.cs — private, shared with HudSquadTargetMark.cs's own use of the same
-    // field) whose own Image already tracks screen position, distance scale, and the off-screen
-    // edge-arrow pin (HUDUnitMarker.UpdatePosition, _scratch/full/HUDUnitMarker.cs) — sitting as its
-    // sibling under the same CombatHUD.iconLayer (public, already used by HudTgpCue.cs) inherits all
-    // of that for free instead of re-deriving it.
+    // Runs after PhysicalHUDMarkerManager and PhysicalHUDRoot (orders 0 and 3), so it reads this
+    // frame's marker position rather than trailing the marker by a frame.
+    [DefaultExecutionOrder(10)]
     internal sealed class HudFocusMark : MonoBehaviour
     {
-        // Matches the shared amber used by the other NOXMFD HUD cues.
-        private static readonly Color Amber = new Color(1f, 0.6667f, 0f, 1f);
-
-        // ponytail: a fixed screen-pixel offset rather than one that scales with the target marker's
-        // own distance-based icon size (HUDUnitMarker.customScale/distanceScale) — good enough to
-        // read as "attached to that marker" at typical HUD ranges. Upgrade path if it ever reads as
-        // too close/far at extreme zoom or range: scale this with the marker's own
-        // transform.localScale instead of a flat constant.
-        private const float OffsetX = -16f, OffsetY = 16f;
         private const float MarkSize = 14f;
 
         private TMP_Text? _mark;
-        private Transform? _iconLayer;
 
         private void LateUpdate()
         {
             uint focusedId = TargetFocus.Id;
-            if (focusedId == 0)
+            if (focusedId == 0 || !PhysicalHudOverlay.TryGetVisorStyle(out PhysicalHUDRoot root, out TMP_Text style)
+                || !PhysicalHudOverlay.TryGetMarkerCorner(root, focusedId, -1f, out Vector3 corner))
             {
-                Hide();
+                PhysicalHudOverlay.SetVisible(_mark, false);
                 return;
             }
 
-            CombatHUD hud = SceneSingleton<CombatHUD>.i;
-            if (hud == null || hud.iconLayer == null)
+            if (_mark == null)
             {
-                Hide();
-                return;
+                _mark = PhysicalHudOverlay.CreateText("NOXMFD_FocusMark", style, root.HMDCenter,
+                    MarkSize, PhysicalHudOverlay.Amber, TextAlignmentOptions.Center);
+                _mark.text = "+";
             }
-
-            // The native HUD is rebuilt per aircraft spawn, taking iconLayer's children with it —
-            // same rebuild-on-stale-reference shape HudTgpCue.cs already uses.
-            if (_mark == null || _iconLayer == null || _iconLayer != hud.iconLayer)
-            {
-                if (!Build(hud.iconLayer))
-                {
-                    Hide();
-                    return;
-                }
-            }
-
-            if (!TryGetVisibleMarkerRect(hud, focusedId, out RectTransform markerRect))
-            {
-                Hide();
-                return;
-            }
-
-            _mark!.rectTransform.position = markerRect.position + new Vector3(OffsetX, OffsetY, 0f);
-            SetVisible(true);
+            _mark.transform.localPosition = corner;
+            PhysicalHudOverlay.SetVisible(_mark, true);
         }
-
-        // The focused target's own on-screen lock marker — not the off-screen edge-arrow
-        // HUDUnitMarker.UpdatePosition falls back to once a locked target leaves view (`selected`
-        // stays true then, but `image.enabled` goes false), which our own mark has nothing sensible
-        // to sit next to either.
-        private static bool TryGetVisibleMarkerRect(CombatHUD hud, uint targetId, out RectTransform rect)
-        {
-            rect = null!;
-            if (!CombatHudMarkerLookup.TryGet(hud, out var lookup)) return false;
-            if (!TargetUnitLookup.TryResolve(targetId, out Unit target)) return false;
-            if (!lookup.TryGetValue(target, out HUDUnitMarker marker) || marker == null) return false;
-            if (!marker.selected || marker.image == null || !marker.image.enabled) return false;
-            rect = marker.image.rectTransform;
-            return true;
-        }
-
-        private bool Build(Transform iconLayer)
-        {
-            _iconLayer = iconLayer;
-            var markObject = new GameObject("NOXMFD_FocusMark", typeof(RectTransform), typeof(TextMeshProUGUI));
-            markObject.transform.SetParent(iconLayer, false);
-            _mark = markObject.GetComponent<TextMeshProUGUI>();
-            // ponytail: a "+" text glyph rather than drawn geometry (two thin bar Images) — quicker
-            // to ship, and the game's own default TMP font renders it as a clean small cross. Upgrade
-            // path if it doesn't read well in-game: replace with a couple of Image rects instead.
-            _mark.text = "+";
-            _mark.font = TMP_Settings.defaultFontAsset;
-            _mark.fontSize = MarkSize;
-            _mark.color = Amber;
-            _mark.alignment = TextAlignmentOptions.Center;
-            _mark.raycastTarget = false;
-            _mark.gameObject.SetActive(false);
-            return true;
-        }
-
-        private void SetVisible(bool visible)
-        {
-            if (_mark != null && _mark.gameObject.activeSelf != visible)
-                _mark.gameObject.SetActive(visible);
-        }
-
-        private void Hide() => SetVisible(false);
 
         private void OnDestroy()
         {
             if (_mark != null) Destroy(_mark.gameObject);
-            _mark = null;
         }
     }
 }

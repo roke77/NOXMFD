@@ -122,8 +122,8 @@ Above the HUDOptions replica sits a one-row strip of three toggles — WEAPONS,
 MINIMAP, FLIGHT — that drive the mod's **own** `HudDeclutter` feature
 ([HudDeclutter.cs](../src/plugin/Hud/HudDeclutter.cs)), not the game's `HUDOptions`.
 It is a separate axis: HUDOptions gates which *unit icons* draw on the HUD; these
-hide native HUD *widgets* (the top-right weapon/ammo/CM cluster, the corner
-minimap, the boxed heading/speed/alt readouts). They share the page because both
+hide native HUD *widgets* (the weapon/ammo/CM readouts, the corner
+minimap, the flight readouts that follow the head onto the visor). They share the page because both
 are "declutter the HUD," but sit visually apart (their own row + divider, and
 outline-only lit styling so they don't read as more mode tabs).
 

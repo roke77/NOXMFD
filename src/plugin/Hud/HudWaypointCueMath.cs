@@ -3,11 +3,13 @@ using System;
 namespace NOXMFD
 {
     // Pure math for HudWaypointCue: route-space bearing/distance and heading-tape chevron placement.
-    // Unity-facing code still owns world reads, RectTransforms, and Text rendering.
+    // Unity-facing code still owns world reads and text rendering.
     internal static class HudWaypointCueMath
     {
         internal const float TapeArcDegrees = 90f;
         internal const float HalfArc = TapeArcDegrees * 0.5f;
+        // Tape edge to the chevron's center, in HUD units: half the glyph plus a sliver of clearance.
+        internal const float BugGap = 0.6f;
 
         internal readonly struct TapePlacement
         {
@@ -50,11 +52,11 @@ namespace NOXMFD
         internal static TapePlacement PlaceBug(float relativeDeg, float tapeWidth, float tapeHeight)
         {
             float halfWidth = tapeWidth * 0.5f;
-            float pixelsPerDegree = tapeWidth / TapeArcDegrees;
+            float unitsPerDegree = tapeWidth / TapeArcDegrees;
 
             bool onTape = Math.Abs(relativeDeg) <= HalfArc;
-            float x = onTape ? relativeDeg * pixelsPerDegree : (relativeDeg > 0f ? halfWidth : -halfWidth);
-            float y = tapeHeight * 0.5f + 2f;
+            float x = onTape ? relativeDeg * unitsPerDegree : (relativeDeg > 0f ? halfWidth : -halfWidth);
+            float y = tapeHeight * 0.5f + BugGap;
             float rotationZ = onTape ? 0f : (relativeDeg > 0f ? -90f : 90f);
             return new TapePlacement(onTape, x, y, rotationZ);
         }

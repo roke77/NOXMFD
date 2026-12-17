@@ -1,26 +1,27 @@
+using NuclearOption.PhysicalHUD;
 using UnityEngine;
 
 namespace NOXMFD
 {
     // Full HUD kill-switch (issue #69). Unlike HudDeclutter's per-widget hiding, Power OFF hides the
-    // entire in-cockpit HUD in one shot via FlightHud.EnableCanvas — CombatHUD instantiates every
-    // weapon/boresight/missile UI as a child of FlightHud.i.GetHUDCenter() (_scratch/full/CombatHUD.cs),
-    // the same canvas tree, so a single SetActive(false) already covers the boxed readouts, compass,
-    // weapon panel, unit markers, and this mod's own added cues — no per-element enumeration needed.
+    // entire in-cockpit HUD in one shot. It has two layers, each with its own switch: the 3D HUD,
+    // drawn by one overlay camera, and the canvas tree (FlightHud.EnableCanvas) that still hosts the
+    // weapon panel, the TGP cue and the objective overlay. NOXMFD's own cues live on one or the other.
     //
-    // FlightHud.EnableCanvas is itself only called by the game on specific event-driven transitions
-    // (camera state changes, pause/resume — _scratch/full/GameplayUI.cs), not polled every frame, so
-    // we reassert "off" every tick to win over any native re-enable while Power is off, and restore
-    // once ourselves when Power comes back on rather than waiting for a native transition that might
-    // never happen.
+    // Runs after PhysicalHUDRoot (order 3), which turns its overlay camera back on every frame in
+    // cockpit view. That also makes restoring it automatic.
+    [DefaultExecutionOrder(10)]
     internal class HudPower : MonoBehaviour
     {
         private bool _forcedOff;
 
-        private void Update()
+        private void LateUpdate()
         {
             if (!ImmersionState.PowerOn)
             {
+                PhysicalHUDRoot root = SceneSingleton<PhysicalHUDRoot>.i;
+                if (root != null) root.HUDOverlayCamera.enabled = false;
+                // Re-asserted every frame: the game enables the canvas on camera and pause changes.
                 FlightHud.EnableCanvas(false);
                 _forcedOff = true;
                 return;
