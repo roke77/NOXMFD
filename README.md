@@ -159,7 +159,7 @@ The main shared surfaces to check are:
   Arms and set radar/engine spawn defaults (see
   [SECURITY.md](SECURITY.md#what-no-xmfd-does) for the exact list). Additional patches on the same
   methods can change behavior according to Harmony's patch order.
-- **HUD declutter** — hiding native HUD elements (weapon panel, minimap, boxed
+- **HUD declutter** — hiding native HUD elements (weapon panel, minimap, visor
   readouts) works by directly toggling those elements' visibility. A second writer can conflict
   with NO XMFD over the same on/off state.
 

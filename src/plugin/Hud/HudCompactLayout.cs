@@ -1,20 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using BepInEx.Configuration;
+using NuclearOption.PhysicalHUD;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace NOXMFD
 {
     // Compact HUD: pulls the native nose-following HUD readouts into a compact cluster
-    // (HudCompactLayoutMath holds the tuned preset) and draws the pitch ladder at true scale. The
-    // readouts are prefab children of FlightHud's HUDCenter and of the aircraft's HUDAppManager, and
-    // no game code writes their positions or scales, so values set here stick. Mission-scoped like
-    // HudDeclutter; nothing outlives the HUD.
+    // (HudCompactLayoutMath holds the tuned preset). The readouts are prefab children of the 3D HUD's
+    // center and of the aircraft's PhysicalHUDAppManager. Mission-scoped like HudDeclutter; nothing
+    // outlives the HUD.
     //
-    // Original transforms are captured once per HUDAppManager instance. The compass belongs to
-    // FlightHud and survives an aircraft respawn, so everything is restored before a re-capture —
-    // otherwise the moved values would be captured as the originals.
+    // Two pieces of game code write the same transforms. The boot animation collapses every readout
+    // to the center and puts it back, so nothing here runs while it plays. The app manager glides
+    // some readouts onto the visor when the pilot looks away from the nose, working from positions
+    // it cached at spawn; it has to re-read them after every move made here, and nothing here may
+    // move a readout while it is on the visor, because that would cache the visor position as home.
+    //
+    // Original transforms are captured once per PhysicalHUDAppManager instance. The compass survives
+    // an aircraft respawn, so everything is restored before a re-capture — otherwise the moved values
+    // would be captured as the originals.
     internal class HudCompactLayout : MonoBehaviour
     {
         private static ConfigEntry<bool>? _enabled;
@@ -23,7 +29,7 @@ namespace NOXMFD
         // The one F1-menu checkbox; read every Sync, so a toggle applies or restores within 0.5 s.
         public static void Bind(ConfigFile config) =>
             _enabled = config.Bind("HUD", "Compact HUD", false,
-                "Pull the nose-following HUD readouts into a compact cluster around the pitch ladder, and draw the ladder at true scale.");
+                "Pull the nose-following HUD readouts into a compact cluster around the pitch ladder.");
 
         // The Toggle Compact HUD keybind and its remote twin. Writing .Value persists to the cfg, and
         // the next Sync applies or restores.
@@ -32,161 +38,112 @@ namespace NOXMFD
             if (_enabled != null) _enabled.Value = !_enabled.Value;
         }
 
-        private const float Interval = 0.5f;
-        private float _timer = Interval;
+        private static readonly FieldInfo? WasDockedField = typeof(PhysicalHUDAppManager).GetField("wasDocked", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly MethodInfo? RebuildDockableApps = typeof(PhysicalHUDAppManager).GetMethod("RebuildDockableApps", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private sealed class Moved
         {
             internal Transform T = null!;
-            internal Vector3 Orig;          // localPosition in its parent
-            internal Vector3 OrigCenter;    // position in HUDCenter space
-            internal Vector3 OrigScale;
+            internal Vector3 Orig;          // also its position from the HUD center: every parent
+            internal Vector3 OrigScale;     // between the two is an identity transform
         }
 
         private sealed class BlockState
         {
             internal HudCompactLayoutMath.Block Def;
-            internal Vector3 RefOrig;
             internal readonly List<Moved> Members = new List<Moved>();
         }
 
         private readonly List<BlockState> _blocks = new List<BlockState>();
-        // FlightHud's pitchCompass: a RawImage window onto the ladder texture, whose uvRect and
-        // localScale FlightHud rewrites every frame.
-        private RawImage? _ladder;
-        private HUDAppManager? _apps;
-        private float _canvasHeight;
-        private float _appliedFov = -1f;
-        private bool _loggedFailure;
+        private PhysicalHUDAppManager? _apps;
+        private float _appliedDistance = -1f;
 
         private void Update()
         {
+            PhysicalHUDRoot root = SceneSingleton<PhysicalHUDRoot>.i;
+            PhysicalHUDAppManager apps = SceneSingleton<PhysicalHUDAppManager>.i;
+            if (root == null || apps == null) return;
+            // The distance follows the FOV, so the blocks keep their place on the ladder in a zoom.
+            bool stale = Enabled
+                ? apps != _apps || Mathf.Abs(root.CollimationDistance - _appliedDistance) > 0.01f
+                : _blocks.Count > 0;
+            if (!stale) return;
             try
             {
-                _timer += Time.unscaledDeltaTime;
-                if (_timer >= Interval)
+                if (!CanMove(root, apps)) return;
+                if (!Enabled)
                 {
-                    _timer = 0f;
-                    Sync();
+                    Restore(apps);
+                    return;
                 }
-                // Per frame so zooming (an FOV change) doesn't leave the blocks lagging the ladder.
-                if (_blocks.Count > 0) Apply();
+                if (apps != _apps)
+                {
+                    Restore(apps);
+                    Capture(root, apps);
+                }
+                Apply(root, apps);
             }
-            catch (Exception ex) { Fail(ex); }
-        }
-
-        private void Fail(Exception ex)
-        {
-            if (!_loggedFailure)
+            catch (Exception ex)
             {
-                _loggedFailure = true;
                 Plugin.Log?.LogWarning($"[NOXMFD] Compact HUD layout failed; restoring the native layout: {ex}");
+                RestoreTransforms();
+                enabled = false;
             }
-            Restore();
-            enabled = false;
         }
 
-        private void OnDestroy() => Restore();
-
-        private void Sync()
+        private static bool CanMove(PhysicalHUDRoot root, PhysicalHUDAppManager apps)
         {
-            HUDAppManager apps = SceneSingleton<HUDAppManager>.i;
-            if (!Enabled || apps == null)
-            {
-                Restore();
-                return;
-            }
-            if (apps == _apps && _blocks.Count > 0) return;
-            Restore();
-            Capture(apps);
+            if (WasDockedField == null || RebuildDockableApps == null)
+                throw new MissingMemberException("PhysicalHUDAppManager.wasDocked or RebuildDockableApps");
+            if (BootHandler.IsBooting) return false;
+            PhysicalLoadingScreen? loading = root.LoadingScreen;
+            if (loading != null && loading.IsPlaying) return false;
+            return !(bool)WasDockedField.GetValue(apps);
         }
 
-        private void Capture(HUDAppManager apps)
+        private void Capture(PhysicalHUDRoot root, PhysicalHUDAppManager apps)
         {
-            FlightHud hud = SceneSingleton<FlightHud>.i;
-            if (hud == null) return;
-            Transform center = hud.GetHUDCenter();
-            Canvas canvas = center.GetComponentInParent<Canvas>().rootCanvas;
-            _canvasHeight = ((RectTransform)canvas.transform).rect.height;
             _apps = apps;
-            _appliedFov = -1f;
-
+            Transform center = root.HUDCenterController.transform;
             foreach (HudCompactLayoutMath.Block def in HudCompactLayoutMath.Preset)
             {
-                Transform? reference = Resolve(center, apps.transform, def.Reference);
-                if (reference == null) continue;
-                var block = new BlockState { Def = def, RefOrig = center.InverseTransformPoint(reference.position) };
-                foreach (string path in def.Members)
+                var block = new BlockState { Def = def };
+                foreach (string name in def.Members)
                 {
-                    Transform? t = Resolve(center, apps.transform, path);
-                    if (t != null) block.Members.Add(Snapshot(t, center));
+                    Transform? t = center.Find(name) ?? apps.transform.Find(name);
+                    if (t != null) block.Members.Add(new Moved { T = t, Orig = t.localPosition, OrigScale = t.localScale });
                 }
-                _blocks.Add(block);
+                if (block.Members.Count > 0) _blocks.Add(block);
             }
-
-            _ladder = center.Find("pitchCompassCenter/pitchCompass")?.GetComponent<RawImage>();
         }
 
-        private static Moved Snapshot(Transform t, Transform center) => new Moved
+        private void Apply(PhysicalHUDRoot root, PhysicalHUDAppManager apps)
         {
-            T = t,
-            Orig = t.localPosition,
-            OrigCenter = center.InverseTransformPoint(t.position),
-            OrigScale = t.localScale,
-        };
-
-        private static Transform? Resolve(Transform center, Transform apps, string path) =>
-            center.Find(path) ?? apps.Find(path);
-
-        private void Apply()
-        {
-            CameraStateManager cam = SceneSingleton<CameraStateManager>.i;
-            if (cam == null || cam.mainCamera == null) return;
-            float fov = cam.mainCamera.fieldOfView;
-            if (Mathf.Abs(fov - _appliedFov) < 0.01f) return;
-            _appliedFov = fov;
-
+            _appliedDistance = root.CollimationDistance;
             foreach (BlockState b in _blocks)
             {
-                float size = b.Def.Size;
+                Vector3 anchor = b.Members[0].Orig;
                 var target = new Vector3(
-                    HudCompactLayoutMath.DegToUnits(b.Def.XDeg, _canvasHeight, fov),
-                    HudCompactLayoutMath.DegToUnits(b.Def.YDeg, _canvasHeight, fov), 0f);
-                var refOrig = new Vector3(b.RefOrig.x, b.RefOrig.y, 0f);
-                // Each member keeps its prefab offset from the block's anchor, scaled with the block,
-                // so the anchor lands on target at any size. Offsets are taken in HUDCenter space and
-                // added to the member's own localPosition, so a member under an offset parent (Mach
-                // sits under a machIndicator 25 units down) lands correctly.
-                // ponytail: assumes every parent between a member and HUDCenter is unrotated and
-                // unscaled, true for the preset; a member under a rotating pivot would need the
-                // offset transformed into its parent's space.
+                    HudCompactLayoutMath.DegToUnits(b.Def.XDeg, _appliedDistance),
+                    HudCompactLayoutMath.DegToUnits(b.Def.YDeg, _appliedDistance), 0f);
                 foreach (Moved m in b.Members)
                 {
                     if (m.T == null) continue;
-                    Vector3 desired = target + (m.OrigCenter - refOrig) * size;
-                    m.T.localPosition = m.Orig + (desired - m.OrigCenter);
-                    m.T.localScale = m.OrigScale * size;
+                    m.T.localPosition = target + (m.Orig - anchor) * b.Def.Size;
+                    m.T.localScale = m.OrigScale * b.Def.Size;
                 }
             }
+            RebuildDockableApps!.Invoke(apps, null);
         }
 
-        // Replaces FlightHud's 50/fov ladder scale, written each frame in its Update, with the true
-        // conformal one, so the 10° rung sits 10° above the horizon at any FOV. No restore needed:
-        // FlightHud rewrites the scale on its next frame.
-        private void LateUpdate()
+        private void Restore(PhysicalHUDAppManager apps)
         {
-            if (_ladder == null || _blocks.Count == 0) return;
-            try
-            {
-                CameraStateManager cam = SceneSingleton<CameraStateManager>.i;
-                if (cam == null || cam.mainCamera == null) return;
-                _ladder.transform.localScale = Vector3.one * HudCompactLayoutMath.TrueLadderScale(
-                    _ladder.uvRect.height, _ladder.rectTransform.sizeDelta.y, _canvasHeight, cam.mainCamera.fieldOfView);
-            }
-            catch (Exception ex) { Fail(ex); }
+            if (_blocks.Count == 0) return;
+            RestoreTransforms();
+            RebuildDockableApps!.Invoke(apps, null);
         }
 
-        private void Restore()
+        private void RestoreTransforms()
         {
             foreach (BlockState b in _blocks)
                 foreach (Moved m in b.Members)
@@ -196,9 +153,10 @@ namespace NOXMFD
                         m.T.localScale = m.OrigScale;
                     }
             _blocks.Clear();
-            _ladder = null;
             _apps = null;
-            _appliedFov = -1f;
+            _appliedDistance = -1f;
         }
+
+        private void OnDestroy() => RestoreTransforms();
     }
 }

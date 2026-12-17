@@ -96,5 +96,22 @@ namespace NOXMFD.Tests
             Assert.False(SquadTargetsStore.IsOtherMemberTargeting(2, isLeader: true));
             Assert.DoesNotContain("\"100\":", SquadTargetsStore.BuildAggregateJson());
         }
+
+        [Fact]
+        public void Collect_targets_unions_the_leaders_and_members_ids()
+        {
+            SquadTargetsStore.ResetForTests();
+            SquadTargetsStore.SetSelfIds(new HashSet<uint> { 1, 2 });
+            SquadTargetsStore.SetMemberIds(10, new uint[] { 2, 3 });
+            var leader = new HashSet<uint>();
+            SquadTargetsStore.CollectTargets(isLeader: true, leader);
+            Assert.True(leader.SetEquals(new uint[] { 1, 2, 3 }));
+
+            // A member's own lock is native on their HUD already, so only relayed ids count.
+            SquadTargetsStore.ApplyAggregate("{\"leader\":[4],\"members\":{\"10\":[5],\"11\":[6]}}", 10);
+            var member = new HashSet<uint>();
+            SquadTargetsStore.CollectTargets(isLeader: false, member);
+            Assert.True(member.SetEquals(new uint[] { 4, 6 }));
+        }
     }
 }

@@ -15,16 +15,44 @@
 
 A build against 0.35 does not run on 0.34.6: the countermeasure and kill-verb signatures differ.
 
-## Open: the 3D HUD
+## The 3D HUD
 
-`HUDModeManager` defaults to `Physical3D`, which hides the canvas HUD these features draw on or move.
-From reading the game's code, not yet confirmed in game:
+`HUDModeManager` defaults to `Physical3D` and nothing in the game switches it back, so the canvas HUD
+is hidden for good. NOXMFD's HUD features target the 3D HUD only.
 
-- Waypoint cue, time-to-impact cue, focus mark, squad target marks: not visible.
-- Compact layout, per-readout declutter, HUD power-off: no effect on the 3D HUD.
-- TGP cue, kill-feed and minimap declutter: expected to still work.
+### How the game draws it
 
-Open question: port these to the 3D HUD, or force `HUDMode.LegacyCanvas` as a stopgap.
+- `PhysicalHUDRoot` places two planes in front of the camera every `LateUpdate`: the **HUD**, aligned
+  with the cockpit, and the **HMD** (visor), aligned with the head. An overlay camera draws layer 9
+  ("HUD") into its own texture, which is composited over the frame.
+- The planes' distance follows the FOV (100 units at 50°), so one unit is always the same share of the
+  screen: 93 units are the full height, 1 unit is about 11.6 px at 1080p.
+- Unit markers are not objects. `PhysicalHUDMarkerManager` draws them all in one GPU call and exposes
+  each on-screen one's position and size through `TryGetMarker`.
+- The readouts are `PhysicalHUDApp` children of a per-aircraft prefab. Their positions are nearly the
+  same on all 15 aircraft. Some "dock": they glide onto the visor when the pilot looks away from the
+  nose, using positions cached at spawn.
+- Cockpit-fixed text uses a material the cockpit can mask; visor text uses one that always draws.
+- The canvas still hosts the weapon panel, kill feed, minimap, objective overlay and NOXMFD's TGP cue.
+
+### What each feature does
+
+| Feature | On the 3D HUD |
+|---|---|
+| Waypoint cue | "V" bug and readout beside `CompassTape`. Separators are ASCII: the HUD font has no middle dot |
+| Time to impact | One line under `PhysicalAltitudeGauge.radarAltDisplay`, inside the gauge, so it docks with it |
+| Focus mark, squad marks | Text on the visor plane at the corners of the unit's native marker. The member mark is `^`, because the font has no `⌃` |
+| Declutter: FLIGHT | Hides the visor heading/attitude panel and stops the readouts docking, so looking away shows a clean visor. The readouts around the nose stay |
+| Declutter: WEAPONS | Hides the canvas panel or the two 3D apps, whichever the game's HUD Weapons setting uses. Turning FLIGHT off also stops the 3D ones docking |
+| Compact HUD | Moves the same blocks to the same angles. The game's ladder is already true scale, so NOXMFD no longer touches it |
+| Power off | Also switches the overlay camera off, after `PhysicalHUDRoot` turns it on |
+| TGP cue, FEED, MINIMAP | Unchanged; still on the canvas |
+
+`PhysicalHudOverlay.cs` holds the shared parts: creating text and finding a marker's corner.
+
+Compact HUD has to share its transforms with two pieces of game code. It does nothing while the boot
+animation plays, and nothing while a readout is docked; after each move it calls the app manager's
+private `RebuildDockableApps` so docking starts from the new positions.
 
 ## In-game checks
 
@@ -37,3 +65,19 @@ Open question: port these to the 3D HUD, or force `HUDMode.LegacyCanvas` as a st
   Repeat as a client on someone else's server.
 - TGP feed (Native and High), full-screen TGP and the internal MFD render.
 - HOTAS binds still point at the right devices and buttons.
+
+3D HUD, none of it seen in game yet:
+
+- Waypoint cue: the bug sits on the tape's top edge at the waypoint's bearing and turns sideways at the
+  ends; the readout clears the clock to its right.
+- Lock a target and fire: the TTI line appears under the radar altitude, with its row spacing, and
+  follows it onto the visor when looking away.
+- Focus "+" and squad "*" / "^" sit on the marker's corners, stay with it while turning and zooming, and
+  don't trail it.
+- FLIGHT hidden: look 90° to the side and no heading, speed or altitude follows; looking forward is
+  unchanged. Shown again: they come back.
+- WEAPONS hidden and shown again, with the game's HUD Weapons setting on each of its positions.
+- Compact HUD: matches the tuned layout on the Revoker; survives zoom, looking away and back, a respawn
+  and the boot animation. Toggle it off while looking to the side: it restores on looking forward.
+- Power off hides the whole HUD with no flicker, and Power on brings it back.
+- TGP cue still shows in full-screen manual TGP.
