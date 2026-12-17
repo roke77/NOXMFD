@@ -56,17 +56,20 @@ private `RebuildDockableApps` so docking starts from the new positions.
 
 ## In-game checks
 
-- Every MFD page updates, and the selected countermeasure shows on the WPN page.
+Confirmed in a single-player flight: the web pages load and show correct data, the map image is served,
+the GEAR, GUNS and NVG tiles follow their toggles, and the 3D HUD looks clean overall. Still open:
+
+- The selected countermeasure shows on the WPN page.
 - Keybinds work; flares and jammer fire while held and stop on release.
 - A kill appears in the AKF feed with the right verb.
-- The NVG tile follows the NVG toggle.
 - EW maximum matches the cockpit on an airframe with a capacitor pod.
 - `EngineOnOnStart = false`, landed spawn: engine stays off, and throttle or the engine key starts it.
   Repeat as a client on someone else's server.
 - TGP feed (Native and High), full-screen TGP and the internal MFD render.
 - HOTAS binds still point at the right devices and buttons.
+- Squad and network features with a second player: squad join, chat, target marks, callsigns, TD.
 
-3D HUD, none of it seen in game yet:
+3D HUD, specific cases not checked one by one:
 
 - Waypoint cue: the bug sits on the tape's top edge at the waypoint's bearing and turns sideways at the
   ends; the readout clears the clock to its right.
