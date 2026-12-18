@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using NuclearOption.PhysicalHUD;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,22 +11,12 @@ namespace NOXMFD
     // a mission starts, destroyed when it ends), so there's nothing to restore on mission end —
     // the HUD is torn down with the aircraft anyway.
     //
-    // Re-applied on a slow interval because the game rebuilds the HUD per aircraft spawn and (for
-    // the boxed readouts) the HeadMountedDisplay toggles their GameObjects active/inactive every
-    // frame. Reading HudDeclutterConfig each tick means a flag flip elsewhere hides or restores
-    // within one interval.
+    // Re-applied on a slow interval because the game rebuilds the HUD per aircraft spawn. Reading
+    // HudDeclutterConfig each tick means a flag flip elsewhere hides or restores within one interval.
     internal class HudDeclutter : MonoBehaviour
     {
         private const float Interval = 0.5f;
         private float _timer = Interval; // apply immediately on first Update
-
-        // Graphics (Text/Image) we disabled (the boxed readouts + the minimap's box background).
-        // We disable the child graphics rather than the GameObject because the HMD re-asserts the
-        // GameObject's active state every frame, but never re-enables these graphics.
-        private readonly HashSet<Graphic> _hiddenGraphics = new HashSet<Graphic>();
-
-        private static readonly Dictionary<Type, FieldInfo?> _borderFields = new Dictionary<Type, FieldInfo?>();
-        private static bool _loggedBorderReadFailure;
 
         private void Update()
         {
@@ -41,76 +32,61 @@ namespace NOXMFD
 
         private void ApplyHudApps()
         {
-            // Top-right weapon / ammo / countermeasure / capacitor cluster. This is CombatHUD's
-            // private 'topRightPanel' GameObject — NOT the WeaponIndicator/CountermeasureIndicator
-            // HUDApps (those are a separate, off-screen copy).
             UpdateWeaponPanel(HudDeclutterConfig.HideWeaponAmmo);
-
-            // Native kill-feed ticker — MessageUI's private 'killFeedText' Graphic. Same
-            // disable-the-graphic idiom as the boxed readouts below: the underlying MessageFeed queue
-            // keeps running either way, only the on-screen text is hidden.
             UpdateKillFeed(HudDeclutterConfig.HideKillFeed);
+            UpdateVisorReadouts(HudDeclutterConfig.HideTopBoxes);
+        }
 
-            // Boxed top readouts (heading / airspeed / altitude). Only the copies with an assigned
-            // 'border' are hidden; the borderless boresight-following center readouts are kept.
-            // The else branch restores them when the flag is flipped off at runtime (e.g. via the
-            // in-game config menu) — the HMD never re-enables graphics we disabled, so we must.
-            if (HudDeclutterConfig.HideTopBoxes)
+        // The flight readouts that follow the pilot's head away from the nose: the visor's heading and
+        // attitude panel, and the cockpit HUD's own readouts, which glide onto the visor. With docking
+        // disallowed those stay in the cockpit-fixed HUD, so they're still there looking forward.
+        private static FieldInfo? _topPanelField;
+        private static bool _loggedTopPanelFailure;
+        private bool _visorHidden;
+
+        private void UpdateVisorReadouts(bool shouldHide)
+        {
+            if (!shouldHide && !_visorHidden) return;
+
+            // The boot sequence holds docking off itself and hands it back when it ends.
+            PhysicalHUDAppManager apps = SceneSingleton<PhysicalHUDAppManager>.i;
+            if (apps != null) apps.SetVisorDockingAllowed(!shouldHide && !BootHandler.IsBooting);
+
+            PhysicalHMDCenter visor = SceneSingleton<PhysicalHMDCenter>.i;
+            if (visor != null)
             {
-                // Only pay for the 3x FindObjectsByType scene scan when there's something to (re)find:
-                // nothing hidden yet, or a tracked graphic was destroyed because the HUD was rebuilt on
-                // aircraft respawn. Otherwise the graphics stay disabled — the HMD re-toggles the
-                // GameObject's active state each frame but never re-enables the graphic.enabled set
-                // here — so re-scanning every tick would be pure waste. This assumes new bordered
-                // readouts only appear via a respawn that destroys the old ones; if a bordered copy
-                // could ever appear WITHOUT the tracked set losing an entry, it'd stay visible until
-                // the next respawn.
-                if (_hiddenGraphics.Count == 0 || AnyHiddenDestroyed())
+                _topPanelField ??= typeof(PhysicalHMDCenter).GetField("topPanelBearing", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_topPanelField?.GetValue(visor) is Transform panel && panel != null)
+                    // Scale, because the game re-asserts the panel's active state every frame.
+                    panel.localScale = shouldHide ? Vector3.zero : Vector3.one;
+                else if (!_loggedTopPanelFailure)
                 {
-                    _hiddenGraphics.RemoveWhere(g => g == null);
-                    HideBoxedReadout<Bearing>();
-                    HideBoxedReadout<SpeedGauge>();
-                    HideBoxedReadout<Altitude>();
+                    _loggedTopPanelFailure = true;
+                    Plugin.Log?.LogWarning("[NOXMFD] PhysicalHMDCenter.topPanelBearing not found; the visor heading panel can't be hidden.");
                 }
             }
-            else if (_hiddenGraphics.Count > 0)
-            {
-                RestoreBoxedReadouts();
-            }
+            _visorHidden = shouldHide;
         }
 
-        // True once any boxed-readout graphic we hid has been destroyed (Unity fake-null) — the signal
-        // that the HUD was rebuilt on an aircraft respawn, so we must re-scan for the fresh instances.
-        private bool AnyHiddenDestroyed()
-        {
-            foreach (Graphic g in _hiddenGraphics)
-                if (g == null) return true;
-            return false;
-        }
-
-        // Re-enable every boxed-readout graphic we disabled and forget them. Symmetric with the
-        // weapon-panel / minimap restore paths so the HideTopBoxes toggle is fully reversible.
-        private void RestoreBoxedReadouts()
-        {
-            foreach (Graphic g in _hiddenGraphics)
-                if (g != null) g.enabled = true;
-            _hiddenGraphics.Clear();
-        }
-
-        // Top-right weapon / ammo / countermeasure / capacitor cluster = CombatHUD's private
-        // 'topRightPanel' GameObject.
+        // Weapon / ammo / countermeasure readouts. The player's HUD Weapons setting picks where the
+        // game draws them: 1 is CombatHUD's private 'topRightPanel', 0 the two 3D HUD apps.
         private static FieldInfo? _topRightPanelField;
         private static bool _loggedWeaponPanelReadFailure;
         private bool _weaponPanelHidden;
 
         private void UpdateWeaponPanel(bool shouldHide)
         {
+            if (!shouldHide && !_weaponPanelHidden) return;
+            _weaponPanelHidden = shouldHide;
+            SetAppActive<PhysicalWeaponIndicator>(!shouldHide);
+            SetAppActive<PhysicalCounterMeasureIndicator>(!shouldHide);
+
             CombatHUD hud = SceneSingleton<CombatHUD>.i;
             if (hud == null) return;
             if (_topRightPanelField == null)
                 _topRightPanelField = typeof(CombatHUD).GetField("topRightPanel", BindingFlags.Instance | BindingFlags.NonPublic);
             GameObject? panel;
-            try { panel = _topRightPanelField?.GetValue(hud) as GameObject; }
+            try { panel = (_topRightPanelField ?? throw new MissingFieldException("CombatHUD.topRightPanel")).GetValue(hud) as GameObject; }
             catch (Exception ex)
             {
                 if (!_loggedWeaponPanelReadFailure)
@@ -122,26 +98,21 @@ namespace NOXMFD
             }
             if (panel == null) return;
 
-            if (shouldHide)
-            {
-                if (panel.activeSelf)
-                {
-                    panel.SetActive(false);
-                    _weaponPanelHidden = true;
-                }
-            }
-            else if (_weaponPanelHidden)
-            {
-                panel.SetActive(true);
-                _weaponPanelHidden = false;
-            }
+            panel.SetActive(!shouldHide && PlayerSettings.hudWeapons == 1);
+        }
+
+        private static void SetAppActive<T>(bool active) where T : PhysicalHUDApp
+        {
+            PhysicalHUDAppManager apps = SceneSingleton<PhysicalHUDAppManager>.i;
+            if (apps == null) return;
+            T app = apps.GetComponentInChildren<T>(true);
+            if (app != null && app.gameObject.activeSelf != active) app.SetActive(active);
         }
 
         // Native kill-feed ticker = MessageUI's private 'killFeedText' TextMeshProUGUI — a Graphic,
-        // so it's disabled/restored the same way the boxed readouts below are, not SetActive'd: the
-        // underlying MessageFeed queue keeps enqueueing/dequeuing lines regardless, only the
-        // on-screen text needs to disappear. MessageUI's general message feed ('messageText') is a
-        // separate field, untouched.
+        // so it's disabled rather than SetActive'd: the underlying MessageFeed queue keeps
+        // enqueueing/dequeuing lines regardless, only the on-screen text needs to disappear.
+        // MessageUI's general message feed ('messageText') is a separate field, untouched.
         private static FieldInfo? _killFeedTextField;
         private static bool _loggedKillFeedReadFailure;
         private bool _killFeedHidden;
@@ -153,7 +124,7 @@ namespace NOXMFD
             if (_killFeedTextField == null)
                 _killFeedTextField = typeof(MessageUI).GetField("killFeedText", BindingFlags.Instance | BindingFlags.NonPublic);
             Graphic? feed;
-            try { feed = _killFeedTextField?.GetValue(ui) as Graphic; }
+            try { feed = (_killFeedTextField ?? throw new MissingFieldException("MessageUI.killFeedText")).GetValue(ui) as Graphic; }
             catch (Exception ex)
             {
                 if (!_loggedKillFeedReadFailure)
@@ -177,25 +148,6 @@ namespace NOXMFD
             {
                 feed.enabled = true;
                 _killFeedHidden = false;
-            }
-        }
-
-        // Disable the child graphics of every BOXED copy of T (the ones with an assigned border).
-        // Re-applied each tick so HMD-toggled / freshly-spawned copies get re-hidden.
-        private void HideBoxedReadout<T>() where T : HUDApp
-        {
-            T[] instances = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (T inst in instances)
-            {
-                if (inst == null || !HasAssignedBorder(inst)) continue;
-                foreach (Graphic g in inst.GetComponentsInChildren<Graphic>(true))
-                {
-                    if (g != null && g.enabled)
-                    {
-                        g.enabled = false;
-                        _hiddenGraphics.Add(g);
-                    }
-                }
             }
         }
 
@@ -249,33 +201,6 @@ namespace NOXMFD
             }
         }
 
-        // ---- helpers ---------------------------------------------------------------------------
-
-        private static bool HasAssignedBorder(Component inst)
-        {
-            Type t = inst.GetType();
-            if (!_borderFields.TryGetValue(t, out FieldInfo? f))
-            {
-                f = t.GetField("border", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                _borderFields[t] = f;
-            }
-            if (f == null) return false;
-            try { return f.GetValue(inst) is Image img && img != null; }
-            catch (Exception ex)
-            {
-                if (!_loggedBorderReadFailure)
-                {
-                    _loggedBorderReadFailure = true;
-                    Plugin.Log?.LogWarning($"[NOXMFD] HUD border reflection read failed; boxed-readout declutter is unavailable: {ex}");
-                }
-                return false;
-            }
-        }
-
-        private void OnDestroy()
-        {
-            _hiddenGraphics.Clear();
-            _minimapOrnaments.Clear();
-        }
+        private void OnDestroy() => _minimapOrnaments.Clear();
     }
 }

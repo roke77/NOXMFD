@@ -31,14 +31,14 @@ namespace NOXMFD
 
         // Called via Harmony postfix for every kill message — the same event that drives the game's
         // own HUD kill-feed ticker (MessageUI.KillFeed).
-        internal void RecordKill(PersistentID killerID, PersistentID killedID, KillType killedType)
+        internal void RecordKill(PersistentID killerID, PersistentID killedID, KillType killedType, KillCause cause)
         {
             // Drops the kill from both feeds if the victim isn't resolvable via UnitRegistry at
             // kill-message time — the only way a real kill message goes missing here.
             if (!UnitRegistry.TryGetPersistentUnit(killedID, out PersistentUnit killedUnit) || killedUnit == null) return;
 
             bool hasKiller = UnitRegistry.TryGetPersistentUnit(killerID, out PersistentUnit killerUnit) && killerUnit != null;
-            string verb = killedType.GetVerb(hasKiller);
+            string verb = killedType.GetVerb(hasKiller, cause);
 
             GameManager.GetLocalHQ(out FactionHQ localHq);
             bool victimHostile = killedUnit.GetHQ() != localHq;

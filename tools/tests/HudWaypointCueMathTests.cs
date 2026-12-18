@@ -38,7 +38,7 @@ namespace NOXMFD.Tests
 
             Assert.True(p.OnTape);
             Assert.Equal(expectedX, p.X, precision: 4);
-            Assert.Equal(12f, p.Y, precision: 4);
+            Assert.Equal(10f + HudWaypointCueMath.BugGap, p.Y, precision: 4);
             Assert.Equal(expectedRot, p.RotationZ, precision: 4);
         }
 
@@ -53,7 +53,7 @@ namespace NOXMFD.Tests
 
             Assert.False(p.OnTape);
             Assert.Equal(expectedX, p.X, precision: 4);
-            Assert.Equal(12f, p.Y, precision: 4);
+            Assert.Equal(10f + HudWaypointCueMath.BugGap, p.Y, precision: 4);
             Assert.Equal(expectedRot, p.RotationZ, precision: 4);
         }
     }

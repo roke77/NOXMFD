@@ -4,6 +4,7 @@ using System.Reflection;
 using NuclearOption.Networking;
 using NuclearOption.SavedMission;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace NOXMFD
 {
@@ -548,15 +549,37 @@ namespace NOXMFD
             ammo = total; max = totalMax;
         }
 
-        // PowerSupply.maxCharge is private; cache the FieldInfo and read it via reflection.
+        // A private field a game update renamed or removed. Logged once each, so a tile that went dark
+        // can be traced to its cause.
+        private static readonly HashSet<string> _warnedMissing = new HashSet<string>();
+        private static void WarnMissing(string member, string effect)
+        {
+            if (_warnedMissing.Add(member))
+                Plugin.Log?.LogWarning($"[NOXMFD] {member} not found in this game version; {effect}.");
+        }
+
+        // Capacity is the airframe's own maxCharge plus whatever mounted capacitors add, both private;
+        // cache the FieldInfos and read them via reflection.
         private static FieldInfo? _powerMaxField;
+        private static FieldInfo? _powerExtraField;
         private static float GetEwMaxKJ(PowerSupply ps)
         {
             if (ps == null) return -1f;
             if (_powerMaxField == null)
                 _powerMaxField = typeof(PowerSupply).GetField("maxCharge", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_powerMaxField == null) return -1f;
-            try { return _powerMaxField.GetValue(ps) is float f ? f : -1f; }
+            if (_powerExtraField == null)
+                _powerExtraField = typeof(PowerSupply).GetField("extraCapacitance", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_powerExtraField == null) WarnMissing("PowerSupply.extraCapacitance", "EW maximum leaves out mounted capacitors");
+            if (_powerMaxField == null)
+            {
+                WarnMissing("PowerSupply.maxCharge", "EW maximum is unavailable");
+                return -1f;
+            }
+            try
+            {
+                if (!(_powerMaxField.GetValue(ps) is float max)) return -1f;
+                return _powerExtraField?.GetValue(ps) is float extra ? max + extra : max;
+            }
             catch { return -1f; }
         }
 
@@ -569,7 +592,11 @@ namespace NOXMFD
             if (wm == null) return false;
             if (_gunsLinkedField == null)
                 _gunsLinkedField = typeof(WeaponManager).GetField("gunsLinked", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_gunsLinkedField == null) return false;
+            if (_gunsLinkedField == null)
+            {
+                WarnMissing("WeaponManager.gunsLinked", "the GUNS tile stays off");
+                return false;
+            }
             try { return _gunsLinkedField.GetValue(wm) is bool b && b; }
             catch { return false; }
         }
@@ -584,44 +611,22 @@ namespace NOXMFD
             return hud != null && hud.turretAutoControl;
         }
 
-        // NightVision.nightVisActive is private on the (HUD-wide) singleton; reflect it (cached).
-        private static FieldInfo? _nvgActiveField;
+        // NightVision keeps no flag of its own: it is on while its private post-processing Volume is
+        // enabled. Reflect the Volume (cached).
+        private static FieldInfo? _nvgVolumeField;
         private static bool GetNightVisionActive()
         {
             NightVision nv = NightVision.i;
             if (nv == null) return false;
-            if (_nvgActiveField == null)
-                _nvgActiveField = typeof(NightVision).GetField("nightVisActive", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_nvgActiveField == null) return false;
-            try { return _nvgActiveField.GetValue(nv) is bool b && b; }
-            catch { return false; }
-        }
-
-        // DIAG98 (issue 98, temporary): raw game state behind the GEAR/GUNS/NVG tiles, read the same
-        // way the snapshot reads it. Remove with the other DIAG98 lines.
-        private static FieldInfo? _nvgSelectedField;
-        private static string? _diag98Last;
-        internal static string Diag98State(Aircraft ac)
-        {
-            try
+            if (_nvgVolumeField == null)
+                _nvgVolumeField = typeof(NightVision).GetField("postProcessing", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_nvgVolumeField == null)
             {
-                WeaponManager? wm = ac.weaponManager;
-                NightVision nv = NightVision.i;
-                if (_nvgActiveField == null)
-                    _nvgActiveField = typeof(NightVision).GetField("nightVisActive", BindingFlags.NonPublic | BindingFlags.Instance);
-                if (_nvgSelectedField == null)
-                    _nvgSelectedField = typeof(NightVision).GetField("nightVisSelected", BindingFlags.NonPublic | BindingFlags.Instance);
-                if (_gunsLinkedField == null)
-                    _gunsLinkedField = typeof(WeaponManager).GetField("gunsLinked", BindingFlags.NonPublic | BindingFlags.Instance);
-                string guns = wm == null ? "wm=null"
-                    : _gunsLinkedField == null ? "gunsLinked=FIELD-MISSING"
-                    : $"gunsLinked={_gunsLinkedField.GetValue(wm)} multiGuns={wm.HasMultipleGuns()}";
-                string nvg = nv == null ? "nvg=NO-INSTANCE"
-                    : $"nvgSelected={(_nvgSelectedField == null ? "FIELD-MISSING" : _nvgSelectedField.GetValue(nv))} " +
-                      $"nvgActive={(_nvgActiveField == null ? "FIELD-MISSING" : _nvgActiveField.GetValue(nv))} nvgId={nv.GetInstanceID()}";
-                return $"gearDeployed={ac.gearDeployed} gearState={ac.gearState} {guns} {nvg} cursor={CursorManager.GetFlags()}";
+                WarnMissing("NightVision.postProcessing", "the NVG tile stays off");
+                return false;
             }
-            catch (Exception ex) { return "diag threw: " + ex; }
+            try { return _nvgVolumeField.GetValue(nv) is Volume v && v != null && v.enabled; }
+            catch { return false; }
         }
 
         // Nav-light state is Aircraft.navLights (private) -> NavLights.isOn (private); reflect both
@@ -732,7 +737,7 @@ namespace NOXMFD
                 System.Collections.IList? list = CmReflection.GetStations(mgr);
                 if (list == null || list.Count == 0) return 0;
 
-                int idx = mgr.activeIndex;
+                int idx = mgr.activeIndex ?? -1;   // null = none selected
                 if (idx < 0 || idx >= list.Count) return 0;
 
                 object station = list[idx];
@@ -904,10 +909,6 @@ namespace NOXMFD
             bool tgtOk = tgtSel != null;
 
             var factionOverride = IconColorRegistry.FactionOverride;
-
-            // DIAG98: log the tiles' game state and the values sent, whenever either changes.
-            string diag98 = $"state {Diag98State(aircraft)} | sent gear={aircraft.gearDeployed} guns={GetGunsLinked(wm)} nvg={GetNightVisionActive()}";
-            if (diag98 != _diag98Last) { _diag98Last = diag98; Plugin.Log?.LogInfo("[NOXMFD] DIAG98 " + diag98); }
 
             TelemetryServer.Push(new TelemetrySnapshot
             {

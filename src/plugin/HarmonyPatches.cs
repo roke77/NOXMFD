@@ -76,6 +76,20 @@ namespace NOXMFD
             }
         }
 
+        // A landed cockpit spawn runs the game's boot sequence, whose Start toggles the ignition to switch
+        // the engine off until the first throttle input toggles it back. With our own engine-off default
+        // already applied, that toggle switches the engine on instead.
+        [HarmonyPatch(typeof(BootHandler), "Start")]
+        private static class BootHandler_Start_Patch
+        {
+            private static void Postfix()
+            {
+                // Start returns early, leaving IsBooting false, when there is no boot sequence to run.
+                if (BootHandler.IsBooting && GameManager.GetLocalAircraft(out Aircraft local))
+                    ImmersionState.OnBootStarted(local);
+            }
+        }
+
         // Master Arm enforcement. A prefix on WeaponManager.Fire(), short-circuiting (skipping the
         // original) when ImmersionState.MasterArmsOn is false. Covers the mod's own keybinds AND the
         // game's own stock trigger/mouse/joystick input in one patch, since both paths call this
@@ -128,9 +142,9 @@ namespace NOXMFD
                 return null;
             }
 
-            private static void Postfix(PersistentID killerID, PersistentID killedID, KillType killedType)
+            private static void Postfix(PersistentID killerID, PersistentID killedID, KillType killedType, KillCause cause)
             {
-                AkfTracker.Active?.RecordKill(killerID, killedID, killedType);
+                AkfTracker.Active?.RecordKill(killerID, killedID, killedType, cause);
             }
         }
 

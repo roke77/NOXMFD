@@ -58,7 +58,7 @@ Whenever a unit is targeted by someone else in the squad, its native in-game HUD
 teal mark — visible in the cockpit HUD itself, without opening TD or TGT:
 
 - **`*`** — the squad leader currently has this unit targeted.
-- **`⌃`** — at least one member (not the leader) currently has it targeted. One mark regardless of
+- **`^`** — at least one member (not the leader) currently has it targeted. One mark regardless of
   how many members.
 
 This is purely informational and works for every squad member, leader included — it shows what the

@@ -124,7 +124,6 @@ namespace NOXMFD
                 { "declutter.set",   DeclutterSet },
                 { "avn.toggle",      AvnToggle },
                 { "avn.set",         AvnSet },
-                { "diag.log",        DiagLog },   // DIAG98
                 // MAP CFG's and TGP CFG's controls. The old tgpQuality group remains a resolution
                 // alias so an older page can still switch between native and the mirror feed.
                 { "rates.set",       e => {
@@ -1003,8 +1002,8 @@ namespace NOXMFD
         }
 
         // The mod's OWN HudDeclutter flags (HudDeclutterConfig), not the game's HUDOptions. env.group
-        // is "weapon" (top-right weapon/ammo/CM cluster), "minimap" (bottom-left corner map), "boxes"
-        // (boxed heading/speed/alt readouts) or "feed" (native kill-feed ticker).
+        // is "weapon" (weapon/ammo/CM readouts), "minimap" (bottom-left corner map), "boxes"
+        // (the flight readouts that follow the head onto the visor) or "feed" (native kill-feed ticker).
         // Writing the ConfigEntry persists it and fires SettingChanged, so the in-game F1 checkbox
         // follows; HudDeclutter reads the flag each tick and hides/restores within ~0.5s (the minimap
         // within a frame), so there's nothing to apply here. env.on is the desired HIDE state.
@@ -1035,10 +1034,9 @@ namespace NOXMFD
             GameManager.GetLocalAircraft(out Aircraft ac);
             if (ac == null || ac.disabled)
             {
-                Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group}: no live aircraft (null={ac == null}) — ignored.");
+                Plugin.Log?.LogInfo($"[NOXMFD] avn.toggle {env.group}: no live aircraft — ignored.");
                 return;
             }
-            Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group} before: radarAlt={ac.radarAlt:0.00} {TelemetryReader.Diag98State(ac)}");
 
             switch (env.group)
             {
@@ -1055,19 +1053,6 @@ namespace NOXMFD
                     return;
             }
             Plugin.Log?.LogInfo($"[NOXMFD] avn.toggle {env.group}.");
-            // NVG only applies on NightVision's next Update, so its after-state shows in the reader's
-            // DIAG98 state line instead.
-            Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group} after: {TelemetryReader.Diag98State(ac)}");
-        }
-
-        // DIAG98 (issue 98, temporary): what a browser's GEAR/GUNS/NVG icons received and painted,
-        // so one BepInEx log covers game → telemetry → icon. Remove with the other DIAG98 lines.
-        // The text comes from any LAN client, so it is capped before it reaches the log.
-        private static void DiagLog(CommandEnvelope env)
-        {
-            string text = env.group ?? "";
-            if (text.Length > 200) text = text.Substring(0, 200);
-            Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 web: {text}");
         }
 
         private static void AvnSet(CommandEnvelope env)
