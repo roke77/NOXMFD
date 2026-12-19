@@ -69,7 +69,9 @@ namespace NOXMFD
         }
 
         // Weapon / ammo / countermeasure readouts. The player's HUD Weapons setting picks where the
-        // game draws them: 1 is CombatHUD's private 'topRightPanel', 0 the two 3D HUD apps.
+        // game draws them: 1 is CombatHUD's private 'topRightPanel', 0 the two 3D HUD apps. 2 also uses
+        // the 3D apps, but only on an aircraft without a Tac Screen, so they are switched whatever the
+        // setting.
         private static FieldInfo? _topRightPanelField;
         private static bool _loggedWeaponPanelReadFailure;
         private bool _weaponPanelHidden;

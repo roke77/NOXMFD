@@ -79,7 +79,11 @@ the GEAR, GUNS and NVG tiles follow their toggles, and the 3D HUD looks clean ov
   don't trail it.
 - FLIGHT hidden: look 90° to the side and no heading, speed or altitude follows; looking forward is
   unchanged. Shown again: they come back.
-- WEAPONS hidden and shown again, with the game's HUD Weapons setting on each of its positions.
+- WEAPONS hidden and shown again, with the game's HUD Weapons setting on each of its positions. From
+  0.35.2, repeat on an aircraft without a Tac Screen with the setting that turns the corner panel off:
+  the game then draws the two 3D apps.
+- MINIMAP hidden: the incoming missile list keeps its place. From 0.35.2 the game positions it from the
+  minimap's anchor.
 - Compact HUD: matches the tuned layout on the Revoker; survives zoom, looking away and back, a respawn
   and the boot animation. Toggle it off while looking to the side: it restores on looking forward.
 - Power off hides the whole HUD with no flicker, and Power on brings it back.
