@@ -1354,7 +1354,7 @@ namespace NOXMFD
         }
         internal static void SetEngine(Aircraft ac, bool on)
         {
-            if (ac.Ignition != on) ac.CmdToggleIgnition();
+            if (ac.Ignition != on) ImmersionState.ToggleIgnition(ac);
         }
 
         // issue #84 — flips the game's own PlayerSettings.unitSystem, the same field the native

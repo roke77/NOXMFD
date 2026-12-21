@@ -230,6 +230,9 @@ Plain ON/OFF pairs — **Power ON / Power OFF**, **Engine ON / Engine OFF**, **R
 OFF** — on top of the [on-spawn settings](#immersion-options). The game already has a single
 toggle for radar and engine; these set a state instead of flipping it.
 
+**Engine ON** works like the game's own engine key: on a landed cockpit spawn waiting for throttle
+input, it starts the engine and plays the cockpit boot sequence.
+
 **Power OFF** hides the entire in-cockpit HUD — every element, not a subset — simulating no power
 to drive any display or symbology. The mod's own web pages keep working, so a pilot can still fly
 off the tablet. **Power ON** restores it immediately.

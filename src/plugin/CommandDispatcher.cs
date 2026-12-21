@@ -1043,7 +1043,7 @@ namespace NOXMFD
                 case "gear":   Keybinds.DriveGear(ac, up: true, down: true); break;
                 case "radar":  ac.CmdToggleRadar(); break;
                 case "guns":   ac.weaponManager?.ToggleGunsLinked(); break;
-                case "eng":    ac.CmdToggleIgnition(); break;
+                case "eng":    ImmersionState.ToggleIgnition(ac); break;
                 case "assist": ac.TogglePitchLimiter(); break;
                 case "nvg":    NightVision.Toggle(); break;
                 case "lights": ac.ToggleNavLights(); break;
