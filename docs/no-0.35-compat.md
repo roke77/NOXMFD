@@ -12,6 +12,7 @@
 | `NightVision.nightVisActive` removed | NVG tile always off | Read the post-processing Volume's `enabled` |
 | `PowerSupply.extraCapacitance` added to capacity | EW maximum reads low | Add it to `maxCharge` |
 | `BootHandler` toggles the ignition on a landed cockpit spawn | `EngineOnOnStart = false` starts the engine instead | Switch it off again after that toggle |
+| The boot sequence waits for the throttle or the Toggle Engine key, which raises `PilotPlayerState.OnFirstThrottleUse(true)` | Engine ON leaves it waiting; the first throttle input then switches the engine back off | `ImmersionState.ToggleIgnition` raises it too, like the key |
 
 A build against 0.35 does not run on 0.34.6: the countermeasure and kill-verb signatures differ.
 
@@ -65,6 +66,9 @@ the GEAR, GUNS and NVG tiles follow their toggles, and the 3D HUD looks clean ov
 - EW maximum matches the cockpit on an airframe with a capacitor pod.
 - `EngineOnOnStart = false`, landed spawn: engine stays off, and throttle or the engine key starts it.
   Repeat as a client on someone else's server.
+- Landed cockpit spawn, Engine ON bind and the AVN engine button: the engine starts, the boot sequence
+  plays, and moving the throttle afterwards leaves the engine running. After the boot sequence and on
+  an air spawn, Engine ON/OFF is a plain toggle.
 - TGP feed (Native and High), full-screen TGP and the internal MFD render.
 - HOTAS binds still point at the right devices and buttons.
 - Squad and network features with a second player: squad join, chat, target marks, callsigns, TD.
