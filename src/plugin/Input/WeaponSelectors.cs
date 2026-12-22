@@ -5,7 +5,7 @@ namespace NOXMFD
 {
     // The weapon "soft selectors" behind the weapon keybinds (docs/keybinds-page.md): alongside
     // the game's single active-weapon selection, the mod remembers a GUN, a MISSILE-OR-BOMB, a
-    // JAMMING POD and a CARGO choice per class. Cycle keys select within their class (first press from
+    // JAMMING POD, a CARGO and a JATO choice per class. Cycle keys select within their class (first press from
     // another class recalls where you left it, further presses advance); fire keys are two-stage
     // across classes (a press first switches to the class's weapon, the next press fires) — so the
     // gun trigger always means "my gun" and weapon release "my missile/bomb", from anywhere.
@@ -23,6 +23,7 @@ namespace NOXMFD
     //            from the airframe-mounted RadarJammer countermeasure behind the "Jammer" keybind)
     //   cargo / troops / sling, or any item on a cargo-mount station → cargo bucket (deployable
     //            vehicles and containers, paratroopers, the sling hook)
+    //   jato → JATO bucket (JATO Rockets for takeoff, JAL Rockets for landing)
     //   hideInDisplay → not selectable
     // The release selector serves the union of the missile and bomb buckets; Cycle Missiles and
     // Cycle Bombs each move it constrained to their own bucket, and Weapon Release fires whichever
@@ -42,6 +43,7 @@ namespace NOXMFD
         private static string? _softRel;         // missile/bomb-bucket entry name, or null
         private static string? _softJam;         // jammer-pod-bucket entry name, or null
         private static string? _softCargo;       // cargo-bucket entry name, or null
+        private static string? _softJato;        // JATO-bucket entry name, or null
         private static WeaponStation? _lastActive;
 
         private static readonly List<WeaponSelectorLoadoutItem> _loadout = new List<WeaponSelectorLoadoutItem>(16);   // reused scratch
@@ -53,13 +55,15 @@ namespace NOXMFD
         // flags). An 'energy' weapon would also fall in here if flagless — none known to exist as a
         // non-gun station; revisit the classification if one appears.
         private static bool IsMissile(WeaponInfo i) =>
-            !i.gun && !i.bomb && !i.glideBomb && !i.jammer && !i.cargo && !i.troops && !i.sling;
+            !i.gun && !i.bomb && !i.glideBomb && !i.jammer && !i.cargo && !i.troops && !i.sling && !i.jato;
         private static bool IsRelease(WeaponInfo i) => IsMissile(i) || IsBomb(i);
         // Weapon-mounted ECM (e.g. the Medusa's Radar Jamming Pod) — its own bucket, same shape as
         // guns: one soft selection, first press switches/selects, held presses activate it. Distinct
         // from the countermeasureManager-driven "Jammer" keybind, which drives an airframe-mounted
         // RadarJammer countermeasure, not a weapon station.
         private static bool IsJammerPod(WeaponInfo i) => i.jammer;
+        // Takeoff/landing booster rockets. The flag is their only class flag, so IsMissile excludes it.
+        private static bool IsJato(WeaponInfo i) => i.jato;
         // Checked before the other classes: every cargo mount on an aircraft feeds one shared
         // station whose WeaponInfo becomes whichever item is next in the bay (WeaponManager.
         // StationExistsForWeaponInfo / WeaponStation.LaunchMount), so the station flag catches
@@ -102,6 +106,9 @@ namespace NOXMFD
         // Cargo, paratroopers and the sling hook — unaffected by combat mode.
         public static void CycleCargo(Aircraft ac) => _softCargo = CycleAndSelect(ac, WeaponSelectorBucket.Cargo, _softCargo);
 
+        // JATO and JAL rockets — unaffected by combat mode.
+        public static void CycleJato(Aircraft ac) => _softJato = CycleAndSelect(ac, WeaponSelectorBucket.Jato, _softJato);
+
         // Same restriction, applied to Weapon Release's own switch-then-fire stage: a GUN selected
         // in A/G mode with only A/A missiles loaded must not switch to one on Weapon Release.
         // Bombs stay excluded entirely in A/A (mirrors CycleBomb's own no-op there); a Bomb already
@@ -139,8 +146,8 @@ namespace NOXMFD
         // Press-vs-hold is derived from Time.frameCount continuity: the drive runs every held frame,
         // so a gap in frames = a fresh press. Misses a release+re-press within one frame — physically
         // impossible on a real key.
-        private static int  _gunFrame = -10, _relFrame = -10, _relSingleFrame = -10, _jamFrame = -10, _cargoFrame = -10;
-        private static bool _gunSwitchHold,  _relSwitchHold,  _relSingleSwitchHold,  _jamSwitchHold,  _cargoSwitchHold;
+        private static int  _gunFrame = -10, _relFrame = -10, _relSingleFrame = -10, _jamFrame = -10, _cargoFrame = -10, _jatoFrame = -10;
+        private static bool _gunSwitchHold,  _relSwitchHold,  _relSingleSwitchHold,  _jamSwitchHold,  _cargoSwitchHold,  _jatoSwitchHold;
 
         public static void FireGun(Aircraft ac)       => Fire(ac, EffectiveGun(ac),       ref _gunFrame, ref _gunSwitchHold, wm => wm.Fire());
         public static void FireRelease(Aircraft ac)   => Fire(ac, EffectiveRelease(ac),   ref _relFrame, ref _relSwitchHold, wm => wm.Fire());
@@ -151,6 +158,10 @@ namespace NOXMFD
         // not repeat — the sling hook's Fire() steps its deploy/release/retract state on every call,
         // and a repeating trigger would empty the whole cargo bay in one hold.
         public static void DeployCargo(Aircraft ac)   => Fire(ac, EffectiveCargo(ac),     ref _cargoFrame, ref _cargoSwitchHold, wm => wm.Fire());
+
+        // Fire JATO is EDGE-driven too: one WeaponManager.Fire() ignites every rocket on the station,
+        // so there is nothing for a hold to repeat.
+        public static void FireJato(Aircraft ac)      => Fire(ac, EffectiveJato(ac),      ref _jatoFrame, ref _jatoSwitchHold, wm => wm.Fire());
 
         // Single Target Weapon Release (issue #68): same two-stage switch-then-fire as FireRelease
         // above, sharing its EffectiveRelease selection (so both binds agree on "which weapon"), but
@@ -169,6 +180,7 @@ namespace NOXMFD
         public static string? EffectiveRelease(Aircraft ac)   => Effective(ac, WeaponSelectorBucket.Release,   _softRel);
         public static string? EffectiveJammerPod(Aircraft ac) => Effective(ac, WeaponSelectorBucket.JammerPod, _softJam);
         public static string? EffectiveCargo(Aircraft ac)     => Effective(ac, WeaponSelectorBucket.Cargo,     _softCargo);
+        public static string? EffectiveJato(Aircraft ac)      => Effective(ac, WeaponSelectorBucket.Jato,      _softJato);
 
         private static string? Effective(Aircraft ac, WeaponSelectorBucket bucket, string? soft)
         {
@@ -248,6 +260,7 @@ namespace NOXMFD
             else if (IsGun(info))       _softGun = EntryName(info);
             else if (IsRelease(info))   _softRel = EntryName(info);
             else if (IsJammerPod(info)) _softJam = EntryName(info);
+            else if (IsJato(info))      _softJato = EntryName(info);
         }
 
         // ── Combat-mode auto-switch ──────────────────────────────────────────────────────────────
@@ -258,7 +271,7 @@ namespace NOXMFD
         // disabled. If nothing in the new mode has ammo at all, falls back to the first gun — always
         // fireable, combat mode or not. Guns are exempt as the CURRENT selection (combat mode never
         // touches a gun that's already selected, matching CycleGun's own independence from it);
-        // anything else already valid for the new mode (a bomb entering A/G, a jammer pod, an
+        // anything else already valid for the new mode (a bomb entering A/G, a jammer pod, JATO, an
         // already-matching missile) is left alone.
         internal static void OnCombatModeChanged(Aircraft ac, CombatMode mode)
         {
@@ -365,6 +378,7 @@ namespace NOXMFD
                 else if (IsBomb(info)) role = WeaponSelectorRole.Bomb;
                 else if (IsMissile(info)) role = WeaponSelectorRole.Missile;
                 else if (IsJammerPod(info)) role = WeaponSelectorRole.JammerPod;
+                else if (IsJato(info)) role = WeaponSelectorRole.Jato;
                 else continue;
 
                 _loadout.Add(new WeaponSelectorLoadoutItem(name, role, st.Ammo, IsAirToAir(info)));

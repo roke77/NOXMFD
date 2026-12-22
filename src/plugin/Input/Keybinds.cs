@@ -238,6 +238,12 @@ namespace NOXMFD
             Def(config, "deploy-cargo", wpn, "DeployCargo", "Deploy Cargo", edge: true,
                 "Drop one cargo item, deploy troops, or work the sling hook. One action per press.",
                 WeaponSelectors.DeployCargo);
+            Def(config, "cycle-jato", wpn, "CycleJato", "Cycle JATO", edge: true,
+                "Select JATO (takeoff) or JAL (landing) rockets.",
+                WeaponSelectors.CycleJato);
+            Def(config, "fire-jato", wpn, "FireJato", "Fire JATO", edge: true,
+                "Fire all rockets of the selected JATO or JAL type.",
+                WeaponSelectors.FireJato);
             _gunTrigger = Def(config, "gun-trigger", wpn, "GunTrigger", "Gun Trigger", edge: false,
                 "Fire the gun. Hold for continuous fire.",
                 WeaponSelectors.FireGun);
