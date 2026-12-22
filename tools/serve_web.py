@@ -1679,10 +1679,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             cat = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get('cat', [''])[0]
             return self._serve_captured('hud-cat-icon:' + cat, mime='image/png', fallback=TGT_ICON_SVG.encode('utf-8'))
         if path == '/bdf-icon':
-            # Real captured ship-type icon if a capture ran (manifest key 'bdf-icon:<t>');
-            # otherwise the generic diamond placeholder. Faction logos have no HTTP endpoint at
-            # all (Faction.factionColorLogo is in-game-only) so there's nothing to capture for
-            # those — BDF_ICON_SVG still stands in for the header logo either way.
+            # Real captured ship-type icon or faction logo if a capture ran (manifest key
+            # 'bdf-icon:<t>'); otherwise the generic diamond placeholder.
             typ = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get('type', [''])[0]
             return self._serve_captured('bdf-icon:' + typ, mime='image/png', fallback=BDF_ICON_SVG.encode('utf-8'))
         if path == '/doc-list':
