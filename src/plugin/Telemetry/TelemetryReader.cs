@@ -249,8 +249,6 @@ namespace NOXMFD
                 try { SquadTargets.Tick(); } catch (Exception ex) { StepGuard.Failed("SquadTargets.Tick", ex); }
             }
 
-            try { SpriteCapture.Pump(); } catch (Exception ex) { StepGuard.Failed("SpriteCapture.Pump", ex); }   // a few queued sprite captures per frame
-
             if (_fastTimer >= FastInterval)
             {
                 _fastTimer = 0f;
@@ -1843,7 +1841,6 @@ namespace NOXMFD
 
         private void OnDestroy()
         {
-            SpriteCapture.Clear();   // _assets dies with this reader, so the next mission requests everything again
             _tgp.Shutdown();
             if (_rwrSubscribed != null) { _rwrSubscribed.onRadarWarning -= OnRadarWarning; _rwrSubscribed = null; }
             if (AkfTracker.Active == _akf) AkfTracker.Active = null;

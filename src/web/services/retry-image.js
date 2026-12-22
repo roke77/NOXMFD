@@ -1,6 +1,6 @@
 // Linked as a classic <script> before the page's own script, so `retryImage` is a plain global.
 //
-// The mod captures game sprites a few per frame (SpriteCapture.cs), so a request made early in a
+// The mod captures game sprites asynchronously (SpriteCapture.cs), so a request made early in a
 // mission can 404. Loads `url` (which must already carry a query string) and retries a handful of
 // times; onGiveUp runs once the last retry fails. Calling it again on the same <img> drops the
 // earlier retries. It owns img.onerror: show/hide handling goes through addEventListener or onload.

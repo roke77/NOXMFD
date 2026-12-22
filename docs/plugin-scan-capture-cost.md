@@ -8,7 +8,7 @@ and the decompiled game (`_scratch/full/`) turned up.
 
 | # | Issue | Files | Size |
 |---|-------|-------|------|
-| 1 | Sprite captures start in bursts | `Assets/SpriteCapture.cs`, new `Assets/SpriteCaptureQueue.cs` | +86 / −1 |
+| 1 | Sprite captures start in bursts (measured, not needed) | `Assets/SpriteCapture.cs`, new `Assets/SpriteCaptureQueue.cs` | +86 / −1 |
 | 2 | Missing cockpit images are searched for every scan | `Assets/AssetCapture.cs` | +19 |
 | 3 | Jam hooks and contact caches are never pruned | `Telemetry/TelemetryReader.cs` | +37 / −4 |
 | 4 | `ScanWorld` searches the whole scene every second | `Telemetry/TelemetryReader.cs` | +5 / −1 |
@@ -73,22 +73,26 @@ that has been accepted still finishes, and still calls back, across a mission te
 
 ### Decision
 
-A smaller queue inside `SpriteCapture`, with no new GameObject, timer or in-flight counter:
+No queue: captures start as soon as they are requested. A trial queue that started two captures per
+frame timed the start cost in game (VT-7 Vagrant, two missions on different maps):
 
-- `Request` validates the sprite and queues it. `TelemetryReader.Update` calls `SpriteCapture.Pump`,
-  which starts at most two captures per frame.
-- `TelemetryReader.OnDestroy` clears the queue, so nothing queued crosses into the next mission. The
-  captured-sets live in the reader's `AssetCapture`, so the next mission requests everything again.
-  A readback already in flight at teardown (1–3 frames) can still land after the reset.
-- No saturation fallback: each image is requested once per mission, which bounds the queue.
-- Images can arrive about half a second after the telemetry that names them. The WPN selected-weapon
-  image, the BDF faction logo and the SQD aircraft icons retry a failed load, as the other pages do
-  (`src/web/services/retry-image.js`, shared with the TGT, HUD and BDF type icons).
-- The cap is on the number of starts, not their size: the map's blit costs the same in its own frame.
+| Burst | Starts | Total | Worst frame |
+|-------|--------|-------|-------------|
+| Mission start, first mission after launch | 55 | 2.36 ms | 1.03 ms |
+| Spawn, first mission | 35 | 0.88 ms | 0.07 ms |
+| Mission start, second mission | 61 | 2.18 ms | 0.29 ms |
+| Spawn, second mission | 35 | 1.03 ms | 0.08 ms |
 
-`Pump` logs each burst's start count, total time and worst frame. The total approximates what one
-frame would pay without the queue. If it is small in a real mission start, the queue isn't worth
-keeping.
+The total approximates what one frame pays without the queue. About 2 ms, once per mission, is not a
+visible hitch, so it doesn't justify the queue or its teardown handling. The timing covers the
+main-thread start (RT allocation, Blit, readback request), not the readback callbacks or GPU time.
+
+Two parts of the trial stay, because a capture is asynchronous either way:
+
+- The WPN selected-weapon image, the BDF faction logo and the SQD aircraft icons retry a failed load,
+  as the other pages do (`src/web/services/retry-image.js`, shared with the TGT, HUD and BDF type
+  icons).
+- A failed capture logs the sprite name and the reason.
 
 ---
 
@@ -214,11 +218,9 @@ objects by default, and it never returns objects flagged `DontSave`.
 
 ## Live-game verification
 
-All four touch code only a running game exercises:
+Issues 2 to 4 touch code only a running game exercises:
 
-1. Mission start with many unit types: icons, map and faction logos all arrive; no frame hitch on
-   the first scans; switch missions quickly and confirm no icons or map from the previous mission
-   appear.
+1. Nothing to check: captures start when requested.
 2. An airframe with no frontal panel: the FRONT view appears (note the delay). An airframe with a
    working panel: the AVN silhouette and failure indicators still come up.
 3. A long mission with respawns and jamming: jammer attribution on contacts still works; memory
@@ -228,7 +230,6 @@ All four touch code only a running game exercises:
 
 ## Open questions
 
-- Issue 1: does the `SpriteCapture burst` log line show a total large enough to keep the queue?
 - Issue 2: throttle, or a miss-count cap on the airframe path matching the frontal one?
 - Issue 3: keep the destroyed-unit unsubscribe for symmetry, or drop it as redundant with
   `Unit.OnDestroy`?
