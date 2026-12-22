@@ -65,6 +65,8 @@
       case 'cycle-bombs':    return { cmd: 'weapon.cycle', args: { group: 'bombs' } };
       case 'cycle-cargo':    return { cmd: 'weapon.cycle', args: { group: 'cargo' } };
       case 'deploy-cargo':   return { cmd: 'weapon.deploy-cargo' };
+      case 'cycle-jato':     return { cmd: 'weapon.cycle', args: { group: 'jato' } };
+      case 'fire-jato':      return { cmd: 'weapon.fire-jato' };
       case 'flares':         return { cmd: 'cm.deploy', args: { group: 'flares' }, repeat: true };
       case 'jammer':         return { cmd: 'cm.deploy', args: { group: 'jammer' }, repeat: true };
       case 'gear-up':        return { cmd: 'gear.set', args: { group: 'up' } };

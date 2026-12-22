@@ -643,7 +643,7 @@ namespace NOXMFD
                     $"flags[gun={info.gun} missile={info.missile} bomb={info.bomb} glideBomb={info.glideBomb} " +
                     $"jammer={info.jammer} energy={info.energy} nuclear={info.nuclear} strategic={info.strategic} " +
                     $"overHorizon={info.overHorizon} laserGuided={info.laserGuided} boresight={info.boresight} " +
-                    $"cargo={info.cargo} troops={info.troops} sling={info.sling} " +
+                    $"cargo={info.cargo} troops={info.troops} sling={info.sling} jato={info.jato} " +
                     $"rearmGround={info.rearmGround} rearmShip={info.rearmShip} hideInDisplay={info.hideInDisplay}] " +
                     $"role[antiSurface={info.effectiveness.antiSurface:0.##} antiAir={info.effectiveness.antiAir:0.##} " +
                     $"antiMissile={info.effectiveness.antiMissile:0.##} antiRadar={info.effectiveness.antiRadar:0.##}] " +

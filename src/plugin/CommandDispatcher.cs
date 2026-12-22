@@ -108,6 +108,7 @@ namespace NOXMFD
                 { "weapon.select",   WeaponSelect },
                 { "weapon.cycle",    WeaponCycle },
                 { "weapon.deploy-cargo", WeaponDeployCargo },
+                { "weapon.fire-jato", WeaponFireJato },
                 { "cm.deploy",       CountermeasureDeploy },
                 { "gear.set",        GearSet },
                 { "tgt.set",         TgtSet },
@@ -642,6 +643,7 @@ namespace NOXMFD
                 case "missiles": WeaponSelectors.CycleMissile(ac); break;
                 case "bombs":    WeaponSelectors.CycleBomb(ac);    break;
                 case "cargo":    WeaponSelectors.CycleCargo(ac);   break;
+                case "jato":     WeaponSelectors.CycleJato(ac);    break;
                 default:
                     Plugin.Log?.LogInfo($"[NOXMFD] weapon.cycle: unknown group '{env.group}' — ignored.");
                     break;
@@ -651,6 +653,11 @@ namespace NOXMFD
         private static void WeaponDeployCargo(CommandEnvelope env)
         {
             if (LocalAircraft("weapon.deploy-cargo", out Aircraft ac)) WeaponSelectors.DeployCargo(ac);
+        }
+
+        private static void WeaponFireJato(CommandEnvelope env)
+        {
+            if (LocalAircraft("weapon.fire-jato", out Aircraft ac)) WeaponSelectors.FireJato(ac);
         }
 
         private static void CountermeasureDeploy(CommandEnvelope env)

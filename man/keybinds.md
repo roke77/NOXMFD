@@ -271,7 +271,7 @@ either mode, and bombs only cycle in A/G.
 
 ### Weapons
 
-- **Cycle guns / missiles / bombs / cargo** — select the last soft-selected weapon of that type, or the
+- **Cycle guns / missiles / bombs / cargo / JATO** — select the last soft-selected weapon of that type, or the
   first in the list; repeated presses cycle to the next one, skipping depleted weapons. Cycling to
   a different type leaves the current one soft-selected.
 - **Gun trigger / Weapon release** — per-class fire keys (hold for continuous fire). If the active
@@ -288,6 +288,11 @@ either mode, and bombs only cycle in A/G.
   troops, or works the sling hook (deploy, release the load, retract) — one action per press.
   With another weapon selected, the first press only switches to cargo; press again to deploy.
   Use **Cycle cargo** to pick which cargo type goes next.
+- **Fire JATO** — fires the booster rockets: JATO Rockets for takeoff, JAL Rockets for landing. All
+  rockets of the selected type fire together. With another weapon selected, the first press only
+  switches to the rockets; press again to fire. Use **Cycle JATO** to pick between the two types,
+  for example to move on to the landing rockets once the takeoff ones are spent. Blocked while Master
+  Arm is off.
 
 ### Countermeasures
 

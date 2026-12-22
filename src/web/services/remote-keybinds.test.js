@@ -25,6 +25,8 @@ assert.deepStrictEqual(commandForBind('cycle-guns'), {
 });
 assert.deepStrictEqual(commandForBind('cycle-cargo'), { cmd: 'weapon.cycle', args: { group: 'cargo' } });
 assert.deepStrictEqual(commandForBind('deploy-cargo'), { cmd: 'weapon.deploy-cargo' });
+assert.deepStrictEqual(commandForBind('cycle-jato'), { cmd: 'weapon.cycle', args: { group: 'jato' } });
+assert.deepStrictEqual(commandForBind('fire-jato'), { cmd: 'weapon.fire-jato' });
 assert.deepStrictEqual(commandForBind('gear-down'), {
   cmd: 'gear.set',
   args: { group: 'down' }

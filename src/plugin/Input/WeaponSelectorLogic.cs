@@ -10,6 +10,7 @@ namespace NOXMFD
         Bomb,
         JammerPod,
         Cargo,
+        Jato,
     }
 
     internal enum WeaponSelectorBucket
@@ -20,6 +21,7 @@ namespace NOXMFD
         Release,
         JammerPod,
         Cargo,
+        Jato,
     }
 
     internal enum WeaponSelectorCombatMode
@@ -165,6 +167,8 @@ namespace NOXMFD
                     return item.Role == WeaponSelectorRole.JammerPod;
                 case WeaponSelectorBucket.Cargo:
                     return item.Role == WeaponSelectorRole.Cargo;
+                case WeaponSelectorBucket.Jato:
+                    return item.Role == WeaponSelectorRole.Jato;
                 default:
                     return false;
             }

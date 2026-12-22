@@ -165,7 +165,7 @@ SETTINGS (ON AT SPAWN, and HUD By Mode under INPUT & DISPLAY), and the binds are
 - `WeaponSelectors.cs` already isolates guns and bombs by flag: `IsGun` (`i.gun`), `IsBomb` (`i.bomb
   || i.glideBomb`). Nothing new needed there — guns cycle/fire in any mode; `CycleBomb`/bomb release
   just needs one more guard, no-op while `CombatMode == AA`.
-- `IsMissile` is today's catch-all (not gun/bomb/jammer/cargo/troops/sling) — no AA/AG tag exists
+- `IsMissile` is today's catch-all (not gun/bomb/jammer/cargo/troops/sling/jato) — no AA/AG tag exists
   anywhere in `WeaponInfo` or the decompiled source, so this needs a maintained list, not a data
   read. Per the confirmed classification: **air-to-air, exhaustively** —
   `AAM-29 Scythe`, `AAM-36 Scimitar`, `IRM-S2`, `MMR-S3`, `IRM-S1` — and every other weapon
