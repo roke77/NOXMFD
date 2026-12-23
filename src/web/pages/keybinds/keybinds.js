@@ -898,7 +898,7 @@ function cellsOf(sources) {
 // Brings a new press's cell into view, unless one of its cells is or something else is going on.
 function showPress(sources) {
   paintPressed();
-  if (kbCapture || capturing || conflict || !dlgEl.hidden || !menuEl.hidden || document.activeElement === findEl) return;
+  if (kbCapture || capturing || conflict || !dlgEl.hidden || !menuEl.hidden) return;
   var moves = cellsOf(sources).map(outOfView);
   if (moves.length && moves.every(function (m) { return m.x || m.y; })) mainEl.scrollBy(moves[0].x, moves[0].y);
 }

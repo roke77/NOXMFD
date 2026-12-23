@@ -178,7 +178,7 @@ A cell is amber while its key or button is down. Each cell with a value carries 
   holds is a switch left on, not a new press, so the page lights it without scrolling to it. `"deaf":true`
   means Rewired is ignoring the joysticks because the game is unfocused with **UNFOCUSED INPUT** off.
 - The page scrolls to a new press only when none of its cells is in view, and not during a capture, a
-  prompt, an open menu or a search being typed.
+  prompt or an open menu. Keys typed in the search box are no presses.
 - In the harness, `GET /__pressed?on=p1:B4,key:G` holds those down until the next call; `&deaf=1` adds
   that state.
 
