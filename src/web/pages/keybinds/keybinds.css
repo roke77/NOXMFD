@@ -1,5 +1,5 @@
-/* Extended-keybinds page — header, section rail and one scrolling column: SETTINGS tiles, then the
-   binds as function | keyboard | one column per device, grouped in flight order. */
+/* Extended-keybinds page — header, section rail and one scrolling column: the binds as
+   function | keyboard | one column per device, grouped in flight order. */
 
 /* The panel fills the pane and the column scrolls inside it, so the rail stays put. */
 html, body { overflow: hidden; }
@@ -164,9 +164,9 @@ html, body { overflow: hidden; }
 .kb-find-press.capturing { color: var(--no-amber); border-color: var(--no-amber); animation: kb-blink 1s step-end infinite; }
 .kb-find input::placeholder { color: var(--no-green-mid); }
 .kb-find input:focus { outline: 1px solid var(--no-amber); outline-offset: -1px; }
-/* Scrolls both ways: down the functions, and sideways once the devices outgrow the pane. Titles,
-   settings, and the FUNCTION, KEYBOARD and first device columns stay in view, sized to the pane through
-   its container width. */
+/* Scrolls both ways: down the functions, and sideways once the devices outgrow the pane. Titles
+   and the FUNCTION, KEYBOARD and first device columns stay in view, sized to the pane through its
+   container width. */
 .kb-main {
   --kb-fn-w: 300px;
   --kb-key-w: 170px;
@@ -179,7 +179,7 @@ html, body { overflow: hidden; }
   padding: 0 0 100px;
   scroll-padding-top: 68px;       /* the table header, which covers the top once it sticks */
 }
-#kb-settings, .kb-group-head, .kb-section-head {
+.kb-group-head, .kb-section-head {
   box-sizing: border-box;
   position: sticky;
   left: 0;
@@ -303,9 +303,8 @@ html, body { overflow: hidden; }
 .kb-menu button:hover { background: rgba(var(--no-green-rgb), 0.12); }
 
 .kb-section { padding-top: 14px; }
-.kb-section-head { display: flex; align-items: baseline; gap: 14px; padding-bottom: 6px; }
-/* A bind section's note always sits under its title; the settings groups keep theirs inline. */
-.kb-section .kb-section-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+/* The note sits under the title. */
+.kb-section-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-bottom: 6px; }
 .kb-section-t { margin: 0; white-space: nowrap; font-size: 12px; font-weight: 400; letter-spacing: 3px; color: var(--no-green-dim); }
 .kb-note { font-size: 11px; letter-spacing: 0.5px; color: var(--no-white-dim); }
 
@@ -351,7 +350,7 @@ html, body { overflow: hidden; }
   animation: kb-blink 1s step-end infinite;
 }
 .kb-val.rejected { color: var(--no-red); border-color: var(--no-red); }
-/* Its key or button was just pressed. The function's name goes with it. */
+/* Its key or button was just pressed, or its axis moved. The function's name goes with it. */
 .kb-row:has(.kb-cell.pressed) .kb-name { color: var(--no-amber); transition: none; }
 .kb-cell.pressed .kb-val:not(.rejected):not(.capturing) {
   border: 1px solid var(--no-amber);
@@ -360,6 +359,37 @@ html, body { overflow: hidden; }
   transition: none;
 }
 @keyframes kb-blink { 50% { opacity: 0.45; } }
+/* An axis shows a bar and its value instead, set by keybinds.js. Both are always there, so they can fade
+   out, and the value takes its room from the label, which slides back to the middle. */
+.kb-cell.axis .kb-val { position: relative; isolation: isolate; }
+.kb-cell.axis .kb-val::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0; bottom: 0;
+  left: var(--bar-l, 50%);
+  width: var(--bar-w, 0);
+  background: rgba(var(--no-amber-rgb), 0.5);
+  opacity: 0;
+  transition: left 0.1s linear, width 0.1s linear, opacity 0.3s;
+}
+.kb-cell.axis .kb-val::after {
+  content: attr(data-value);
+  display: inline-block;
+  vertical-align: bottom;
+  width: 0;
+  overflow: hidden;
+  letter-spacing: 0;
+  text-align: right;
+  opacity: 0;
+  transition: width 0.3s, opacity 0.3s;
+}
+.kb-cell.axis.pressed .kb-val:not(.rejected):not(.capturing) { background: none; color: var(--no-white); }
+.kb-cell.axis:not(.slider).pressed .kb-val:not(.rejected):not(.capturing) {   /* a line in the middle */
+  background: linear-gradient(var(--no-amber), var(--no-amber)) center / 1px 100% no-repeat;
+}
+.kb-cell.axis.pressed .kb-val:not(.rejected):not(.capturing)::before { opacity: 1; }
+.kb-cell.axis.pressed .kb-val:not(.rejected):not(.capturing)::after { width: 7.2ch; opacity: 1; transition: opacity 0.1s; }   /* keeps a minus sign off the line */
 
 .kb-clear {
   border: none;
@@ -391,31 +421,6 @@ html, body { overflow: hidden; }
 .kb-invert:hover { border-color: var(--no-green-dim); }
 .kb-invert.on    { border-color: var(--no-amber); color: var(--no-amber); }
 
-/* ── settings tiles ─────────────────────────────────────────────────────────────────────────── */
-#kb-settings { padding-top: 24px; padding-bottom: 14px; }
-#kb-settings:empty { padding: 0; }   /* a search leaves the tiles out */
-.kb-set-group { padding-top: 18px; }
-.kb-set-group .kb-section-head { position: static; width: auto; padding-left: 0; padding-right: 0; }
-#kb-settings .kb-group-head { position: static; width: auto; padding-left: 0; padding-right: 0; }
-/* Every tile is as wide as the widest label (keybinds.js sets --kb-tile-w); a description wraps
-   inside that width instead of stretching it. */
-.kb-set-tiles { --kb-tile-w: 160px; display: grid; grid-template-columns: repeat(auto-fill, var(--kb-tile-w)); gap: 12px; }
-.kb-set { display: flex; flex-direction: column; gap: 10px; }
-.kb-tile {
-  /* the lamp, off/on colours and press feedback come from shared/lit-panel.css (.lit), as on HUD/TGT */
-  --lamp-w: 3.4em;
-  width: 100%;
-  height: 84px;
-  gap: 14px;
-  padding: 0 18px;
-  font-size: 15px;
-}
-.kb-tile::before { height: 0.3em; }
-.kb-tile .lbl { white-space: nowrap; display: flex; align-items: center; gap: 12px; letter-spacing: 3px; }
-.kb-set-desc { padding: 0 2px; font-size: 11px; line-height: 1.45; color: var(--no-white-dim); }
-.kb-warning { display: none; padding: 0 2px; font-size: 11px; color: var(--no-amber); }
-.kb-warning.shown { display: block; }
-
 button:focus-visible, a:focus-visible { outline: 1px solid var(--no-amber); outline-offset: 2px; }
 
 .kb-none { display: none; padding: 40px 0; text-align: center; font-size: 12px; letter-spacing: 3px; color: var(--no-green-mid); }
@@ -441,6 +446,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--no-amber); outl
 @media (max-width: 860px) {
   .kb-main { --kb-fn-w: 190px; --kb-key-w: 130px; --kb-dev-w: 130px; }
   .kb-desc { display: none; }
+  .kb-cell.axis .kb-val::after { display: none; }
   .kb-top { gap: 10px; }
 }
 @media (max-width: 640px) {

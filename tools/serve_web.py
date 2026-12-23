@@ -1566,7 +1566,7 @@ KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "label": "",
 
 # Battle damage (docs/battle-damage.md): the per-system status BattleDamage.cs pushes as the
 # "sysdmg" SSE event. No game to shoot at, so GET /__sysdmg?radar=fail&tgp=ok&laser=fail sets it;
-# "on" follows the KEY page's BATTLE DAMAGE toggle like the plugin's.
+# "on" follows the SET page's BATTLE DAMAGE toggle like the plugin's.
 SYSDMG = {"radar": "ok", "tgp": "ok", "laser": "ok"}
 
 
@@ -1861,10 +1861,14 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(_keybinds_config(), 'application/json; charset=utf-8')
         if path == '/keybinds-pressed':
             return self._send(json.dumps(KB_PRESSED).encode('utf-8'), 'application/json; charset=utf-8')
-        if path == '/__pressed':   # ?on=p1:B4,key:G&deaf=1 — presses each once
+        if path == '/__pressed':   # ?on=p1:B4,p2:A3=0.42,key:G&deaf=1 — presses each once
             q = urllib.parse.parse_qs(parsed.query)
             KB_PRESSED.update(on={}, deaf="deaf" in q)
+            KB_PRESSED.pop("ax", None)
             for s in filter(None, q.get("on", [""])[0].split(",")):
+                s, _, value = s.partition("=")
+                if value:
+                    KB_PRESSED.setdefault("ax", {})[s] = float(value)
                 KB_PRESSED["seq"] += 1
                 KB_PRESSED["on"][s] = KB_PRESSED["seq"]
             return self._send(json.dumps(KB_PRESSED).encode('utf-8'), 'application/json; charset=utf-8')

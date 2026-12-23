@@ -130,6 +130,8 @@ namespace NOXMFD
                 TelemetryAssets.ServeAssetRel(ctx, "pages/hud/hud.html");
             else if (path == "/keybinds")
                 TelemetryAssets.ServeAssetRel(ctx, "pages/keybinds/keybinds.html");
+            else if (path == "/set")
+                TelemetryAssets.ServeAssetRel(ctx, "pages/set/set.html");
             else if (path == "/ui")
                 TelemetryAssets.ServeAssetRel(ctx, "pages/ui/ui.html");
             else if (path == "/mapcfg")

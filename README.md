@@ -97,6 +97,7 @@ pilot, with HOTAS-friendly keybinds to match.
   - **[HUD](man/hud.md)** — in-cockpit HUD config.
   - **[KEY](man/keybinds.md)** — extended keybinds.
   - **[LYT](man/layouts.md)** — layout chooser.
+  - **[SET](man/settings.md)** — the mod's ON/OFF settings.
   - **[UI](man/ui.md)** — colour themes for the whole MFD.
 - **[EXT](man/ext.md)** — third-party extension pages.
 - **[MAIN](man/main.md)** — landing page.

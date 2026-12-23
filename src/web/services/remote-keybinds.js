@@ -482,9 +482,7 @@
     root.addEventListener('message', function (e) {
       const m = e.data;
       if (!m) return;
-      if (m.type === 'remote-keybinds-enabled') {
-        setEnabled(!!m.enabled);
-      } else if (m.mfd === true && m.type === 'keybinds-config-push') {
+      if (m.mfd === true && m.type === 'keybinds-config-push') {
         applyConfig(m.data || {});
         if (root.parent === root) broadcastConfig();
       } else if (m.mfd === true && m.type === 'keybinds-config-request' && root.parent === root) {

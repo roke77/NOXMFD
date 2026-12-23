@@ -1,8 +1,8 @@
 // Extended-keybinds page. Renders the plugin's bind registry (/keybinds-config) as one grouped table
-// beside a section rail, with the plain on/off settings as tiles above them, and writes changes
-// back over keybind.* commands. Keyboard capture happens here in the browser (KeyboardEvent.code →
-// Unity KeyCode name); joystick capture is armed plugin-side and the result arrives via the shell's
-// relayed SSE snapshot. See keybinds.html header + docs/keybinds-page.md.
+// beside a section rail, and writes changes back over keybind.* commands. Keyboard capture happens
+// here in the browser (KeyboardEvent.code → Unity KeyCode name); joystick capture is armed
+// plugin-side and the result arrives via the shell's relayed SSE snapshot. See keybinds.html header +
+// docs/keybinds-page.md.
 
 var rowsEl  = document.getElementById('kb-rows');
 var panelEl = document.getElementById('kb-panel');
@@ -30,19 +30,7 @@ var capturingKind = null; // 'joy' | 'axis' | null — which capture `capturing`
 var capturingDevice = '';  // the column id that capture listens to
 var kbCapture = null;    // browser-side keyboard capture: bind id or null (local state)
 var kbPending = null;    // modifiers held so far during that capture ("ALT+…"), or null
-var bgInput   = false;   // InputWhenGameUnfocused — a plain setting, not a bind (server state)
-var remoteKeybinds = false;  // per-browser remote-listening toggle (localStorage, not server state)
-var remoteKeybindsSamePc = false;
-// Start-state settings (docs/radar-master-arms.md, docs/power-toggle.md) — plain settings, not
-// binds, default true (today's behaviour) until the first /keybinds-config bootstrap.
-var radarOnOnStart      = true;
-var engineOnOnStart     = true;
-var masterArmsOnOnStart = true;
-var powerOnOnStart      = true;
-// HudCombatModeFilters' own on/off switch — default OFF, unlike the four above.
-var hudFiltersOnCombatMode = false;
-// Battle damage (docs/battle-damage.md) — also default OFF.
-var battleDamage = false;
+var remoteKeybinds = RemoteKeybinds.isEnabled();   // this browser sends its keys to the game (SET page)
 var query     = '';      // lower-cased search text; '' shows everything
 // "Find by key press": the search text came from a pressed key or button, so it filters to the binds
 // using exactly that (a typed "g" would match every name containing a g). Dropped as soon as the
@@ -72,161 +60,12 @@ function sendEdit(cmd, args) {
   return sendConfigCommand(cmd, Object.assign({ layer: layer ? layer.id : '' }, args));
 }
 
-// ── Settings tiles ───────────────────────────────────────────────────────────────────────────
-// Plain on/off settings, one tile each. `cmd` is the server command that persists it; the remote
-// listener has none — it's per browser (localStorage, docs/remote-keybinds.md), so it still works
-// while the panel is .unavailable.
-var REMOTE_KEYBINDS_STORAGE = 'noxmfd.remoteKeybinds.enabled';
-
-function readRemoteKeybinds() {
-  try { return localStorage.getItem(REMOTE_KEYBINDS_STORAGE) === '1'; }
-  catch (e) { return false; }
-}
-
-function writeRemoteKeybinds(on) {
-  try { localStorage.setItem(REMOTE_KEYBINDS_STORAGE, on ? '1' : '0'); } catch (e) {}
-  if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'remote-keybinds-enabled', enabled: !!on }, '*');
-  }
-}
-
-var SETTING_GROUPS = [
-  { t: 'INPUT & DISPLAY', note: '' },
-  { t: 'ON AT SPAWN', note: 'Which systems start on in a new aircraft. The ON/OFF binds are in 01 Systems.' }
-];
-var SETTINGS = [
-  { grp: 1, label: 'RADAR', icon: 'radar', cmd: 'keybind.set-radar-on-start',
-    desc: 'OFF: radar starts off, arm it yourself.',
-    get: function () { return radarOnOnStart; }, set: function (v) { radarOnOnStart = v; } },
-  { grp: 1, label: 'ENGINE', icon: 'engine', cmd: 'keybind.set-engine-on-start',
-    desc: 'OFF: engine starts off, start it yourself.',
-    get: function () { return engineOnOnStart; }, set: function (v) { engineOnOnStart = v; } },
-  { grp: 1, label: 'MASTER ARM', icon: 'arm', cmd: 'keybind.set-master-arms-on-start',
-    desc: 'OFF: guns, missiles and bombs blocked until you arm.',
-    get: function () { return masterArmsOnOnStart; }, set: function (v) { masterArmsOnOnStart = v; } },
-  { grp: 1, label: 'POWER', icon: 'power', cmd: 'keybind.set-power-on-start',
-    desc: 'OFF: no in-cockpit HUD until you power up.',
-    get: function () { return powerOnOnStart; }, set: function (v) { powerOnOnStart = v; } },
-  { grp: 0, label: 'UNFOCUSED INPUT', icon: 'stick', cmd: 'keybind.set-bg-input', title: 'Input when game unfocused',
-    desc: 'Keeps your HOTAS live while this browser has focus. ON on the game PC (an extra-monitor tablet counts), OFF on a tablet or phone running its own browser.',
-    get: function () { return bgInput; }, set: function (v) { bgInput = v; } },
-  { grp: 0, label: 'REMOTE KEYBINDS', icon: 'remote', title: 'Listen for keybinds (remote)',
-    desc: 'This browser sends your keybinds to the game. For a second device; enable on one browser only.',
-    warn: 'This browser appears to be on the game PC. Enabling can double-fire inputs.',
-    get: function () { return remoteKeybinds; },
-    set: function (v) { remoteKeybinds = v; writeRemoteKeybinds(v); deriveBinds(); render(); } },
-  { grp: 0, label: 'HUD BY MODE', icon: 'filter', cmd: 'keybind.set-hud-filters-on-combat-mode', title: 'Combat mode drives HUD filters',
-    desc: 'A/A or A/G forces the HUD page preset; idle restores your own.',
-    get: function () { return hudFiltersOnCombatMode; }, set: function (v) { hudFiltersOnCombatMode = v; } },
-  { grp: 0, label: 'BATTLE DAMAGE', icon: 'damage', cmd: 'keybind.set-battle-damage',
-    desc: 'A page goes offline when its system is destroyed: RDR and HSD with the radar, TGP with the targeting camera.',
-    get: function () { return battleDamage; }, set: function (v) { battleDamage = v; } }
-];
-
-var SVG_NS = 'http://www.w3.org/2000/svg';
-var ICON_PATHS = {
-  radar:  ['M4 20a16 16 0 0 1 16-16', 'M8.5 20A11.5 11.5 0 0 1 20 8.5', 'M13 20a7 7 0 0 1 7-7'],
-  engine: ['M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.6 1.4-4.2 2.6-5.4.4 1.9 1.4 2.9 2.4 3.4-.6-3 .1-5.6 0-8z'],
-  arm:    ['M12 2v5M12 17v5M2 12h5M17 12h5'],
-  power:  ['M12 3v8', 'M6.6 6.6a7.5 7.5 0 1 0 10.8 0'],
-  stick:  ['M5 21h14', 'M8 21v-3h8v3', 'M12 18V8'],
-  remote: ['M8.5 9.5a5 5 0 0 0 0 7M15.5 9.5a5 5 0 0 1 0 7M5.6 6.6a9 9 0 0 0 0 12.8M18.4 6.6a9 9 0 0 1 0 12.8'],
-  filter: ['M4 7h10M18 7h2M4 17h4M12 17h8'],
-  damage: ['M3 5h18v14H3z', 'M13 5l-3 6h4l-3 8']
-};
-// Circles that finish an icon's path set: [cx, cy, r]
-var ICON_CIRCLES = {
-  radar: [[20, 20, 1.2]], arm: [[12, 12, 7]], stick: [[12, 6, 3]], remote: [[12, 13, 1.6]],
-  filter: [[16, 7, 2], [10, 17, 2]]
-};
-
-function svgEl(tag, attrs) {
-  var el = document.createElementNS(SVG_NS, tag);
-  for (var k in attrs) el.setAttribute(k, attrs[k]);
-  return el;
-}
-
-function iconEl(name) {
-  var svg = svgEl('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-    'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
-  (ICON_PATHS[name] || []).forEach(function (d) { svg.appendChild(svgEl('path', { d: d })); });
-  (ICON_CIRCLES[name] || []).forEach(function (c) { svg.appendChild(svgEl('circle', { cx: c[0], cy: c[1], r: c[2] })); });
-  return svg;
-}
-
 function textEl(tag, cls, text) {
   var el = document.createElement(tag);
   el.className = cls;
   el.textContent = text;
   return el;
 }
-
-function settingTile(st) {
-  var on = st.get();
-  var wrap = document.createElement('div');
-  wrap.className = 'kb-set';
-
-  var tile = document.createElement('button');
-  tile.className = 'lit kb-tile' + (on ? ' on' : '');
-  tile.title = st.title || st.label;
-  tile.setAttribute('aria-pressed', on ? 'true' : 'false');
-  var lbl = document.createElement('span');
-  lbl.className = 'lbl';
-  lbl.appendChild(iconEl(st.icon));
-  lbl.appendChild(document.createTextNode(st.label));
-  tile.appendChild(lbl);
-  tile.onclick = function () {
-    var next = !st.get();
-    if (st.cmd) sendConfigCommand(st.cmd, { on: next }).catch(function () {});
-    st.set(next);   // optimistic: the follow-up snapshot reconciles server truth
-    renderSettings();
-  };
-  wrap.appendChild(tile);
-
-  wrap.appendChild(textEl('div', 'kb-set-desc', st.desc));
-  if (st.warn) {
-    var warn = textEl('div', 'kb-warning' + (remoteKeybindsSamePc ? ' shown' : ''), st.warn);
-    wrap.appendChild(warn);
-  }
-  return wrap;
-}
-
-function renderSettings() {
-  var host = document.getElementById('kb-settings');
-  host.textContent = '';
-  if (query) return;   // searching is for binds; the tiles would only get in the way
-  host.appendChild(groupHead('', '00', 'SETTINGS', SETTINGS.length + ''));
-  SETTING_GROUPS.forEach(function (g, gi) {
-    var box = document.createElement('div');
-    box.className = 'kb-set-group';
-    var head = document.createElement('div');
-    head.className = 'kb-section-head';
-    head.appendChild(textEl('h3', 'kb-section-t', g.t));
-    if (g.note) head.appendChild(textEl('span', 'kb-note', g.note));
-    box.appendChild(head);
-    var tiles = document.createElement('div');
-    tiles.className = 'kb-set-tiles';
-    SETTINGS.forEach(function (st) { if (st.grp === gi) tiles.appendChild(settingTile(st)); });
-    box.appendChild(tiles);
-    host.appendChild(box);
-  });
-  fitTiles();
-}
-
-// Sizes every tile to the widest label plus the tile's own side padding (2 x 18px + 2px border).
-// Measured rather than declared because the label width depends on the loaded font; the font-ready
-// hook below re-fits once it arrives.
-function fitTiles() {
-  var widest = 0;
-  document.querySelectorAll('#kb-settings .kb-tile .lbl').forEach(function (l) {
-    widest = Math.max(widest, Math.ceil(l.getBoundingClientRect().width));
-  });
-  if (!widest) return;
-  document.querySelectorAll('#kb-settings .kb-set-tiles').forEach(function (t) {
-    t.style.setProperty('--kb-tile-w', (widest + 38) + 'px');
-  });
-}
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTiles);
 
 // Key naming (KeyboardEvent.code → Unity KeyCode name, and its compact display form) lives in
 // keybinds-keymap.js, pure and unit-checked.
@@ -273,7 +112,8 @@ function deviceCell(bind, col) {
   var wrap = document.createElement('div');
   wrap.className = 'kb-cell' + (col.on ? '' : ' off');
   wrap.dataset.col = col.id;
-  if (src && kind === 'joy') wrap.dataset.src = col.id + ':B' + src.b;
+  if (src) wrap.dataset.src = col.id + (kind === 'joy' ? ':B' + src.b : ':A' + src.a);
+  if (src && kind === 'axis') wrap.className += ' axis' + (src.inv ? ' inverted' : '') + (bind.id === 'cursor-zoom-axis' ? ' slider' : '');
 
   var val = document.createElement('button');
   val.className = 'kb-val';
@@ -328,7 +168,7 @@ function buildRow(b) {
 function groupHead(id, n, t, count) {
   var head = document.createElement('div');
   head.className = 'kb-group-head';
-  if (id) head.id = id;
+  head.id = id;
   head.appendChild(textEl('span', 'kb-group-n', n));
   head.appendChild(textEl('h2', 'kb-group-t', t));
   head.appendChild(textEl('span', 'kb-group-c', count));
@@ -357,14 +197,6 @@ function railLink(cls, targetId, parts) {
 function renderRail(groups) {
   var rail = document.getElementById('kb-rail-links');
   rail.textContent = '';
-  var set = document.createElement('div');
-  set.className = 'kb-rail-group';
-  set.appendChild(railLink('kb-rail-g', 'kb-settings', [['n', '00'], ['t', 'SETTINGS'], ['c', SETTINGS.length + '']]));
-  SETTING_GROUPS.forEach(function (g, gi) {
-    var n = SETTINGS.filter(function (s) { return s.grp === gi; }).length;
-    set.appendChild(railLink('kb-rail-s', 'kb-settings', [['', g.t], ['', n + '']]));
-  });
-  rail.appendChild(set);
   groups.forEach(function (g) {
     var box = document.createElement('div');
     box.className = 'kb-rail-group';
@@ -394,7 +226,6 @@ function render() {
   groups.forEach(function (g) { all += g.all; bound += g.bound; });
   document.getElementById('kb-count').textContent = bound + ' / ' + all + ' BOUND';
   renderRail(groups);
-  renderSettings();
   renderLayer();
   renderDeviceNotes();
   closeMenu();
@@ -855,7 +686,7 @@ function renderDeviceNotes() {
   hiddenBtn.textContent = 'HIDDEN (' + hidden + ')';
   if (!cols.length && !hidden) notesEl.appendChild(deviceNote('', 'CONNECT A JOYSTICK, THROTTLE OR GAMEPAD TO GIVE IT A COLUMN.', []));
   if (deaf && cols.some(function (c) { return c.on; }))
-    notesEl.appendChild(deviceNote('', 'WITH UNFOCUSED INPUT OFF, JOYSTICK BUTTONS LIGHT UP HERE ONLY WHILE THE GAME HAS FOCUS.', []));
+    notesEl.appendChild(deviceNote('', 'WITH UNFOCUSED INPUT OFF (SET PAGE), JOYSTICK BUTTONS AND AXES LIGHT UP HERE ONLY WHILE THE GAME HAS FOCUS.', []));
   devices.forEach(function (d) {
     if (!d.asks) return;
     notesEl.appendChild(deviceNote('ask', d.name.toUpperCase() + "'S BINDS ARE RUNNING ON " + d.asks.name.toUpperCase() + '. Is that the same device?', [
@@ -879,16 +710,35 @@ function deviceNote(cls, text, actions) {
 
 // ── Pressed highlight ────────────────────────────────────────────────────────────────────────
 // A press lights its cells for a moment, however long it lasts: some HOTAS switches stay on for good.
-// Keys come from this browser while it has focus. The plugin reports the joystick buttons, and the keys
+// An axis stays lit while it moves, as each small step is a press of its own, and shows its value.
+// Keys come from this browser while it has focus. The plugin reports the joysticks, and the keys
 // while the game has focus (PressedInputs.cs). Both name a press the way a cell's data-src does.
 var PRESSED_MS = 100;
+var AXIS_MS = 50;         // while an axis moves, for a smooth bar
 var LIT_MS = 1000;
 var lit = {};             // source → the timer that ends its highlight
+var axisAt = {};          // axis source → its latest value, -1 to 1
 var pressedSeq = null;    // the plugin's latest press seen, null until it has answered
 var deaf = false;         // joystick input doesn't reach the game now
 
 function paintPressed() {
-  cellsOf(null).forEach(function (c) { c.classList.toggle('pressed', c.dataset.src in lit); });
+  cellsOf(null).forEach(function (c) {
+    c.classList.toggle('pressed', c.dataset.src in lit);
+    if (c.dataset.src in axisAt) paintAxis(c, axisAt[c.dataset.src]);
+  });
+}
+
+// The bar runs from the middle, or from the left end for the zoom axis, whose position is the zoom level
+// (TgpManualControl.SetZoomAxis). The game reports sliders and sticks alike, so the function decides.
+function paintAxis(cell, value) {
+  var slider = cell.classList.contains('slider');
+  var at = 50 + 50 * (cell.classList.contains('inverted') ? -value : value);
+  var from = slider ? 0 : 50;
+  var n = Math.round(slider ? at : (at - 50) * 2);
+  var val = cell.querySelector('.kb-val');
+  val.dataset.value = (n > 0 && !slider ? '+' : '') + n + '%';
+  val.style.setProperty('--bar-l', Math.min(from, at) + '%');
+  val.style.setProperty('--bar-w', Math.abs(at - from) + '%');
 }
 
 function cellsOf(sources) {
@@ -945,8 +795,10 @@ function askPressed() {
     var fresh = pressedSeq === null ? [] : Object.keys(p.on).filter(function (s) { return p.on[s] > pressedSeq; });
     pressedSeq = p.seq;
     if (!!p.deaf !== deaf) { deaf = !!p.deaf; renderDeviceNotes(); }
+    Object.assign(axisAt, p.ax);
     if (fresh.length) showPress(fresh);
-  }).then(function () { setTimeout(askPressed, PRESSED_MS); }, function () {
+    return p.ax ? AXIS_MS : PRESSED_MS;
+  }).then(function (ms) { setTimeout(askPressed, ms); }, function () {
     pressedSeq = null;
     setTimeout(askPressed, 2000);
   });
@@ -1051,20 +903,11 @@ function applyConfig(cfg) {
     gameLayer = cfg.layer || '';
     devices   = cfg.devices || [];
     newDevices = cfg.newDevices || [];
-    remoteKeybinds = readRemoteKeybinds();
     deriveBinds();
     notes     = cfg.notes || {};
     capturing = cfg.capturing || null;
     capturingKind = cfg.capturingKind || null;
     capturingDevice = cfg.capturingDevice || '';
-    bgInput = !!cfg.bgInput;
-    remoteKeybindsSamePc = !!cfg.remoteKeybindsSamePc;
-    radarOnOnStart      = cfg.radarOnOnStart      !== false;
-    engineOnOnStart     = cfg.engineOnOnStart     !== false;
-    masterArmsOnOnStart = cfg.masterArmsOnOnStart !== false;
-    powerOnOnStart      = cfg.powerOnOnStart      !== false;
-    hudFiltersOnCombatMode = !!cfg.hudFiltersOnCombatMode;   // defaults OFF, not ON like the four above
-    battleDamage = !!cfg.battleDamage;                        // defaults OFF too
     render();
     updateCaptureFallback();
     var r = cfg.rejected;
@@ -1096,8 +939,15 @@ window.addEventListener('message', function (e) {
   if (m && m.mfd === true && m.type === 'keybinds-config-push') applyConfig(m.data || {});
 });
 
-remoteKeybinds = readRemoteKeybinds();
-render();   // settings tiles at their defaults until the first fetch resolves
+render();
+// REMOTE KEYBINDS is switched on the SET page, which can be open beside this one; it decides which
+// layer this page shows. onChange also reports config updates, which applyConfig already draws.
+RemoteKeybinds.onChange(function (s) {
+  if (s.enabled === remoteKeybinds) return;
+  remoteKeybinds = s.enabled;
+  deriveBinds();
+  render();
+});
 askPressed();
 if (window.parent === window) refresh();
 else window.parent.postMessage({ mfd: true, type: 'keybinds-config-request' }, '*');

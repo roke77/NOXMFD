@@ -1,7 +1,6 @@
 # KEY
 
-Optional dedicated keybinds for cockpit functions the game has no native bind for, plus a handful
-of settings. Reach it from **MAIN → CFG → KEY**. Each function takes a keyboard/mouse key, a
+Optional dedicated keybinds for cockpit functions the game has no native bind for. Reach it from **MAIN → CFG → KEY**. Each function takes a keyboard/mouse key, a
 joystick/HOTAS button, or both — click a cell on the page and press the key or button to bind it.
 Every controller has its own column, so you can swap sticks, throttles and gamepads, or use several
 at once, without losing any: see [Devices](#devices). A whole set of binds is an
@@ -18,7 +17,6 @@ the detail lives — what each bind does exactly, and when it does nothing.
   axis, out of all of them.
 - **Sidebar** — a link for every group, numbered in the order below, with how many of its
   functions are bound and a bar showing it. Its section links jump straight to a sub-section.
-  **SETTINGS** is at the top.
 
   ![Sidebar](images/KEY_SIDEBAR.png)
 
@@ -30,7 +28,7 @@ the detail lives — what each bind does exactly, and when it does nothing.
   ![Collapsed sidebar](images/KEY_SIDEBAR_COLLAPSED.png)
 - **Search** — the box above the list filters it as you type. It matches a function's name, its
   description, and whichever key or button is bound to it, so `gear` finds the gear binds and
-  `j2` finds everything on your second stick. The settings tiles are hidden while you search. The
+  `j2` finds everything on your second stick. The
   **×** at the right end of the box clears it. To find what a particular key or button does, use
   [Find by key press](#find-by-key-press).
 - **Narrow displays** — at 860 px or less the descriptions are hidden and the columns tighten, so
@@ -67,18 +65,28 @@ name, and `SHIFT+G` is a different key from `G`.
 
 ### See what a button does
 
-Press any bound key or joystick/HOTAS button while KEY is open, with nothing to click first: every cell
-it is bound in turns amber for a moment, with the function's name, and then fades. If none of them is on
-screen, the list scrolls to one. A toggle switch lights up when you switch it on, not for as long as it
-stays on.
+Press any bound key or joystick/HOTAS button, or move a bound axis, while KEY is open, with nothing to
+click first: every cell it is bound in turns amber for a moment, with the function's name, and then
+fades. If none of them is on screen, the list scrolls to one. A toggle switch lights up when you switch
+it on, not for as long as it stays on.
 
-- **Nothing lights up** — that key or button isn't bound in the layer shown, or your search is hiding
+- **Nothing lights up** — that key, button or axis isn't bound in the layer shown, or your search is hiding
   its function.
 - **It still works in the game** — the press does what it is bound to, so don't try Weapon Release in
   flight unless you mean it.
-- **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons light up only while the
-  game has focus. The page says so when that is the case.
-- **Axes** don't light up, only buttons and keys.
+- **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons and axes light up only
+  while the game has focus. The page says so when that is the case.
+
+An axis shows a bar that follows it while you move it, with its value beside the axis number:
+
+![Moving two axes](images/KEY_AXIS.png)
+
+- **Cursor Horizontal** and **Cursor Vertical** fill from the middle, where the axis is centered. Plus is
+  right, or down.
+- **Cursor Zoom Axis** fills from the left: 0% is zoomed out, 100% zoomed in.
+- The bar already counts **INV**, so switching it flips the bar. Use it to check that an axis goes the way
+  you want, centers at 0% and reaches 100%.
+- A narrow display shows the bar without the number.
 
 ### Input layers
 
@@ -94,7 +102,7 @@ edits that one. Picking another switches the game to it right away.
 - After updating from a version without input layers, everything you had is in **DEFAULT**. Keyboard
   layers you made there are input layers with the same names, holding only their keyboard keys.
 
-**On another device.** A browser with REMOTE KEYBINDS on (under [Settings](#input--display)) picks its
+**On another device.** A browser with REMOTE KEYBINDS on (on [SET](settings.md#input--display)) picks its
 own layer, and the page says `THIS BROWSER ONLY`: the game stays on the one it has. That suits a
 two-seat setup, where the pilot's keys and the WSO's are different layers. A function that layer has no
 key for does nothing from that device. The game PC's controllers always use the game's layer.
@@ -210,71 +218,12 @@ counts as a clash on the same stick, or when either function is bound to "any st
 - An unanswered prompt is dropped after two minutes, so it won't be waiting the next time you open
   the page.
 
-## Settings
-
-The first block on the page, **00 SETTINGS**, is a set of lit buttons rather than binds. A lit
-lamp means ON. They sit in two groups.
-
-![Settings](images/KEY_SETTINGS.png)
-
-### Input & Display
-
-- **Unfocused Input** — keeps your HOTAS live while the browser window has focus. Turn it on if
-  you run the display in a browser on the same PC as the game; otherwise the game has to keep
-  focus for the stick to work, and a tap on the browser parks the throttle at its resting value
-  until you click back into the game. A tablet used as an extra monitor (Super Display, spacedesk,
-  Duet) counts as the same PC. Off by default; leave it off for a tablet or phone running its own
-  browser, where the game keeps focus anyway. Only the HOTAS stays live: the game ignores the keyboard while another
-  window has focus, so typing in the browser or a chat app never fires a game key bind.
-- **Remote Keybinds** — lets this browser send the keyboard binds configured on this page back to
-  the game, so a tablet, laptop, or WSO station can operate the same MAP/TGT/SOI/weapon actions
-  without physical access to the game PC. It is off by default and stored per browser. Keep it
-  enabled only on the browser you intend to use for input. If the page detects it is running on
-  the game PC it shows an amber warning under the tile, because the game also receives the same
-  physical keypress and an action can fire twice.
-
-  On the game PC, the game reads keyboard binds only while its own window has focus; a click into a
-  browser there takes the keyboard with it. To use keyboard binds (SOI Next/Prev, say) while a
-  browser on the game PC has focus, turn Remote Keybinds on in that browser. Unfocused Input covers
-  the HOTAS only.
-
-  Keyboard and mouse binds also go quiet while the in-game chat box is open, so typing a message
-  never fires a weapon. HOTAS buttons still work, the same as the game's own binds.
-- **HUD By Mode** — off by default. Turn it on to have switching to A/A or A/G automatically force
-  [HUD](hud.md)'s matching preset (the same NAV/GUN/A2A/A2G/EW/LOG tabs HUD's own mode row
-  applies), restoring whatever you had set yourself on returning to ALL. Pressing an
-  already-active A/A or A/G again re-forces that preset, discarding any HUD tweaks made since it
-  last applied — a quick way to reset back to it without leaving WPN. See
-  [Combat mode](#combat-mode).
-- **Battle Damage** — off by default. Turn it on and an MFD page goes offline when the aircraft
-  system it shows is destroyed: [RDR](rdr.md)'s FCR and HSD show RADAR FAIL when you lose the
-  radar, and [TGP](tgp.md) shows TGP FAIL when you lose the targeting camera. The page goes
-  blank straight away; its bezel labels keep working, so you can still page away. If only the
-  laser designator is lost, TGP keeps its picture and shows LASER FAIL. An aircraft that never
-  had the system shows the page's usual "not available" instead. Respawning or repairing brings
-  the pages back. Every other page (ADI, ENG, HSI, HUD, SYS, MAIN, settings) never fails.
-
-### Immersion Options
-
-The **ON AT SPAWN** group: whether radar, engine, master arm and power start on when you spawn
-into a new aircraft. All four are ON by default, which matches the game's own behavior. Turn any
-of them off for more immersion — that system starts off, and you arm, start or power it up
-yourself.
-
-- **Radar**, **Engine** — start on or off. When you join someone else's server, the engine
-  starts on and switches off a moment later.
-- **Master Arm** — off means guns, missiles and bombs are blocked until you arm.
-- **Power** — off means no in-cockpit HUD until you power up.
-
-The in-flight ON/OFF binds for all four are in [Systems](#systems), so you can flip any of them
-mid-flight too.
-
 ## Systems
 
 ### Power, engine & radar
 
 Plain ON/OFF pairs — **Power ON / Power OFF**, **Engine ON / Engine OFF**, **Radar ON / Radar
-OFF** — on top of the [on-spawn settings](#immersion-options). The game already has a single
+OFF** — on top of the [on-spawn settings](settings.md#on-at-spawn). The game already has a single
 toggle for radar and engine; these set a state instead of flipping it.
 
 **Engine ON** works like the game's own engine key: on a landed cockpit spawn waiting for throttle
@@ -314,7 +263,7 @@ either mode, and bombs only cycle in A/G.
   neither showing lit already means ALL.
 
 [WPN](wpn.md)'s A/A · A/G controls mirror and drive the same state. With
-[HUD By Mode](#input--display) on, the mode also drives the HUD page's preset.
+[HUD By Mode](settings.md#input--display) on, the mode also drives the HUD page's preset.
 
 ### Weapons
 

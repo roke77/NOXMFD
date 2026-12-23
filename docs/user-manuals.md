@@ -46,8 +46,7 @@ pages got their own bullet, some got folded into another's paragraph). Two delib
   portals/corner grips), so a pilot picking a layout there finds out how to drive it in the same
   doc rather than being sent to a third page.
 
-Immersion Options stays a section inside the KEY manual, per the earlier "KEY includes everything"
-call — it's config that lives at the bottom of the KEY page itself.
+Immersion Options are ON/OFF settings on the SET page, so SET's manual covers them.
 
 ## The 24 documents
 
@@ -76,9 +75,10 @@ real NAV destination" still holds even though there's no `rates`/`RTS` destinati
 | 14 | `man/obj.md` | OBJ (MD group) |
 | 15 | `man/bdf.md` | BDF **and** PAL (MD group, same page) |
 | 16 | `man/hud.md` | HUD (CFG group) |
-| 17 | `man/keybinds.md` | KEY (CFG group) — binds, SOI, PAD cursor, Immersion Options, all as sections in one doc |
+| 17 | `man/keybinds.md` | KEY (CFG group) — binds, SOI, PAD cursor, all as sections in one doc |
 | 18 | `man/layouts.md` | LYT (CFG group) — CLASSIC (incl. its bezel/shell chrome) and F-35, both layouts fully explained |
 | 19 | `man/ui.md` | UI (CFG group) — colour themes, the themes folder, previews, colour rows and the SOI section |
+| 19b | `man/settings.md` | SET (CFG group) — the ON/OFF settings: Input & Display, On at spawn |
 | 20 | `man/sqd.md` | SQD |
 | 21 | `man/td.md` | TD (TGT sub-page, squad leaders) |
 | 22 | `man/doc.md` | DOC (MD group) — kneeboard documents |

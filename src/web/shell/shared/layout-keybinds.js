@@ -58,7 +58,7 @@
     const m = e.data;
     if (m && m.mfd === true && m.type === 'keybinds-config-push') applyConfig(m.data || {});
   });
-  // The KEY page, another document, turned this browser's remote listening on or off or picked its layer.
+  // Another document turned this browser's remote listening on or off (SET) or picked its layer (KEY).
   if (typeof window !== 'undefined') window.addEventListener('storage', function () { if (latest) applyConfig(latest); });
 
   function sendEdit(cmd, args) {

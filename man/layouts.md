@@ -111,7 +111,7 @@ flags.
 
 **LYT** (MAIN → **CFG** → **LYT**) is the layout manager, the same page in either layout: full view
 on CLASSIC, in the portal you open it from on F-35. Its labels are **MAIN** (back to MAIN) and the
-CFG switch to **HUD**, **KEY** and **[UI](ui.md)**. The page has three parts:
+CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The page has three parts:
 
 - **LAYOUTS** — the two layouts as cards, the one you are on lit. Tap the other to switch to it, or
   the lit one to go back to MAIN.

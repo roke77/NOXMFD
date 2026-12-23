@@ -25,9 +25,8 @@ rail starts collapsed when the pane is 1152px wide or less and follows the width
 name, description and the bound key/button). The button beside it listens for a key or joystick
 button and filters to exactly the binds using it: the key is read in the browser, the joystick
 button by the plugin's search probe (`keybind.arm-joy` with the reserved id `__search__`), which
-publishes it as `lastPress` in `/keybinds-config` instead of writing it into a bind. The column opens with **00 SETTINGS** — one
-tile per plain on/off setting — then the binds in six numbered groups in flight order: 01 Systems,
-02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. The groups are one
+publishes it as `lastPress` in `/keybinds-config` instead of writing it into a bind. The column holds the binds in six
+numbered groups in flight order: 01 Systems, 02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. The groups are one
 table (one row per function) under a single header that stays at the top while they scroll; a section header inside it can carry a note for behaviour shared by
 its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds-groups.js` maps the
 registry's sections (and a few bind ids, for the Power/Engine/Radar, Master Arm and combat-mode
@@ -98,16 +97,11 @@ Release, just one soft selection and no need to advance through a list.
 
 ### Immersion options (docs/radar-master-arms.md)
 
-The immersion start-state settings are tiles under **00 SETTINGS → ON AT SPAWN**, and their binds
+The immersion settings are on the SET page ([settings-page.md](settings-page.md)), and their binds
 are spread across the groups above (Power/Engine/Radar and Master Arm in 01 Systems, A/A and A/G in
 02 Combat) — see [docs/radar-master-arms.md](radar-master-arms.md) for the full design and known
 limitations (e.g. the dedicated-server gap for Engine).
 
-- **Four settings** (not binds — same shape as **Unfocused Input**): Radar, Engine, Master Arm and
-  Power on start. All default ON (today's behaviour); switch one OFF for the corresponding system to
-  start off on every new aircraft. **HUD By Mode** (INPUT & DISPLAY) makes combat mode drive the HUD page's own
-  filter presets; default OFF. **Battle Damage** (INPUT & DISPLAY) takes FCR/HSD/TGP offline with their
-  systems ([docs/battle-damage.md](battle-damage.md)); default OFF.
 - **Master Arm ON / OFF, Radar ON / OFF, Engine ON / OFF** — plain dedicated pairs, no tap/hold
   (the game already has its own single-toggle bind for Radar/Engine). Master Arm OFF blocks all
   gun/missile/bomb fire, including the stock trigger.
@@ -167,7 +161,7 @@ Capture is split by source, because each side can only see its own input:
 
 A press turns its cell and the function's name amber for a second, then they fade. Only the press counts:
 a HOTAS switch can stay on for good, and its cell would stay amber with it. Each cell with a value
-carries a `data-src` (`key:<key name>` or `<device id>:B<button>`), and a press is a string in the same form.
+carries a `data-src` (`key:<key name>`, `<device id>:B<button>` or `<device id>:A<axis>`), and a press is a string in the same form.
 
 - **Keys** come from the page's own `keydown`, and from the shell's document when the page is embedded,
   because the focus often stays there. A chord's cell takes the press from the bare key's, as in game.
@@ -175,24 +169,35 @@ carries a `data-src` (`key:<key name>` or `<device id>:B<button>`), and a press 
   `Keybinds.TrackPresses` reads them each frame into `PressedInputs`, but only within a second of the
   last `GET /keybinds-pressed`, so a closed KEY page costs nothing. The page asks every 100 ms and stops
   while hidden.
+- **Axes** come from the plugin the same way. One counts as pressed when it has moved by 0.05 on
+  Rewired's -1 to 1 scale, and for a second after that with every 0.01, so its cell stays lit while it
+  moves, ends on the value it stopped at, and a throttle at rest stays dark wherever it is. Where
+  it was is forgotten while no page asks or Rewired ignores the joysticks, and its first three frames
+  after that only set the starting point.
+- **The axis bar.** Each axis press carries its value, before `INV`, in the answer's `"ax"` object. The
+  cell shows it as a bar and a percentage after `INV`: from the middle for Cursor Horizontal/Vertical,
+  from the left end for Cursor Zoom Axis, whose position is the zoom level. The function decides which,
+  because Rewired reports sliders and sticks on the same scale. The page asks every 50 ms while an axis
+  moves, and CSS moves the bar between answers. A pane 860px wide or less shows the bar without the number.
 - **The answer** is `{"seq":N,"on":{"<press>":n}}`: the presses of the last second, each with its own
   number, and the latest number. The page shows the ones above the last `seq` it saw, so each shows once;
   the first answer only gives it that number. `"deaf":true` means Rewired is ignoring the joysticks
   because the game is unfocused with **UNFOCUSED INPUT** off.
 - The page scrolls to a new press only when none of its cells is in view, and not during a capture, a
   prompt or an open menu. Keys typed in the search box are no presses.
-- In the harness, `GET /__pressed?on=p1:B4,key:G` presses those once; `&deaf=1` adds that state.
+- In the harness, `GET /__pressed?on=p1:B4,p2:A3=0.42,key:G` presses those once; `&deaf=1` adds that state.
 
 To check in game: a button on each device lights its own column with the browser focused, a switch
-left on lights only when it is switched on, a key pressed with the game focused shows on another device's
+left on lights only when it is switched on, a bound axis shows a bar that follows it while it moves
+and not when the game gets the focus back, a key pressed with the game focused shows on another device's
 browser, and the note appears with **UNFOCUSED INPUT** off.
 
 ## Remote keybind listener
 
-The page also owns the opt-in **LISTEN FOR KEYBINDS (REMOTE)** setting. Unlike the bind registry
-and immersion toggles, this is deliberately per browser: `keybinds.js` stores it in
-`localStorage` under `noxmfd.remoteKeybinds.enabled` and notifies the parent shell with
-`postMessage`, so only that browser begins listening.
+The opt-in **REMOTE KEYBINDS** setting is on the SET page ([settings-page.md](settings-page.md)). It
+is deliberately per browser: `remote-keybinds.js` stores it in `localStorage` under
+`noxmfd.remoteKeybinds.enabled`, and the browser's other documents hear the change from the `storage`
+event. KEY reads it to show the input layer this browser uses.
 
 `src/web/services/remote-keybinds.js` owns one top-level bootstrap fetch, builds keyboard maps from
 the same configured bind ids, and distributes the snapshot to every loaded document. Later changes
@@ -203,7 +208,7 @@ held-state commands instead: `cursor.set` / `cursor.select` and `fire.set`, with
 expiry so a closed tab or lost keyup cannot leave an input stuck on.
 
 `/keybinds-config` also reports `remoteKeybindsSamePc`, computed from the request's remote address
-against loopback and local interface addresses. The KEY page shows a warning when true because the
+against loopback and local interface addresses. The SET page shows a warning when true because the
 game PC already polls the physical keyboard/HOTAS locally; enabling the browser listener on that
 same machine can send the same keypress twice.
 
