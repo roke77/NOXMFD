@@ -1382,8 +1382,8 @@ def _kb_connect(keys):
     KB_NEW_DEVICES[:] = [{"key": k, "name": _KB_DEVICE_NAMES[k]} for k in keys if k not in [d["home"] for d in KB_DEVICES]]
 
 
-# GET /keybinds-pressed: what the plugin sees held down. Set with /__pressed.
-KB_PRESSED = {"on": []}
+# GET /keybinds-pressed: the latest presses the plugin saw, each numbered. Made with /__pressed.
+KB_PRESSED = {"seq": 0, "on": {}}
 
 
 def _kb_devices(query=""):
@@ -1861,10 +1861,12 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(_keybinds_config(), 'application/json; charset=utf-8')
         if path == '/keybinds-pressed':
             return self._send(json.dumps(KB_PRESSED).encode('utf-8'), 'application/json; charset=utf-8')
-        if path == '/__pressed':   # ?on=d1:B5,key:G&deaf=1 — held until the next call
+        if path == '/__pressed':   # ?on=p1:B4,key:G&deaf=1 — presses each once
             q = urllib.parse.parse_qs(parsed.query)
-            KB_PRESSED.clear()
-            KB_PRESSED.update({"on": [s for s in q.get("on", [""])[0].split(",") if s]}, **({"deaf": True} if "deaf" in q else {}))
+            KB_PRESSED.update(on={}, deaf="deaf" in q)
+            for s in filter(None, q.get("on", [""])[0].split(",")):
+                KB_PRESSED["seq"] += 1
+                KB_PRESSED["on"][s] = KB_PRESSED["seq"]
             return self._send(json.dumps(KB_PRESSED).encode('utf-8'), 'application/json; charset=utf-8')
         if path == '/keybinds-export':
             return self._send(_keybinds_export(parsed.query), 'application/json; charset=utf-8')

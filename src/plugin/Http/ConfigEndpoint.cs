@@ -40,7 +40,7 @@ namespace NOXMFD
             finally { try { ctx.Response.Close(); } catch { } }
         }
 
-        // What is pressed right now, for the KEY page's highlight. Asked for about ten times a second.
+        // The latest key and joystick presses, for the KEY page's highlight. Asked for about ten times a second.
         internal static void ServeKeybindsPressed(HttpListenerContext ctx)
         {
             try { TelemetryServer.WriteJson(ctx, Keybinds.Pressed(), "/keybinds-pressed"); }

@@ -165,26 +165,27 @@ Capture is split by source, because each side can only see its own input:
 
 ## Pressed highlight
 
-A cell and its function's name are amber while its key or button is down. Each cell with a value carries a `data-src`
-(`key:<key name>` or `<device id>:B<button>`), and a press is a string in the same form.
+A press turns its cell and the function's name amber for a second, then they fade. Only the press counts:
+a HOTAS switch can stay on for good, and its cell would stay amber with it. Each cell with a value
+carries a `data-src` (`key:<key name>` or `<device id>:B<button>`), and a press is a string in the same form.
 
 - **Keys** come from the page's own `keydown`, and from the shell's document when the page is embedded,
   because the focus often stays there. A chord's cell takes the press from the bare key's, as in game.
 - **Joystick buttons**, and the bound keys while the game has focus, come from the plugin.
   `Keybinds.TrackPresses` reads them each frame into `PressedInputs`, but only within a second of the
   last `GET /keybinds-pressed`, so a closed KEY page costs nothing. The page asks every 100 ms and stops
-  while hidden. A press stays in the answer for 300 ms so a quick tap isn't missed between two requests.
-- **The answer** is `{"on":[…]}`, or `{}` until the first frame after a pause. What the first real answer
-  holds is a switch left on, not a new press, so the page lights it without scrolling to it. `"deaf":true`
-  means Rewired is ignoring the joysticks because the game is unfocused with **UNFOCUSED INPUT** off.
+  while hidden.
+- **The answer** is `{"seq":N,"on":{"<press>":n}}`: the presses of the last second, each with its own
+  number, and the latest number. The page shows the ones above the last `seq` it saw, so each shows once;
+  the first answer only gives it that number. `"deaf":true` means Rewired is ignoring the joysticks
+  because the game is unfocused with **UNFOCUSED INPUT** off.
 - The page scrolls to a new press only when none of its cells is in view, and not during a capture, a
   prompt or an open menu. Keys typed in the search box are no presses.
-- In the harness, `GET /__pressed?on=p1:B4,key:G` holds those down until the next call; `&deaf=1` adds
-  that state.
+- In the harness, `GET /__pressed?on=p1:B4,key:G` presses those once; `&deaf=1` adds that state.
 
-To check in game: a button on each device lights its own column with the browser focused, a quick tap
-shows, a key pressed with the game focused shows on another device's browser, and the note appears with
-**UNFOCUSED INPUT** off.
+To check in game: a button on each device lights its own column with the browser focused, a switch
+left on lights only when it is switched on, a key pressed with the game focused shows on another device's
+browser, and the note appears with **UNFOCUSED INPUT** off.
 
 ## Remote keybind listener
 

@@ -1525,19 +1525,19 @@ namespace NOXMFD
                    (edge ? Input.GetKeyDown(k) : Input.GetKey(k)) && ModifiersHeld(sc) && !Shadowed(bind, sc);
         }
 
-        // Tells an open KEY page which bound keys and which joystick buttons are down. Its browser reads
+        // Tells an open KEY page which bound keys and which joystick buttons go down. Its browser reads
         // the keyboard itself while it has focus; the keys here cover the game having it.
         private static void TrackPresses()
         {
             long now = NowMs();
             if (!PressedInputs.Watched(now) || !ReInput.isReady) return;
             foreach (BindDef b in _binds)
-                if (b.HasKey && KeyActive(b, edge: false)) PressedInputs.Down("key:" + InputLayerStore.KeyOf(null, b.Id), now);
+                if (b.HasKey && KeyActive(b, edge: true)) PressedInputs.Press("key:" + InputLayerStore.KeyOf(null, b.Id), now);
             IList<Joystick> joys = ReInput.controllers.Joysticks;
             for (int j = 0; j < joys.Count; j++)
                 for (int i = 0; i < joys[j].buttonCount; i++)
-                    if (joys[j].GetButton(i))
-                        foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Down(column + ":B" + i, now);
+                    if (joys[j].GetButtonDown(i))
+                        foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Press(column + ":B" + i, now);
             PressedInputs.Publish(now, !Application.isFocused && ReInput.configuration.ignoreInputWhenAppNotInFocus);
         }
 

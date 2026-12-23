@@ -878,25 +878,29 @@ function deviceNote(cls, text, actions) {
 }
 
 // ── Pressed highlight ────────────────────────────────────────────────────────────────────────
-// The cell of a key or joystick button is amber while it is down. Keys come from this browser while it
-// has focus. The plugin reports the joystick buttons, and the keys while the game has focus
-// (PressedInputs.cs). Both name a press the way a cell's data-src does.
+// A press lights its cells for a moment, however long it lasts: some HOTAS switches stay on for good.
+// Keys come from this browser while it has focus. The plugin reports the joystick buttons, and the keys
+// while the game has focus (PressedInputs.cs). Both name a press the way a cell's data-src does.
 var PRESSED_MS = 100;
-var keysDown = {};        // e.code → source
-var gameDown = null;      // the plugin's sources, null until it has answered
+var LIT_MS = 1000;
+var lit = {};             // source → the timer that ends its highlight
+var pressedSeq = null;    // the plugin's latest press seen, null until it has answered
 var deaf = false;         // joystick input doesn't reach the game now
 
 function paintPressed() {
-  var on = (gameDown || []).concat(Object.keys(keysDown).map(function (c) { return keysDown[c]; }));
-  cellsOf(null).forEach(function (c) { c.classList.toggle('pressed', on.indexOf(c.dataset.src) >= 0); });
+  cellsOf(null).forEach(function (c) { c.classList.toggle('pressed', c.dataset.src in lit); });
 }
 
 function cellsOf(sources) {
   return [].filter.call(rowsEl.querySelectorAll('.kb-cell[data-src]'), function (c) { return !sources || sources.indexOf(c.dataset.src) >= 0; });
 }
 
-// Brings a new press's cell into view, unless one of its cells is or something else is going on.
+// Also brings one of its cells into view, unless one is or something else is going on.
 function showPress(sources) {
+  sources.forEach(function (s) {
+    clearTimeout(lit[s]);
+    lit[s] = setTimeout(function () { delete lit[s]; paintPressed(); }, LIT_MS);
+  });
   paintPressed();
   if (kbCapture || capturing || conflict || !dlgEl.hidden || !menuEl.hidden) return;
   var moves = cellsOf(sources).map(outOfView);
@@ -917,7 +921,6 @@ function outOfView(cell) {
 }
 
 function onPressKey(e) {
-  if (e.type === 'keyup') { delete keysDown[e.code]; paintPressed(); return; }
   if (kbCapture || (e.target.closest && e.target.closest('input, select, textarea'))) return;
   // A chord's cell takes the press from the bare key's, as in game (KeybindsKeymap.eventKeys).
   var src = KeybindsKeymap.eventKeys(e).map(function (k) { return 'key:' + k; })
@@ -925,37 +928,26 @@ function onPressKey(e) {
   if (!src) return;
   // Space and the arrows would scroll the cell away. Tab, and a focused button's own keys, keep working.
   if (e.code !== 'Tab' && !(e.target.closest && e.target.closest('button, a'))) e.preventDefault();
-  if (e.repeat) return;
-  keysDown[e.code] = src;
-  showPress([src]);
+  if (!e.repeat) showPress([src]);
 }
 
 // In a shell the focus is often still on the shell's own document, so its keys count too.
-[window].concat(window.parent !== window ? [window.parent] : []).forEach(function (w) {
-  var clear = function () { keysDown = {}; paintPressed(); };
-  w.document.addEventListener('keydown', onPressKey);
-  w.document.addEventListener('keyup', onPressKey);
-  w.addEventListener('blur', clear);
-  window.addEventListener('pagehide', function () {
-    w.document.removeEventListener('keydown', onPressKey);
-    w.document.removeEventListener('keyup', onPressKey);
-    w.removeEventListener('blur', clear);
-  });
+[document].concat(window.parent !== window ? [window.parent.document] : []).forEach(function (d) {
+  d.addEventListener('keydown', onPressKey);
+  window.addEventListener('pagehide', function () { d.removeEventListener('keydown', onPressKey); });
 });
 
 function askPressed() {
   // A shell can keep this page loaded but hidden; then it has no width.
-  if (document.hidden || !mainEl.offsetWidth) { gameDown = null; setTimeout(askPressed, 500); return; }
+  if (document.hidden || !mainEl.offsetWidth) { pressedSeq = null; setTimeout(askPressed, 500); return; }
   fetch('/keybinds-pressed', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
-    var before = gameDown, isDeaf = !!p.deaf;
-    gameDown = p.on || null;
-    if (isDeaf !== deaf) { deaf = isDeaf; renderDeviceNotes(); }
-    // What is already down in the first answer, such as a switch left on, is no new press.
-    var fresh = before && gameDown ? gameDown.filter(function (s) { return before.indexOf(s) < 0; }) : [];
-    if (fresh.length) showPress(fresh); else paintPressed();
+    // The first answer only says where to start: its presses are from before the page was shown.
+    var fresh = pressedSeq === null ? [] : Object.keys(p.on).filter(function (s) { return p.on[s] > pressedSeq; });
+    pressedSeq = p.seq;
+    if (!!p.deaf !== deaf) { deaf = !!p.deaf; renderDeviceNotes(); }
+    if (fresh.length) showPress(fresh);
   }).then(function () { setTimeout(askPressed, PRESSED_MS); }, function () {
-    gameDown = null;
-    paintPressed();
+    pressedSeq = null;
     setTimeout(askPressed, 2000);
   });
 }

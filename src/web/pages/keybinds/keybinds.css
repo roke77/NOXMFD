@@ -341,7 +341,7 @@ html, body { overflow: hidden; }
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
-  transition: background-color 0.3s, color 0.3s;   /* a released key fades, so a quick tap is seen */
+  transition: background-color 0.3s, color 0.3s;   /* fades out after a press */
 }
 .kb-val:hover { border-color: var(--no-green-dim); }
 .kb-val.unbound { border-color: var(--no-panel-border); color: var(--no-green-mid); }
@@ -351,7 +351,7 @@ html, body { overflow: hidden; }
   animation: kb-blink 1s step-end infinite;
 }
 .kb-val.rejected { color: var(--no-red); border-color: var(--no-red); }
-/* Its key or button is down right now. The function's name goes with it. */
+/* Its key or button was just pressed. The function's name goes with it. */
 .kb-row:has(.kb-cell.pressed) .kb-name { color: var(--no-amber); transition: none; }
 .kb-cell.pressed .kb-val:not(.rejected):not(.capturing) {
   border: 1px solid var(--no-amber);

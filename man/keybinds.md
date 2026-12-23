@@ -68,8 +68,9 @@ name, and `SHIFT+G` is a different key from `G`.
 ### See what a button does
 
 Press any bound key or joystick/HOTAS button while KEY is open, with nothing to click first: every cell
-it is bound in turns amber, with the function's name, for as long as you hold it. If none of them is on screen, the list scrolls to
-one. A switch that stays on keeps its cell lit.
+it is bound in turns amber for a moment, with the function's name, and then fades. If none of them is on
+screen, the list scrolls to one. A toggle switch lights up when you switch it on, not for as long as it
+stays on.
 
 - **Nothing lights up** — that key or button isn't bound in the layer shown, or your search is hiding
   its function.
