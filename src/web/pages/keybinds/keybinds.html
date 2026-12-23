@@ -74,7 +74,10 @@
     <!-- Fixed above the scrolling column: it filters the binds below, not the rail. -->
     <div class="kb-find">
       <label class="kb-sr" for="kb-find">Find a function</label>
-      <input id="kb-find" type="search" placeholder="FIND FUNCTION OR KEY" autocomplete="off" spellcheck="false">
+      <div class="kb-find-box">
+        <input id="kb-find" type="search" placeholder="FIND FUNCTION OR KEY" autocomplete="off" spellcheck="false">
+        <button class="kb-find-clear" id="kb-find-clear" title="Clear the search" aria-label="Clear the search">×</button>
+      </div>
       <button class="kb-find-press" id="kb-find-press" title="Press a key or joystick button to list what it is bound to">FIND BY KEY PRESS</button>
     </div>
     <main class="kb-main" id="kb-main">

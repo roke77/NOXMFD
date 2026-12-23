@@ -30,8 +30,9 @@ the detail lives — what each bind does exactly, and when it does nothing.
   ![Collapsed sidebar](images/KEY_SIDEBAR_COLLAPSED.png)
 - **Search** — the box above the list filters it as you type. It matches a function's name, its
   description, and whichever key or button is bound to it, so `gear` finds the gear binds and
-  `j2` finds everything on your second stick. The settings tiles are hidden while you search. To
-  find what a particular key or button does, use [Find by key press](#find-by-key-press).
+  `j2` finds everything on your second stick. The settings tiles are hidden while you search. The
+  **×** at the right end of the box clears it. To find what a particular key or button does, use
+  [Find by key press](#find-by-key-press).
 - **Narrow displays** — at 860 px or less the descriptions are hidden and the columns tighten, so
   a phone or a small pane still shows every function and its binds. In the narrowest panes only the function
   stays in view while you scroll sideways.

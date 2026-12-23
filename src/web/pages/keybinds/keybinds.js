@@ -449,6 +449,13 @@ findEl.addEventListener('input', function () {
   render();
 });
 
+document.getElementById('kb-find-clear').onclick = function () {
+  findEl.value = query = '';
+  exactBinding = null;
+  render();
+  findEl.focus();
+};
+
 // ── Find by key press ────────────────────────────────────────────────────────────────────────
 // The button listens like a bind cell: a keyboard key is read here, a joystick button by the
 // plugin's search probe (keybind.arm-joy with SEARCH_ID). Whichever comes first fills the search.
