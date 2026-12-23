@@ -63,8 +63,7 @@ namespace NOXMFD
         // source, Radar.IsJammed() doesn't remember it — so we hook every radar-equipped unit once
         // and remember its last jammer. Radar.IsJammed() (polled fresh each scan) gates whether a
         // unit is CURRENTLY jammed; _jammedBy just answers "by whom" once it is.
-        // Hooked units are never unhooked (a despawned unit's entry just sits inert) — bounded by
-        // total units spawned in one mission, not worth pruning for a HOTAS MFD mod.
+        // Never unsubscribed: Unit.OnDestroy clears onJam itself. DropDestroyedUnits removes the entries.
         private readonly HashSet<Unit> _jamHooked = new HashSet<Unit>();
         private readonly Dictionary<Unit, Unit> _jammedBy = new Dictionary<Unit, Unit>();
 
@@ -79,7 +78,7 @@ namespace NOXMFD
         // position already freezes once a datalink track goes stale (TrackingInfo.GetPosition()
         // keeps returning lastKnownPosition), but heading was still read live every frame, which
         // could reveal a maneuver the faction's tracking database no longer actually knows about.
-        // Same unpruned-cache tradeoff as _jammedBy above.
+        // DropDestroyedUnits removes the entries of destroyed units.
         private readonly Dictionary<Unit, float> _lastHeading = new Dictionary<Unit, float>();
 
         // fresh: true while the contact should track the unit's live heading (friendly, actively
@@ -288,6 +287,8 @@ namespace NOXMFD
                     u.onJam += e => _jammedBy[jammed] = e.jammingUnit;
                 }
             }
+
+            DropDestroyedUnits();
 
             _assets.CaptureMissileWarningIcon();   // one-time: the real missile-warning sprite for the MAP page
             _assets.TryCaptureVehicleTypeIcons();  // one-time per type: the TGT page's vehicle-filter icons
@@ -1842,6 +1843,26 @@ namespace NOXMFD
             if (_jammedBy.TryGetValue(u, out Unit source) && source != null && !source.disabled)
                 jammedBy = source.persistentID.Id;
             return true;
+        }
+
+        // Destroyed units compare equal to null but stay in the caches keyed by them, so without this a
+        // long mission keeps every unit it ever spawned.
+        private readonly List<Unit> _destroyedScratch = new List<Unit>();
+        private void DropDestroyedUnits()
+        {
+            _jamHooked.RemoveWhere(u => u == null);
+            DropDestroyedKeys(_jammedBy);
+            DropDestroyedKeys(_lastHeading);
+        }
+
+        // Two passes because a Dictionary can't be modified while it is enumerated.
+        private void DropDestroyedKeys<T>(Dictionary<Unit, T> map)
+        {
+            _destroyedScratch.Clear();
+            foreach (Unit u in map.Keys)
+                if (u == null) _destroyedScratch.Add(u!);
+            foreach (Unit u in _destroyedScratch) map.Remove(u);
+            _destroyedScratch.Clear();
         }
 
         private void OnDestroy()
