@@ -267,11 +267,9 @@ namespace NOXMFD
                 { "inputdevice.assign",  e => Log("device-assign",  e.group, InputLayerStore.Assign(e.layer, e.group, e.text, e.on)) },
                 { "inputdevice.release", e => Log("device-release", e.group, InputLayerStore.Release(e.group)) },
                 { "inputdevice.import",  e => { if (!InputLayerStore.ImportDevices(e.layer, e.text, out string error)) Plugin.Log?.LogWarning($"[NOXMFD] device import refused: {error}."); } },
-                // Input-while-unfocused toggle — the /keybinds page's first entry, not a bind (no
-                // key/joy/axis source of its own).
+                // The SET page's ON/OFF settings (docs/settings-page.md): input while unfocused first.
                 { "keybind.set-bg-input", e => Keybinds.SetBackgroundInput(e.on) },
-                // Immersion start-state toggles — the KEY page's other non-bind rows, same shape as
-                // keybind.set-bg-input.
+                // Immersion start-state settings.
                 { "keybind.set-radar-on-start",       e => ImmersionConfig.SetRadarOnOnStart(e.on) },
                 { "keybind.set-engine-on-start",      e => ImmersionConfig.SetEngineOnOnStart(e.on) },
                 { "keybind.set-master-arms-on-start", e => ImmersionConfig.SetMasterArmsOnOnStart(e.on) },

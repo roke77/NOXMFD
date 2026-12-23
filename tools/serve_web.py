@@ -1566,7 +1566,7 @@ KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "label": "",
 
 # Battle damage (docs/battle-damage.md): the per-system status BattleDamage.cs pushes as the
 # "sysdmg" SSE event. No game to shoot at, so GET /__sysdmg?radar=fail&tgp=ok&laser=fail sets it;
-# "on" follows the KEY page's BATTLE DAMAGE toggle like the plugin's.
+# "on" follows the SET page's BATTLE DAMAGE toggle like the plugin's.
 SYSDMG = {"radar": "ok", "tgp": "ok", "laser": "ok"}
 
 

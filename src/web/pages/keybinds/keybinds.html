@@ -10,8 +10,8 @@
 
   Fetch-driven like /hud: polls /keybinds-config (the plugin's bind registry) and POSTs
   keybind.* commands (send-command.js → CommandDispatcher). Layout: a header, a section rail
-  (group/section links), the input layer and search rows, and one scrolling column — SETTINGS tiles first, then the
-  binds grouped into numbered flight-order groups. All of it is built by keybinds.js.
+  (group/section links), the input layer and search rows, and one scrolling column of binds in
+  numbered flight-order groups. All of it is built by keybinds.js.
 
   Capture is split by source:
     keyboard — captured HERE (focus is on the browser, the game never sees the key): click the
@@ -28,7 +28,6 @@
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
 <link rel="stylesheet" href="/assets/shared/page-chrome.css">
-<link rel="stylesheet" href="/assets/shared/lit-panel.css">
 <link rel="stylesheet" href="/assets/shared/preset-dialog.css">
 <link rel="stylesheet" href="/assets/pages/keybinds/keybinds.css">
 </head>
@@ -81,9 +80,6 @@
       <button class="kb-find-press" id="kb-find-press" title="Press a key or joystick button to list what it is bound to">FIND BY KEY PRESS</button>
     </div>
     <main class="kb-main" id="kb-main">
-      <!-- Plain on/off settings, not binds — no key/joy/axis source of their own, so they're
-           tiles above the table. Built by keybinds.js from /keybinds-config. -->
-      <section id="kb-settings"></section>
       <div id="kb-rows"><!-- built by keybinds.js from /keybinds-config --></div>
       <div class="kb-none" id="kb-none">NO MATCHING FUNCTION</div>
     </main>

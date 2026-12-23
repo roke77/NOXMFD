@@ -44,7 +44,7 @@ heading reads **PRESETS (hold to save)**.
   become the current preset.
 - Presets are separate from the mode buttons below: a mode applies one of the game's own built-in
   presets (NAV/GUN/A2A/A2G/EW/LOG); these 5 are your own, named by you.
-- See [KEY](keybinds.md#immersion-options)'s **Force HUD filters on combat mode** setting for how
+- See [SET](settings.md#input--display)'s **HUD By Mode** setting for how
   switching weapons mode to A/A or A/G can automatically apply the matching mode here.
 
 ## Mode

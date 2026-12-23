@@ -109,8 +109,7 @@ function fullViewSlot(i) { return i < 6 ? { bank: 'left', index: i } : { bank: '
 // that wants more names them itself.
 const BEZEL_EXTRAS = {
   // CFG, MD, RDR and SQD — the layout-owned MAIN items the six shared NAV items don't
-  // cover. CFG opens the CFG group (HUD/KEY/LYT/RTS — cfg-rates experiment issue #39, HUD joined
-  // that group and, like RTS, has no MAIN entry of its own anymore), landing on HUD by default
+  // cover. CFG opens the CFG group (HUD/KEY/LYT/SET/UI), landing on HUD by default
   // (mirrors MD's own sibling group below: action names whichever sibling is the landing page,
   // same as MD staying 'akf'); MD (Mission Data) folds AKF/MIS/OBJ/BDF/PAL together
   // — landing on AKF by default (issue #34 follow-up; the other four are a switch away via
@@ -427,7 +426,7 @@ const AVIONICS_PAGES = ['adi', 'afm', 'hsi', 'avn'];
 // Not the pages that lay themselves out against the bezel keys (AFM, WPN) or are pictures the
 // labels sit on (MAP, TGP, RWR, RDR/HSD).
 const LABEL_INSET_PAGES = { adi: 1, hsi: 1, avn: 1, wpt: 1, rtd: 1, spd: 1, tgt: 1, td: 1, sqd: 1, akf: 1, bdf: 1,
-                            pal: 1, mis: 1, obj: 1, lyt: 1, keys: 1, hud: 1, ui: 1 };
+                            pal: 1, mis: 1, obj: 1, lyt: 1, keys: 1, hud: 1, set: 1, ui: 1 };
 function syncLabelInset(iframe, page) {
   iframe.classList.toggle('label-inset', !!LABEL_INSET_PAGES[page] || ExtNav.isExtensionPage(page));
 }
@@ -466,7 +465,7 @@ new MutationObserver(function (records) {
   if (labelsChanged) fitLabelGutters();
 }).observe(overlayEl, { childList: true, subtree: true, attributeFilter: ['class'] });
 
-function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'ui' || ExtNav.isExtensionPage(p); }
+function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'set' || p === 'ui' || ExtNav.isExtensionPage(p); }
 
 // The item count on each MAIN split page. Unlike WPN, MAIN reserves no fixed back-slot: PREV anchors
 // the first key only on pages past the first, NEXT the last key only on pages before the last, and
@@ -1957,6 +1956,8 @@ function showPage(name) {
   if (name === 'hud') { showFramePage('hud'); forwardHudOptionsToFrame(); }
   // KEY bootstraps itself, then receives the same configuration push shared shell services use.
   if (name === 'keys') showFramePage('keys');
+  // SET (docs/settings-page.md) reads the same configuration push.
+  if (name === 'set') showFramePage('set');
   // UI (issue #105) bootstraps from GET /themes, then follows the relayed themes push.
   if (name === 'ui') { showFramePage('ui'); forwardThemesToFrame(); }
   // MAP's and TGP's own CFG pages render in #page-frame too — same self-driven shape as KEY/HUD:
@@ -2708,6 +2709,7 @@ function mfdButton(el) {
       break;
     case 'hud':  showPage('hud');  break;
     case 'keys':  showPage('keys');  break;
+    case 'set':   showPage('set');   break;
     case 'ui':    showPage('ui');    break;
     case 'mapcfg': showPage('mapcfg'); break;
     case 'tgpcfg': showPage('tgpcfg'); break;

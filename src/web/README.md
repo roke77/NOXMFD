@@ -82,6 +82,8 @@ src/web/
                                            # width and spacing options; bootstraps from
                                            # GET /themes, then the shell's relayed 'themes-push'
             ui-tokens.js  .test.js        # the editable tokens, kept in step with ThemeColors.Tokens (C#)
+    set/    set.html  set.css  set.js     # CFG > SET ON/OFF settings (docs/settings-page.md), from the
+                                           # shell's relayed 'keybinds-config-push'
     wpn/  tgt/  tgp/  avn/  afm/  adi/  hsi/  rwr/  rdr/  hsd/  hud/  bdf/  mis/  obj/  akf/  mapcfg/  tgpcfg/
     doc/                                       # reactive MFD pages, one folder each (bdf.js doubles as PAL, ?pal;
                                                # akf = kill feed/session stats docs/akf-page.md; mapcfg/tgpcfg =
@@ -258,7 +260,7 @@ selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps i
 - **Remote keybinds:** `src/web/services/remote-keybinds.js` is loaded by shells and standalone
   pages. A shell consumes the initial SSE snapshot (with a one-shot timeout fallback); a standalone
   page makes one `/keybinds-config` bootstrap request. The top-level copy distributes that snapshot
-  and later SSE changes to every iframe. When the per-browser KEY toggle is on, each
+  and later SSE changes to every iframe. When the per-browser REMOTE KEYBINDS setting (SET page) is on, each
   focused document translates configured keys into `/command` posts and uses explicit held-state
   commands for cursor/fire actions so browser keyup/blur can release them.
 

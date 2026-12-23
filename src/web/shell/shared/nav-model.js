@@ -160,7 +160,7 @@
       { label: 'PAL',  action: 'pal', mark: true },
       { label: 'DOC',  action: 'doc' },
     ],
-    // CFG folds HUD, KEY, LYT and UI under one MAIN entry, same pattern as BDF/PAL/MIS/OBJ above.
+    // CFG folds HUD, KEY, LYT, SET and UI under one MAIN entry, same pattern as BDF/PAL/MIS/OBJ above.
     // LYT is the layout manager page (docs/lyt-rework.md), NAV.lyt below. The
     // TLM/TGP refresh-rate sliders live on MAP's and TGP's own CFG items instead (NAV.map/NAV.tgp
     // above, NAV.mapcfg/NAV.tgpcfg below), since each one only ever matters to a single page.
@@ -169,6 +169,7 @@
       { label: 'HUD',  action: 'hud', mark: true },
       { label: 'KEY',  action: 'keys' },
       { label: 'LYT',  action: 'lyt'  },
+      { label: 'SET',  action: 'set'  },
       { label: 'UI',   action: 'ui'   },
     ],
     keys: [
@@ -176,14 +177,25 @@
       { label: 'HUD',  action: 'hud' },
       { label: 'KEY',  action: 'keys', mark: true },
       { label: 'LYT',  action: 'lyt'  },
+      { label: 'SET',  action: 'set'  },
       { label: 'UI',   action: 'ui'   },
     ],
-    // UI (issue #105): the colour themes panel, the CFG group's fifth page.
+    // SET (docs/settings-page.md): the plain ON/OFF settings.
+    set: [
+      { label: 'MAIN', action: 'main' },
+      { label: 'HUD',  action: 'hud' },
+      { label: 'KEY',  action: 'keys' },
+      { label: 'LYT',  action: 'lyt'  },
+      { label: 'SET',  action: 'set', mark: true },
+      { label: 'UI',   action: 'ui'   },
+    ],
+    // UI (issue #105): the colour themes panel.
     ui: [
       { label: 'MAIN', action: 'main' },
       { label: 'HUD',  action: 'hud' },
       { label: 'KEY',  action: 'keys' },
       { label: 'LYT',  action: 'lyt'  },
+      { label: 'SET',  action: 'set'  },
       { label: 'UI',   action: 'ui', mark: true },
     ],
     lyt: [
@@ -191,6 +203,7 @@
       { label: 'HUD',  action: 'hud' },
       { label: 'KEY',  action: 'keys' },
       { label: 'LYT',  action: 'lyt', mark: true },
+      { label: 'SET',  action: 'set'  },
       { label: 'UI',   action: 'ui'   },
     ],
     wpn: [],

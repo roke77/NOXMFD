@@ -36,6 +36,7 @@
     mis:  '/mis',
     obj:  '/obj',
     keys: '/keybinds',
+    set:  '/set',
     ui:   '/ui',
     wpt: '/wpt',
     // Route and steer-point details (docs/wpt-rework.md) — one page, two views, the same way /bdf
@@ -86,6 +87,7 @@
     obj:  '/obj?bare',
     hud:  '/hud?bare',
     keys: '/keybinds?bare',
+    set:  '/set?bare',
     ui:   '/ui?bare',
     wpt: '/wpt?bare',
     rtd: '/rtd?bare',
@@ -127,6 +129,7 @@
     obj:  '/obj',
     hud:  '/hud',
     keys: '/keybinds',
+    set:  '/set',
     ui:   '/ui',
     wpt: '/wpt',
     rtd: '/rtd',

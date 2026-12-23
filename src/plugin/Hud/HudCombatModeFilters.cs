@@ -82,7 +82,7 @@ namespace NOXMFD
             opt.ApplyHUDSettings();
         }
 
-        // Gated on ImmersionConfig.HudFiltersOnCombatMode (KEY page, default OFF) — a pilot who
+        // Gated on ImmersionConfig.HudFiltersOnCombatMode (SET page, default OFF) — a pilot who
         // hasn't opted in gets no HUD change at all on a mode switch (UndoNativeAutoToggleIfOff
         // above handles the one indirect way it could still happen); CaptureIfIdle/EnsureBootstrap
         // keep running regardless, so the baseline is already warm the moment this gets turned on

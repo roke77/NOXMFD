@@ -73,7 +73,7 @@ for (const [page, label] of [['adi', 'ADI'], ['avn', 'ENG'], ['hsi', 'HSI'], ['a
 // rather than wherever the generic sweep would put it (mfd.js's dedicated 'tgp' branch).
 assert.deepStrictEqual(NAV.tgp, [ { label: 'MAIN', action: 'main' }, { label: 'CFG', action: 'tgpcfg' } ]);
 
-// CFG group: HUD/KEY/LYT/UI folded together, same shape as BDF/PAL/MIS/OBJ below (reached from MAIN
+// CFG group: HUD/KEY/LYT/SET/UI folded together, same shape as BDF/PAL/MIS/OBJ below (reached from MAIN
 // via CFG — mfd.js BEZEL_EXTRAS.main, action now 'hud'), LYT included. The TLM/TGP refresh-rate sliders live on
 // NAV.mapcfg/NAV.tgpcfg below instead, not in this group.
 assert.deepStrictEqual(NAV.hud, [
@@ -81,6 +81,7 @@ assert.deepStrictEqual(NAV.hud, [
   { label: 'HUD',  action: 'hud', mark: true },
   { label: 'KEY',  action: 'keys' },
   { label: 'LYT',  action: 'lyt'  },
+  { label: 'SET',  action: 'set'  },
   { label: 'UI',   action: 'ui'   },
 ]);
 assert.deepStrictEqual(NAV.keys, [
@@ -88,6 +89,15 @@ assert.deepStrictEqual(NAV.keys, [
   { label: 'HUD',  action: 'hud' },
   { label: 'KEY',  action: 'keys', mark: true },
   { label: 'LYT',  action: 'lyt'  },
+  { label: 'SET',  action: 'set'  },
+  { label: 'UI',   action: 'ui'   },
+]);
+assert.deepStrictEqual(NAV.set, [
+  { label: 'MAIN', action: 'main' },
+  { label: 'HUD',  action: 'hud' },
+  { label: 'KEY',  action: 'keys' },
+  { label: 'LYT',  action: 'lyt'  },
+  { label: 'SET',  action: 'set', mark: true },
   { label: 'UI',   action: 'ui'   },
 ]);
 assert.deepStrictEqual(NAV.ui, [
@@ -95,6 +105,7 @@ assert.deepStrictEqual(NAV.ui, [
   { label: 'HUD',  action: 'hud' },
   { label: 'KEY',  action: 'keys' },
   { label: 'LYT',  action: 'lyt'  },
+  { label: 'SET',  action: 'set'  },
   { label: 'UI',   action: 'ui', mark: true },
 ]);
 assert.deepStrictEqual(NAV.lyt, [
@@ -102,6 +113,7 @@ assert.deepStrictEqual(NAV.lyt, [
   { label: 'HUD',  action: 'hud' },
   { label: 'KEY',  action: 'keys' },
   { label: 'LYT',  action: 'lyt', mark: true },
+  { label: 'SET',  action: 'set'  },
   { label: 'UI',   action: 'ui'   },
 ]);
 assert.ok(!('rates' in NAV), 'NAV.rates must not exist — its two settings moved to NAV.mapcfg/NAV.tgpcfg');

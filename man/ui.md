@@ -1,7 +1,7 @@
 # UI
 
-Display settings, reached from MAIN's CFG key alongside [HUD](hud.md), [KEY](keybinds.md) and
-[LYT](layouts.md).
+Display settings, reached from MAIN's CFG key alongside [HUD](hud.md), [KEY](keybinds.md),
+[LYT](layouts.md) and [SET](settings.md).
 
 ## THEMES
 

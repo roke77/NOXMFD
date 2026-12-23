@@ -124,9 +124,8 @@
   // bezel is unaffected (there CFG, MD, RDR and SQD are their own BEZEL_EXTRAS keys). Each of
   // these has an F35_PAGES entry and renders as a real page (docs/bdf-page.md, src-architecture.md).
   // CFG, MD, RDR and SQD are frame pages with an F35_PAGES entry — CFG opens the CFG group
-  // (HUD/KEY/LYT/RTS — cfg-rates experiment issue #39), landing on HUD by default (mirrors MD
-  // staying 'akf' — the action names whichever sibling is the landing page; HUD joined this group
-  // and no longer has a MAIN entry of its own, same as RTS). LYT in that group opens the LYT page
+  // (HUD/KEY/LYT/SET/UI), landing on HUD by default (mirrors MD staying 'akf' — the action names
+  // whichever sibling is the landing page). LYT in that group opens the LYT page
   // in the portal it was pressed in, like any other page. All match where the bezel keeps them
   // — MAIN — so a pilot finds the same names in the same place in either layout.
   //
@@ -294,7 +293,7 @@
   // extension pages join them in renderNav.
   const UPRIGHT_LABELS = { adi: true, afm: true, hsi: true, avn: true, tgt: true, td: true, sqd: true,
                            wpt: true, rtd: true, spd: true, akf: true, bdf: true, pal: true, mis: true,
-                           obj: true, keys: true, hud: true, ui: true, lyt: true };
+                           obj: true, keys: true, hud: true, set: true, ui: true, lyt: true };
 
   const slices  = Object.create(null);   // the tap's latest message, by type — shared by all portals
   // Not the source of orientation — a portal measures its own box for that (forwardOrientation).

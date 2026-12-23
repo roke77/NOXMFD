@@ -16,7 +16,7 @@ Two bezel controls next to the weapon list. **ARM** lights up when Master Arm is
 lights up when it's off — click either to switch. While it's off, guns, missiles, and bombs are
 all blocked from firing (including the stock keybind), and the page shows a full-screen SAFE
 warning until it's back on. Also has its own dedicated keybinds — see
-[Immersion Options](keybinds.md#immersion-options).
+[Master arm](keybinds.md#master-arm).
 
 ## Combat mode — A/A · A/G
 
@@ -26,7 +26,7 @@ Click one to lock into that mode — its label lights up.
 
 There's no ALL button here: clicking A/A or A/G only ever picks one of the two restricted modes.
 To clear back to ALL (unrestricted), hold either mode's keybind — see
-[Immersion Options](keybinds.md#immersion-options).
+[Combat mode](keybinds.md#combat-mode).
 
 ## Narrow screens
 

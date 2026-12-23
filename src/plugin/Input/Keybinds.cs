@@ -706,8 +706,7 @@ namespace NOXMFD
             _ => null,
         };
 
-        // "Input when unfocused" — a plain toggle, not a bind, so the /keybinds page renders it above
-        // the table rather than as a row. BackgroundInput is read once to build the page's initial
+        // "Input when unfocused" — a plain toggle, not a bind, set on the SET page. BackgroundInput is read once to build the page's initial
         // state; SetBackgroundInput is the write, applied live next Poll() by ApplyBackgroundInput.
         internal static bool BackgroundInput => _bgInput?.Value ?? false;
         internal static void SetBackgroundInput(bool on)
