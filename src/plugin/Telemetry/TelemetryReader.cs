@@ -334,6 +334,7 @@ namespace NOXMFD
                 _assets.TryCaptureCmIcons(ac);
                 _assets.TryLogPartLayout(ac);
                 _assets.TryLogWeaponInfo(ac);
+                _assets.UpdateFailureIndicators(ac);   // before the capture, whose log line lists them
                 _assets.TryCaptureAirframe(ac);
                 _assets.TryCaptureFrontalSilhouette(ac);
                 var pylonStates = _assets.ReadFrontalMarkerStates(ac);
@@ -1670,7 +1671,7 @@ namespace NOXMFD
 
         // Returns the names of all currently-active failure indicators (e.g. "L ENG FIRE",
         // "FUEL LOW"). The cached list of GameObjects comes from StatusDisplay's
-        // failureIndicators field captured at airframe-capture time; the game flips activeSelf
+        // failureIndicators field, re-read for each new aircraft; the game flips activeSelf
         // on the matching GO when an IReportDamage event fires.
         private string[] BuildFailures()
         {

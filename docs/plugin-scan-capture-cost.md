@@ -2,9 +2,10 @@
 
 Four reported issues, all in the plugin's 1 Hz world scan (`TelemetryReader.ScanWorld`) and the
 one-shot asset capture it drives (`AssetCapture`, `SpriteCapture`). Issue 4 also drops hidden
-buildings from the contacts; otherwise none changes what the MFD pages show. Each targets main-thread cost or memory that grows over a mission. Each section states the
-problem, the proposed change, the reasoning behind it, and what checking it against the current code
-and the decompiled game (`_scratch/full/`) turned up.
+buildings from the contacts; otherwise none changes what the MFD pages show. Each targets main-thread
+cost or memory that grows over a mission. Each section states the problem, the proposed change, the
+reasoning behind it, and what checking it against the current code and the decompiled game
+(`_scratch/full/`) turned up.
 
 | # | Issue | Files | Size |
 |---|-------|-------|------|
@@ -250,8 +251,8 @@ own flag.
 Issues 2 to 4 touch code only a running game exercises:
 
 1. Nothing to check: captures start when requested.
-2. The AVN silhouette and failure messages appear after the first spawn, and after switching to
-   another aircraft type.
+2. The AVN silhouette and failure messages appear after the first spawn, after switching to another
+   aircraft type, and after respawning in the same type.
 3. A long mission with respawns and jamming: jammer attribution on contacts still works, and nothing
    is logged from `ScanWorld`.
 4. MAP, TGT, RDR, HSD and the PITBULL cue show the same contacts as the game's own map, in
