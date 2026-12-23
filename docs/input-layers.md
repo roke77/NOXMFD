@@ -119,7 +119,13 @@ change. `Poll` reads that list, so its per-frame cost stays one comparison per l
 - The **INPUT LAYER** row above it picks the layer (for the game, or for this browser when it listens
   remotely), and has NEW (a copy or empty), RENAME, DELETE, EXPORT and IMPORT.
 - A controller's header shows its number, its name and whether it is connected. The number is its place in
-  the file, so it doesn't change between boots. The header's menu has RENAME, USE BINDS FROM… and REMOVE.
+  the file, so it doesn't change between boots. The header's menu has RENAME, USE BINDS FROM…,
+  HIDE and RESET.
+- HIDE leaves the column out and changes nothing else, so a hidden connected controller's binds still fire.
+  A HIDDEN button in the INPUT LAYER row brings columns back. It is saved per device (`hidden`): 1 = hidden
+  while unplugged, which ends when the controller is connected, 2 = hidden until shown.
+- RESET clears the controller's binds in the shown layer or in every layer, after a prompt that starts on
+  CANCEL. A known controller is never forgotten, so unplugging one can't lose its binds.
 - A connected controller the store doesn't know is a column marked **NEW**. It is stored once something is
   bound on it.
 - USE BINDS FROM… asks **COPY** (the same binds in this layer) or **SAME DEVICE** (the binds in every layer
@@ -198,7 +204,9 @@ In game:
    change at once.
 8. A browser on another PC with REMOTE KEYBINDS on picks its own layer: its keys follow that layer and the
    game's stay.
-9. Reinstall the previous version: the keybinds from before the update are there.
+9. Hide an unplugged device, then plug it in: its column returns. Hide a connected one: its buttons still
+   work, also after a restart.
+10. Reinstall the previous version: the keybinds from before the update are there.
 
 ## Not in this
 

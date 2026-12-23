@@ -170,8 +170,9 @@ namespace NOXMFD
                 if (_assigned.Own[d] < 0) continue;
                 InputDevice p = _known[_assigned.Own[d]];
                 DeviceId was = p.Identity, now = _connected[d];
-                learned |= p.LegacyNum != 0;
+                learned |= p.LegacyNum != 0 || p.Hidden == Hidden.UntilConnected;
                 p.LegacyNum = 0;
+                if (p.Hidden == Hidden.UntilConnected) p.Hidden = Hidden.No;
                 // A pad's identity is only its slot, so another slot is used but not recorded: the pad
                 // in the recorded slot may still be on its way during startup.
                 if (now.IsXInput && was.Guid != now.Guid) continue;
@@ -208,11 +209,26 @@ namespace NOXMFD
             return Commit();
         }
 
-        // Forgets a device and its binds in every layer.
-        internal static bool Remove(string? id)
+        // Leaves a device's column out of the KEY page, or shows it again. One hidden while unplugged
+        // comes back by itself when it is connected. A connected device not known yet is added, so the
+        // choice is remembered.
+        internal static bool Hide(string? id, bool hide)
         {
-            if (Device(id) is not InputDevice p) return false;
-            Forget(p);
+            int joy = JoyOf(id);
+            InputDevice? p = Device(id) ?? (joy >= 0 ? OwnDevice(joy) : null);
+            if (p == null || p.IsAny) return false;
+            p.Hidden = !hide ? Hidden.No : joy >= 0 ? Hidden.Yes : Hidden.UntilConnected;
+            return Commit();
+        }
+
+        // Clears a device's binds in one layer or in all of them. The device itself stays known.
+        internal static bool Reset(string? layerId, string? id, bool everyLayer)
+        {
+            InputLayer? layer = Layer(layerId);
+            if (layer == null || Device(id) is not InputDevice p) return false;
+            foreach (InputLayer l in _layers) if (everyLayer || l == layer) l.Binds.Remove(p.Id);
+            // With no binds left there is nothing to run on the device that holds its old number.
+            if (everyLayer) p.LegacyNum = 0;
             return Commit();
         }
 
@@ -231,6 +247,7 @@ namespace NOXMFD
             if (own == from || (!copy && Array.IndexOf(_assigned.Own, _known.IndexOf(from)) >= 0)) return false;
             // Either answer settles what a carried-over device's binds belong to.
             from.LegacyNum = 0;
+            if (!copy) from.Hidden = Hidden.No;   // it takes the place of a column that was in view
             if (copy) InputDevices.Fill(layer.On(own ?? OwnDevice(joy)), layer.On(from));
             else if (own == null) from.Identity = _connected[joy];
             else

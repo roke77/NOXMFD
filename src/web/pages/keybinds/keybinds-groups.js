@@ -52,10 +52,11 @@
 
   // The table's device columns: the connected devices, those with no binds yet last, then the unplugged
   // ones, so the column that stays in view is one in use. ANY DEVICE ends the list when a bind answers
-  // to every controller. `n` is the source's d (-1 = none yet),
+  // to every controller. Hidden devices are left out. `n` is the source's d (-1 = none yet),
   // `id` what a command names the device by.
   function columns(binds, devices, newDevices) {
-    const cols = devices.map(function (d, i) { return { n: i + 1, id: d.id, name: d.name, device: d.device, on: !!d.on }; });
+    const cols = devices.map(function (d, i) { return { n: i + 1, id: d.id, name: d.name, device: d.device, on: !!d.on, hidden: !!d.hidden }; })
+      .filter(function (c) { return !c.hidden; });
     newDevices.forEach(function (n) { cols.push({ n: -1, id: n.key, name: n.name, device: n.name, on: true, isNew: true }); });
     cols.sort(function (a, b) { return b.on - a.on; });
     if (binds.some(function (b) { return !!sourceOn(b, 0); })) cols.push({ n: 0, id: 'any', name: 'Any device', device: '', on: true });

@@ -99,6 +99,7 @@ const ids = (list) => list.map(c => [c.n, c.id, c.on]);
 assert.deepStrictEqual(ids(columns(cfgBinds, devices, [{ key: 'k9', name: 'New' }])), [[1, 'p1', true], [-1, 'k9', true], [2, 'p2', false]]);
 assert.deepStrictEqual(ids(columns([{ id: 'x', joy: [{ d: 0, b: 4 }] }], [], [])), [[0, 'any', true]]);
 assert.deepStrictEqual(columns(cfgBinds, [], []), []);
+assert.deepStrictEqual(ids(columns(cfgBinds, [Object.assign({ hidden: true }, devices[0]), devices[1]], [])), [[2, 'p2', false]], 'a hidden one keeps its number');
 assert.strictEqual(sourceOn(cfgBinds[0], 2).b, 0, 'button 0 is found');
 assert.strictEqual(sourceOn(cfgBinds[0], 3), null);
 assert.strictEqual(sourceOn(cfgBinds[2], 1), null, 'a key-only row has no source');

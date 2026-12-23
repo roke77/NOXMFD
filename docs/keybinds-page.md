@@ -41,7 +41,7 @@ pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER grou
 | **One per device** | that device's button as `B<button>`; click to arm capture on that device only, `×` clears |
 
 Every known device has a column, connected or not. The table scrolls sideways; the function, keyboard
-and first device columns are sticky. A header's menu renames, fills or removes its device.
+and first device columns are sticky. A header's menu renames, fills, hides or resets its device.
 
 ## The binds
 
@@ -226,7 +226,7 @@ A remote browser can use its own layer (the WSO keeping their keys while the pil
 - `POST /command`: `keybind.set-key { layer, bind, key }` (`""`/`"None"` clears),
   `keybind.arm-joy { layer, bind, group }`, `keybind.cancel-joy`, `keybind.clear-joy { layer, bind, group }`
   (`layer` = a layer id, without it the game's; `group` = a device id, without it any connected device),
-  `inputlayer.create` / `.rename` / `.delete` / `.select`, and `inputdevice.rename` / `.remove` /
+  `inputlayer.create` / `.rename` / `.delete` / `.select`, and `inputdevice.rename` / `.hide` / `.reset` /
   `.assign` / `.release` / `.import`. Commands
   drain on the main thread from `MissionLifecycle.Update` (persistent), so the page works
   at the main menu too.

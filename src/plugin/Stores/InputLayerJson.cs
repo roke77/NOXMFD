@@ -46,6 +46,7 @@ namespace NOXMFD
                 Quote(sb, known[i].Id).Append(',');
                 AppendDevice(sb, known[i]);
                 if (known[i].LegacyNum > 0) sb.Append(",\"legacyNum\":").Append(known[i].LegacyNum);
+                if (known[i].Hidden != Hidden.No) sb.Append(",\"hidden\":").Append((int)known[i].Hidden);
                 sb.Append('}');
             }
             sb.Append("\n  ],\n  \"layers\": [");
@@ -77,6 +78,7 @@ namespace NOXMFD
                 if (id.Length == 0 || known.Exists(k => k.Id == id) || ParseDevice(item) is not InputDevice device) { skipped.Add($"device '{id}'"); continue; }
                 device.Id = id;
                 device.LegacyNum = Math.Max(0, Index((Dictionary<string, object?>)item!, "legacyNum"));
+                device.Hidden = (Hidden)Math.Min((int)Hidden.Yes, Math.Max(0, Index((Dictionary<string, object?>)item!, "hidden")));
                 known.Add(device);
             }
             foreach (object? item in list)
@@ -207,6 +209,7 @@ namespace NOXMFD
                 Quote(sb, known[i].Id).Append(",\"name\":");
                 Quote(sb, known[i].Name).Append(",\"device\":");
                 Quote(sb, known[i].Identity.Name).Append(",\"on\":").Append(own >= 0 || legacy >= 0 ? "true" : "false");
+                if (known[i].Hidden != Hidden.No) sb.Append(",\"hidden\":true");
                 // The device its binds run on without it having been recognized: the page asks whether that is right.
                 if (legacy >= 0)
                 {

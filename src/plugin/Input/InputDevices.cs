@@ -13,6 +13,9 @@ namespace NOXMFD
 
     // A controller the mod knows (docs/input-layers.md). It is the same one in every input layer; its
     // binds are the layer's.
+    // Whether the KEY page leaves out a device's column. Its binds work either way.
+    internal enum Hidden { No, UntilConnected, Yes }
+
     internal sealed class InputDevice
     {
         internal const string AnyId = "any";   // stands for every device
@@ -24,6 +27,7 @@ namespace NOXMFD
         // the first time the device is recognized. Until then its binds drive whatever device holds
         // the number, because that is what made them work before the conversion.
         public int LegacyNum;
+        public Hidden Hidden;
 
         internal bool IsAny => Id == AnyId;
     }

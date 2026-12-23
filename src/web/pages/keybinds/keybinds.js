@@ -559,6 +559,7 @@ function openDlg(opts) {
   document.getElementById('kb-dlg-error').textContent = '';
   dlgAlt.hidden = !opts.alt;
   dlgAlt.textContent = opts.alt || '';
+  dlgAlt.className = 'preset-kp-btn ' + (opts.loses ? 'replace' : 'keep');
   dlgOk.hidden = !opts.ok;
   dlgOk.textContent = opts.ok || '';
   dlgEl.hidden = false;
@@ -725,12 +726,12 @@ function deviceHead(col) {
   b.className = 'kb-dev' + (col.isNew ? ' new' : col.on ? '' : ' off');
   b.title = col.device && col.device !== col.name ? col.name + ' (' + col.device + ')' : col.name;
   var top = textEl('span', 'kb-dev-top', col.isNew ? 'NEW' : col.n ? 'J' + col.n + (col.on ? '' : ' · UNPLUGGED') : 'ALL');
-  if (!col.isNew && !col.n) b.disabled = true;   // ANY DEVICE is no controller: nothing to rename or remove
+  if (!col.isNew && !col.n) b.disabled = true;   // ANY DEVICE is no controller: nothing to rename or reset
   else top.appendChild(textEl('span', 'more', '⋯'));
   b.appendChild(top);
   b.appendChild(textEl('span', 'kb-dev-name', col.name.toUpperCase()));
   b.setAttribute('aria-haspopup', 'menu');
-  b.onclick = function (e) { e.stopPropagation(); openMenu(b, col); };
+  b.onclick = function (e) { e.stopPropagation(); openMenu(b, col.device || col.name, deviceActions(col)); };
   var cell = document.createElement('div');
   cell.appendChild(b);
   return cell;
@@ -738,7 +739,7 @@ function deviceHead(col) {
 
 function closeMenu() {
   menuEl.hidden = true;
-  var open = document.querySelector('.kb-dev[aria-expanded="true"]');
+  var open = document.querySelector('[aria-haspopup="menu"][aria-expanded="true"]');
   if (open) open.removeAttribute('aria-expanded');
 }
 document.addEventListener('click', closeMenu);
@@ -746,23 +747,19 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
 mainEl.addEventListener('scroll', closeMenu);
 window.addEventListener('resize', closeMenu);
 
-function openMenu(head, col) {
+// items: [text, action] pairs.
+function openMenu(head, title, items) {
   var again = head.getAttribute('aria-expanded') === 'true';
   closeMenu();
   if (again) return;
   menuEl.textContent = '';
-  menuEl.appendChild(textEl('span', '', (col.device || col.name).toUpperCase()));
-  function item(text, act) {
-    var b = textEl('button', '', text);
+  menuEl.appendChild(textEl('span', '', title.toUpperCase()));
+  items.forEach(function (it) {
+    var b = textEl('button', '', it[0]);
     b.setAttribute('role', 'menuitem');
-    b.onclick = act;
+    b.onclick = it[1];
     menuEl.appendChild(b);
-  }
-  // The connected controller this column is, none when it is unplugged or runs on an unrecognized one.
-  var target = col.isNew ? col.id : (devices.filter(function (d) { return d.id === col.id; })[0] || {}).key;
-  if (!col.isNew) item('RENAME', function () { renameDevice(col); });
-  if (target && devices.some(function (d) { return d.id !== col.id; })) item('USE BINDS FROM…', function () { useBindsFrom(col, target); });
-  if (!col.isNew) item('REMOVE', function () { removeDevice(col); });
+  });
   menuEl.hidden = false;
   var r = head.getBoundingClientRect();
   menuEl.style.top = r.bottom + 2 + 'px';
@@ -771,6 +768,30 @@ function openMenu(head, col) {
   var first = menuEl.querySelector('button');
   if (first) first.focus();
 }
+
+function deviceActions(col) {
+  // The connected controller this column is, none when it is unplugged or runs on an unrecognized one.
+  var target = col.isNew ? col.id : (devices.filter(function (d) { return d.id === col.id; })[0] || {}).key;
+  var items = [];
+  if (!col.isNew) items.push(['RENAME', function () { renameDevice(col); }]);
+  if (target && devices.some(function (d) { return d.id !== col.id; })) items.push(['USE BINDS FROM…', function () { useBindsFrom(col, target); }]);
+  items.push(['HIDE', function () { hideDevice(col.id, true); }]);
+  if (!col.isNew) items.push(['RESET…', function () { resetDevice(col); }]);
+  return items;
+}
+
+// Only the column goes: the binds stay and keep working.
+function hideDevice(id, hide) {
+  sendConfigCommand('inputdevice.hide', { group: id, on: hide }).then(refresh, function () {});
+}
+
+var hiddenBtn = document.getElementById('kb-hidden');
+hiddenBtn.onclick = function (e) {
+  e.stopPropagation();
+  openMenu(hiddenBtn, 'Show again', devices.filter(function (d) { return d.hidden; }).map(function (d) {
+    return [d.name.toUpperCase(), function () { hideDevice(d.id, false); }];
+  }));
+};
 
 function renameDevice(col) {
   openDlg({
@@ -798,12 +819,14 @@ function useBindsFrom(col, target) {
   });
 }
 
-function removeDevice(col) {
+function resetDevice(col) {
+  var shown = shownLayer(); if (!shown) return;
+  var one = layers.length < 2;
   openDlg({
-    title: 'REMOVE ' + col.name.toUpperCase() + '?', ok: 'REMOVE', loses: true,
-    lines: ['This deletes its binds in every layer. EXPORT saves a layer to a file first.',
+    title: 'RESET ' + col.name.toUpperCase() + '?', ok: one ? 'RESET' : 'THIS LAYER', alt: one ? '' : 'EVERY LAYER', loses: true,
+    lines: ['This deletes all its binds' + (one ? '' : ', in ' + shown.name.toUpperCase() + ' only or in every layer') + '. EXPORT saves a layer to a file first.',
             'To swap devices, just unplug it: its binds stay and work again when it is back.'],
-    onOk: function () { sendConfigCommand('inputdevice.remove', { group: col.id }).then(refresh, function () {}); }
+    onOk: function (_, every) { sendConfigCommand('inputdevice.reset', { layer: shown.id, group: col.id, on: one || every }).then(refresh, function () {}); }
   });
 }
 
@@ -814,7 +837,10 @@ function assign(id, key, copy) {
 function renderDeviceNotes() {
   var notesEl = document.getElementById('kb-dev-notes');
   notesEl.textContent = '';
-  if (!cols.length) notesEl.appendChild(deviceNote('', 'CONNECT A JOYSTICK, THROTTLE OR GAMEPAD TO GIVE IT A COLUMN.', []));
+  var hidden = devices.filter(function (d) { return d.hidden; }).length;
+  hiddenBtn.hidden = !hidden;
+  hiddenBtn.textContent = 'HIDDEN (' + hidden + ')';
+  if (!cols.length && !hidden) notesEl.appendChild(deviceNote('', 'CONNECT A JOYSTICK, THROTTLE OR GAMEPAD TO GIVE IT A COLUMN.', []));
   devices.forEach(function (d) {
     if (!d.asks) return;
     notesEl.appendChild(deviceNote('ask', d.name.toUpperCase() + "'S BINDS ARE RUNNING ON " + d.asks.name.toUpperCase() + '. Is that the same device?', [

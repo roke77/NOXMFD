@@ -256,13 +256,14 @@ namespace NOXMFD
                 { "keybind.import",          e => Log("import", e.layer, Keybinds.Import(e.layer ?? string.Empty, e.text)) },   // names a bad file's fault itself
                 // Input layers and the devices in them (docs/input-layers.md, InputLayerStore). `group` is
                 // the layer id, which the browser picks on create, or the device id; `text` the layer to
-                // copy, or a connected device's key; assign's `on` = copy.
+                // copy, or a connected device's key; assign's `on` = copy, reset's = every layer.
                 { "inputlayer.create",  e => Log("layer-create",  e.group, InputLayerStore.Create(e.group, e.wname, e.text)) },
                 { "inputlayer.rename",  e => Log("layer-rename",  e.group, InputLayerStore.RenameLayer(e.group, e.wname)) },
                 { "inputlayer.delete",  e => Log("layer-delete",  e.group, InputLayerStore.DeleteLayer(e.group)) },
                 { "inputlayer.select",  e => Log("layer-select",  e.group, InputLayerStore.SelectLayer(e.group)) },
                 { "inputdevice.rename",  e => Log("device-rename",  e.group, InputLayerStore.Rename(e.group, e.wname)) },
-                { "inputdevice.remove",  e => Log("device-remove",  e.group, InputLayerStore.Remove(e.group)) },
+                { "inputdevice.hide",    e => Log("device-hide",    e.group, InputLayerStore.Hide(e.group, e.on)) },
+                { "inputdevice.reset",   e => Log("device-reset",   e.group, InputLayerStore.Reset(e.layer, e.group, e.on)) },
                 { "inputdevice.assign",  e => Log("device-assign",  e.group, InputLayerStore.Assign(e.layer, e.group, e.text, e.on)) },
                 { "inputdevice.release", e => Log("device-release", e.group, InputLayerStore.Release(e.group)) },
                 { "inputdevice.import",  e => { if (!InputLayerStore.ImportDevices(e.layer, e.text, out string error)) Plugin.Log?.LogWarning($"[NOXMFD] device import refused: {error}."); } },

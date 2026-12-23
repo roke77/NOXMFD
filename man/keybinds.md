@@ -123,8 +123,11 @@ Click a column's header for its menu:
   layer, and each keeps its own from then on. **SAME DEVICE** is for a controller the mod no longer
   recognizes, after new firmware for example: its binds in every layer move over. Functions this
   device already has bound stay as they are.
-- **REMOVE** forgets the device and deletes its binds in every layer, after asking. Keyboard keys and
-  other devices are untouched. To swap devices, just unplug the old one: its binds are kept.
+- **HIDE** takes the column off the page. The binds are kept, and a connected device's still work.
+  **HIDDEN** in the input layer row lists the hidden devices; pick one to show it again. A device you
+  hid while it was unplugged comes back by itself when you plug it in.
+- **RESET** deletes the device's binds, in this layer or in every layer, after asking. The device keeps
+  its column and name. To swap devices, just unplug the old one: its binds are kept.
 
 A controller the mod hasn't seen before is marked `NEW` until you bind something on it.
 

@@ -308,12 +308,42 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
-        public void RemovingADeviceTakesItsBindsFromEveryLayer()
+        public void ResettingADeviceClearsItsBindsAndKeepsTheDevice()
         {
             Load(Stick, Throttle);
             InputLayerStore.Create("heli", "Heli", Default);
-            Assert.True(InputLayerStore.Remove(Named("Stick").Id));
-            Assert.Equal(("", "", "1:b5", "1:b5", "G"), (Live("gear"), LiveIn("heli", "gear"), Live("flares"), LiveIn("heli", "flares"), Key("", "gear")));
+            string stick = Named("Stick").Id;
+            Assert.True(InputLayerStore.Reset("heli", stick, everyLayer: false));
+            Assert.Equal(("0:b1", "", "1:b5"), (Live("gear"), LiveIn("heli", "gear"), LiveIn("heli", "flares")));
+            Assert.True(InputLayerStore.Reset("", stick, everyLayer: true));
+            Assert.Equal(("", "1:b5", "G", stick), (Live("gear"), Live("flares"), Key("", "gear"), Named("Stick").Id));
+            Assert.False(InputLayerStore.Reset("gone", stick, everyLayer: true));
+        }
+
+        [Fact]
+        public void AHiddenDeviceKeepsWorkingAndOneHiddenUnpluggedReturnsWhenConnected()
+        {
+            Load(Stick);
+            string stick = Named("Stick").Id, throttle = Named("Throttle").Id;
+            Assert.True(InputLayerStore.Hide(stick, true) && InputLayerStore.Hide(throttle, true));
+            Assert.Equal("0:b1", Live("gear"));
+            Load(Stick);                                   // both choices are saved
+            Assert.Equal((Hidden.Yes, Hidden.UntilConnected), (Named("Stick").Hidden, Named("Throttle").Hidden));
+            Assert.Contains("\"hidden\":true", InputLayerStore.Current.Devices);
+            Connect(Stick, Throttle);
+            Assert.Equal((Hidden.Yes, Hidden.No, "1:b5"), (Named("Stick").Hidden, Named("Throttle").Hidden, Live("flares")));
+            Assert.True(InputLayerStore.Hide(stick, false));
+            Assert.Equal(Hidden.No, Named("Stick").Hidden);
+        }
+
+        [Fact]
+        public void HidingANewDeviceRemembersIt()
+        {
+            Load(Stick, Throttle);
+            Connect(Stick, Throttle, Other);
+            Assert.True(InputLayerStore.Hide("o", true));
+            Assert.Equal((Hidden.Yes, "[]"), (Named("Other").Hidden, InputLayerStore.Current.NewDevices));
+            Assert.False(InputLayerStore.Hide("gone", true));
         }
 
         [Fact]

@@ -1377,6 +1377,8 @@ def _kb_connect(keys):
         d["on"] = d["home"] in keys
         if d["on"]:
             d["key"] = d["home"]
+            if d.pop("untilConnected", None):
+                d.pop("hidden")
     KB_NEW_DEVICES[:] = [{"key": k, "name": _KB_DEVICE_NAMES[k]} for k in keys if k not in [d["home"] for d in KB_DEVICES]]
 
 
@@ -1474,6 +1476,12 @@ def _kb_press_device():
 
 # Mirrors InputLayerStore's device commands.
 def _kb_device_command(cmd, env):
+    if cmd == "inputdevice.hide":
+        n = next((n for n in KB_NEW_DEVICES if n["key"] == env.get("group")), None)
+        if n is not None:
+            KB_NEW_DEVICES.remove(n)
+            KB_DEVICES.append(dict(_kb_profile(n["key"], n["name"]), on=True, key=n["key"]))
+            env = dict(env, group=KB_DEVICES[-1]["id"])
     i = next((i for i, d in enumerate(KB_DEVICES) if d["id"] == env.get("group")), None)
     if cmd == "inputdevice.import":
         for p in json.loads(env.get("text") or "[]"):
@@ -1518,8 +1526,21 @@ def _kb_device_command(cmd, env):
             d["on"] = False
         if not copying:
             _kb_delete_profile(i)
-    elif cmd == "inputdevice.remove":
-        _kb_delete_profile(i)
+    elif cmd == "inputdevice.hide":
+        d.pop("hidden", None)
+        d.pop("untilConnected", None)
+        if env.get("on"):
+            d.update(hidden=True, untilConnected=not d["on"])
+    elif cmd == "inputdevice.reset":
+        def clear():
+            for b in KEYBINDS:
+                if "joy" in b or "axis" in b:
+                    _kb_set_sources(b, [x for x in _kb_sources(b) if x["d"] != place])
+        if env.get("on"):
+            _kb_each_layer(clear)
+        else:
+            with _kb_in_layer(env.get("layer")):
+                clear()
 
 
 def _kb_delete_profile(i):
