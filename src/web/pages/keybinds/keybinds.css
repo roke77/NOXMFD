@@ -249,12 +249,12 @@ html, body { overflow: hidden; }
 }
 .kb-dev:hover, .kb-dev[aria-expanded="true"] { border-color: var(--no-green-dim); }
 .kb-dev-top { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: 1px; color: var(--no-green-dim); }
-.kb-dev-top::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--no-green); }
+.kb-dev-top::before, .kb-menu .dev::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--no-green); }
 .kb-dev-top .more { margin-left: auto; font-size: 13px; line-height: 1; }
 .kb-dev-name { display: block; padding-top: 4px; font-size: 12px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kb-dev.new .kb-dev-top { color: var(--no-amber); }
 .kb-dev.new .kb-dev-top::before { background: var(--no-amber); }
-.kb-dev.off .kb-dev-top::before { background: none; border: 1px solid var(--no-gray); box-sizing: border-box; }
+.kb-dev.off .kb-dev-top::before, .kb-menu .dev.off::before { background: none; border: 1px solid var(--no-gray); box-sizing: border-box; }
 /* Unplugged: its binds are kept and can be cleared, but nothing fires from them. */
 .kb-dev.off, .kb-dev.off .kb-dev-top { color: var(--no-gray); }
 .kb-cell.off .kb-val:not(.rejected) { color: var(--no-gray); border-style: dashed; border-color: var(--no-gray); }
@@ -281,6 +281,8 @@ html, body { overflow: hidden; }
 }
 .kb-menu span { max-width: 260px; font-size: 11px; color: var(--no-white-dim); border-bottom: 1px solid var(--no-green-rule); }
 .kb-menu button { color: var(--no-green); cursor: pointer; }
+.kb-menu .dev { display: flex; align-items: center; gap: 8px; }
+.kb-menu .dev.off { color: var(--no-gray); }
 .kb-menu button:hover { background: rgba(var(--no-green-rgb), 0.12); }
 
 .kb-section { padding-top: 14px; }

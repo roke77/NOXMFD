@@ -124,8 +124,9 @@ Click a column's header for its menu:
   recognizes, after new firmware for example: its binds in every layer move over. Functions this
   device already has bound stay as they are.
 - **HIDE** takes the column off the page. The binds are kept, and a connected device's still work.
-  **HIDDEN** in the input layer row lists the hidden devices; pick one to show it again. A device you
-  hid while it was unplugged comes back by itself when you plug it in.
+  **HIDDEN** in the input layer row lists the hidden devices, with a green dot for a
+  connected one and `UNPLUGGED` for the rest; pick one to show it again. A device you hid while it was
+  unplugged comes back by itself when you plug it in.
 - **RESET** deletes the device's binds, in this layer or in every layer, after asking. The device keeps
   its column and name. To swap devices, just unplug the old one: its binds are kept.
 

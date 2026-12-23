@@ -747,7 +747,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
 mainEl.addEventListener('scroll', closeMenu);
 window.addEventListener('resize', closeMenu);
 
-// items: [text, action] pairs.
+// items: [text, action, class or none].
 function openMenu(head, title, items) {
   var again = head.getAttribute('aria-expanded') === 'true';
   closeMenu();
@@ -755,7 +755,7 @@ function openMenu(head, title, items) {
   menuEl.textContent = '';
   menuEl.appendChild(textEl('span', '', title.toUpperCase()));
   items.forEach(function (it) {
-    var b = textEl('button', '', it[0]);
+    var b = textEl('button', it[2] || '', it[0]);
     b.setAttribute('role', 'menuitem');
     b.onclick = it[1];
     menuEl.appendChild(b);
@@ -789,7 +789,7 @@ var hiddenBtn = document.getElementById('kb-hidden');
 hiddenBtn.onclick = function (e) {
   e.stopPropagation();
   openMenu(hiddenBtn, 'Show again', devices.filter(function (d) { return d.hidden; }).map(function (d) {
-    return [d.name.toUpperCase(), function () { hideDevice(d.id, false); }];
+    return [d.name.toUpperCase() + (d.on ? '' : ' · UNPLUGGED'), function () { hideDevice(d.id, false); }, 'dev' + (d.on ? '' : ' off')];
   }));
 };
 
