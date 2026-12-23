@@ -536,7 +536,8 @@ document.addEventListener('keydown', function (e) {
 // input ({value, placeholder}) or none, select ([{value, text}]) or none, ok (button text; none =
 // nothing to confirm, CANCEL only), alt (a second confirming button) or none, validate(text) → error
 // text or '', onOk(text). With a select, validate and onOk get its value instead of the typed text,
-// and true as second argument when `alt` was pressed.
+// and true as second argument when `alt` was pressed. loses = it deletes binds, so the prompt starts
+// on CANCEL: a stray Enter or Space changes nothing.
 var dlgEl = document.getElementById('kb-dlg');
 var dlgInput = document.getElementById('kb-dlg-input');
 var dlgSelect = document.getElementById('kb-dlg-select');
@@ -563,7 +564,7 @@ function openDlg(opts) {
   dlgEl.hidden = false;
   if (opts.input) { dlgInput.focus(); dlgInput.select(); }
   else if (opts.select) dlgSelect.focus();
-  else (opts.ok ? dlgOk : document.getElementById('kb-dlg-cancel')).focus();
+  else (opts.ok && !opts.loses ? dlgOk : document.getElementById('kb-dlg-cancel')).focus();
 }
 
 function fillSelect(el, options) {
@@ -666,7 +667,7 @@ document.getElementById('kb-layer-rename').onclick = function () {
 document.getElementById('kb-layer-delete').onclick = function () {
   var layer = shownLayer(); if (!layer) return;
   openDlg({
-    title: 'DELETE ' + layer.name.toUpperCase() + '?', ok: 'DELETE',
+    title: 'DELETE ' + layer.name.toUpperCase() + '?', ok: 'DELETE', loses: true,
     lines: ['Its binds for the keyboard and every device are lost. EXPORT saves them to a file first.', 'Other layers stay as they are.'],
     onOk: function () { sendConfigCommand('inputlayer.delete', { group: layer.id }).then(refresh, function () {}); }
   });
@@ -799,8 +800,9 @@ function useBindsFrom(col, target) {
 
 function removeDevice(col) {
   openDlg({
-    title: 'REMOVE ' + col.name.toUpperCase() + '?', ok: 'REMOVE',
-    lines: ['Its binds in every layer are lost. EXPORT saves a layer to a file first.', 'Keyboard keys and other devices stay as they are.'],
+    title: 'REMOVE ' + col.name.toUpperCase() + '?', ok: 'REMOVE', loses: true,
+    lines: ['This deletes its binds in every layer. EXPORT saves a layer to a file first.',
+            'To swap devices, just unplug it: its binds stay and work again when it is back.'],
     onOk: function () { sendConfigCommand('inputdevice.remove', { group: col.id }).then(refresh, function () {}); }
   });
 }

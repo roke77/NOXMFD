@@ -123,8 +123,8 @@ Click a column's header for its menu:
   layer, and each keeps its own from then on. **SAME DEVICE** is for a controller the mod no longer
   recognizes, after new firmware for example: its binds in every layer move over. Functions this
   device already has bound stay as they are.
-- **REMOVE** forgets the device and its binds in every layer. Keyboard keys and other devices are
-  untouched.
+- **REMOVE** forgets the device and deletes its binds in every layer, after asking. Keyboard keys and
+  other devices are untouched. To swap devices, just unplug the old one: its binds are kept.
 
 A controller the mod hasn't seen before is marked `NEW` until you bind something on it.
 
