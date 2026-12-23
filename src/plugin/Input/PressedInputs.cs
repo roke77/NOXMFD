@@ -15,7 +15,7 @@ namespace NOXMFD
     // KEY page closed. The HTTP threads read the finished text. BCL-only, so tools/tests drives it.
     internal static class PressedInputs
     {
-        private const long WatchMs = 1000;   // a page asks about every 100 ms
+        private const long WatchMs = 1000;   // a page asks every 100 ms or faster
         internal const long KeepMs = 1000;   // long enough for a page that asks late; it skips what it has seen
 
         private static long _askedMs = long.MinValue / 2;

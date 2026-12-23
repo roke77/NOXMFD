@@ -188,7 +188,7 @@ clean sprite to capture. Left off rather than faked; an inline-SVG approximation
 - **A second driver of the mode tabs.** [issue #50](https://github.com/roke77/NOXMFD/issues/50)
   (docs/radar-master-arms.md) has weapons/combat mode force-apply the A2A/A2G mode preset
   automatically, and restore the player's own last-edited values on returning to idle — opt-in, off
-  by default (KEY page toggle). That snapshot lives outside `HUDOptions` entirely
+  by default (SET page toggle). That snapshot lives outside `HUDOptions` entirely
   (`HudCombatModeFilters.cs`) — from the page's point of view it is just another externally-driven
   change arriving in the next HUD-options snapshot.
 - **HUD presets** ([docs/hud-presets.md](hud-presets.md)) — a separate feature, the page's own 5

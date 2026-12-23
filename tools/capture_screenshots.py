@@ -39,7 +39,7 @@ PORT = 8783   # separate from serve_web.py's own default 8782, so a manually-run
 # simulating physical bezel-key clicks for each one.
 PAGES = [
     ("ADI", "adi"), ("ENG", "avn"), ("HSI", "hsi"), ("SYS", "afm"),
-    ("HUD", "hud"), ("KEY", "keys"), ("SET", "set"), ("RTS", "rates"),
+    ("HUD", "hud"), ("KEY", "keys"), ("SET", "set"), ("UI", "ui"),
     ("EXT", "ext"),
     ("MAIN", "main"),
     ("MAP", "map"), ("WPT", "wpt"),

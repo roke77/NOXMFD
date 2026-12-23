@@ -728,17 +728,14 @@ function paintPressed() {
   });
 }
 
-// The bar runs from the middle, or from the left end for the zoom axis, whose position is the zoom level
-// (TgpManualControl.SetZoomAxis). The game reports sliders and sticks alike, so the function decides.
+// The zoom axis is the slider: its position is the zoom level (TgpManualControl.SetZoomAxis). The game
+// reports sliders and sticks alike, so the function decides (deviceCell).
 function paintAxis(cell, value) {
-  var slider = cell.classList.contains('slider');
-  var at = 50 + 50 * (cell.classList.contains('inverted') ? -value : value);
-  var from = slider ? 0 : 50;
-  var n = Math.round(slider ? at : (at - 50) * 2);
+  var bar = KeybindsGroups.axisBar(value, cell.classList.contains('inverted'), cell.classList.contains('slider'));
   var val = cell.querySelector('.kb-val');
-  val.dataset.value = (n > 0 && !slider ? '+' : '') + n + '%';
-  val.style.setProperty('--bar-l', Math.min(from, at) + '%');
-  val.style.setProperty('--bar-w', Math.abs(at - from) + '%');
+  val.dataset.value = bar.text;
+  val.style.setProperty('--bar-l', bar.left + '%');
+  val.style.setProperty('--bar-w', bar.width + '%');
 }
 
 function cellsOf(sources) {

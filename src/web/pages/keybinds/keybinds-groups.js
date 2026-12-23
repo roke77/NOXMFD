@@ -129,7 +129,15 @@
   // Whether giving `key` to bind `id` would share it with another bind.
   function keyClash(binds, id, key) { return binds.some(function (b) { return b.id !== id && usesKey(key)(b); }); }
 
-  const api = { GROUPS, build, isBound, sourceText, sourceOn, columns, layerView, searchText, usesKey, keyClash };
+  // An axis cell's bar for a value of -1 to 1, in percent of the cell, and its text. It runs from the
+  // middle, or for a slider from the left end.
+  function axisBar(value, inverted, slider) {
+    var at = 50 + 50 * (inverted ? -value : value), from = slider ? 0 : 50;
+    var n = Math.round(slider ? at : (at - 50) * 2) || 0;   // || 0: never "-0"
+    return { left: Math.min(from, at), width: Math.abs(at - from), text: (n > 0 && !slider ? '+' : '') + n + '%' };
+  }
+
+  const api = { GROUPS, build, isBound, sourceText, sourceOn, columns, layerView, searchText, usesKey, keyClash, axisBar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KeybindsGroups = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -23,7 +23,7 @@ any web browser, on the same PC or on another device on the same network.
 - [Features](#features)
 - [Extensions](#extensions)
 - [Reporting](#reporting)
-- [Mod compatibility](#mod-compatibility)
+- [Compatibility](#compatibility)
 - [Security & privacy](#security--privacy)
 - [Credits](#credits)
 - [Other mods](#other-mods)

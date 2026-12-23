@@ -114,4 +114,12 @@ const own = layerView(cfgBinds, null);
 own[1].axis[0].inv = false;
 assert.ok(cfgBinds[1].axis[0].inv && !('joy' in own[2]), 'copies, and a key-only row stays key-only');
 
+// A centered axis grows either way from the middle, a slider from the left end; INV mirrors both.
+const { axisBar } = require('./keybinds-groups.js');
+assert.deepStrictEqual(axisBar(0.5, false, false), { left: 50, width: 25, text: '+50%' });
+assert.deepStrictEqual(axisBar(0.5, true, false), { left: 25, width: 25, text: '-50%' });
+assert.deepStrictEqual(axisBar(0, true, false), { left: 50, width: 0, text: '0%' });
+assert.deepStrictEqual(axisBar(-1, false, true), { left: 0, width: 0, text: '0%' });
+assert.deepStrictEqual(axisBar(-1, true, true), { left: 0, width: 100, text: '100%' });
+
 console.log('keybinds-groups.test.js: OK');

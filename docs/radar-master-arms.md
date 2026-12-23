@@ -366,14 +366,14 @@ fields. Unlike WPN's pair, MODE has ALL as a state of its own rather than as "ho
 **Status:** in-game tested (2026-08-22), one bug found and fixed (see Related fixes below). Reusing
 the game's own A2A/A2G HUD-mode presets unmodified for now — whether they already produce the
 desired effect, or need tuning, is to be confirmed in-game before any preset values themselves
-change. Off by default behind its own KEY page toggle (see below) — a pilot has to opt in before
+change. Off by default behind its own SET page toggle (see below) — a pilot has to opt in before
 any of this runs at all.
 
 Combat mode now also drives the HUD page's own unit-icon filters
 ([docs/hud-page.md](hud-page.md)), not just weapon selection:
 
-- **Off by default — opt-in setting.** `ImmersionConfig.HudFiltersOnCombatMode` (KEY page, its own
-  toggle in the same "Immersion options" block as the three start-state settings above) gates all
+- **Off by default — opt-in setting.** `ImmersionConfig.HudFiltersOnCombatMode` (SET page, **HUD BY
+  MODE**) gates all
   of this: `HudCombatModeFilters.OnCombatModeChanged` returns immediately when it's off, so a pilot
   who hasn't turned it on gets no HUD change at all from a combat-mode switch — not a silent
   no-op-but-still-tracking, a complete skip. Unlike Radar/Engine/Master Arm' on-start settings,
