@@ -52,7 +52,9 @@ namespace NOXMFD
         private bool _statusDisplayReadFailureLogged;
         private bool _failureIndicatorReadFailureLogged;
 
-        // Cached reflection handles into StatusDisplay's private serialized fields.
+        // Cached reflection handles: the aircraft's own StatusDisplay, and that display's private
+        // serialized fields.
+        private static FieldInfo? _acStatusDisplayField;
         private static FieldInfo? _sdStatusDisplaysField;
         private static FieldInfo? _sdBackgroundField;
         private static FieldInfo? _sdFailureIndicatorsField;
@@ -74,21 +76,25 @@ namespace NOXMFD
             string? key = ac.definition != null ? ac.definition.unitName : null;
             if (string.IsNullOrEmpty(key) || _capturedAirframes.Contains(key)) return;
 
-            StatusDisplay sd = UnityEngine.Object.FindObjectOfType<StatusDisplay>(includeInactive: true);
-            if (sd == null) return;   // not built yet — try again next slow scan
-
+            if (_acStatusDisplayField == null)
+                _acStatusDisplayField = typeof(Aircraft).GetField("statusDisplay", BindingFlags.NonPublic | BindingFlags.Instance);
             if (_sdStatusDisplaysField == null)
                 _sdStatusDisplaysField = typeof(StatusDisplay).GetField("statusDisplays", BindingFlags.NonPublic | BindingFlags.Instance);
             if (_sdBackgroundField == null)
                 _sdBackgroundField = typeof(StatusDisplay).GetField("aircraftBackground", BindingFlags.NonPublic | BindingFlags.Instance);
             if (_sdFailureIndicatorsField == null)
                 _sdFailureIndicatorsField = typeof(StatusDisplay).GetField("failureIndicators", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_sdStatusDisplaysField == null || _sdBackgroundField == null)
+            if (_acStatusDisplayField == null || _sdStatusDisplaysField == null || _sdBackgroundField == null)
             {
                 Plugin.Log?.LogWarning("[NOXMFD] AVN: StatusDisplay reflection fields not found — airframe capture disabled.");
                 _capturedAirframes.Add(key);
                 return;
             }
+
+            // Read from the aircraft instead of searched for: this repeats every slow scan until the
+            // capture succeeds, and a scene search per attempt is far more expensive.
+            StatusDisplay? sd = _acStatusDisplayField.GetValue(ac) as StatusDisplay;
+            if (sd == null) return;   // not built yet — try again next slow scan
 
             Image? bgImage;
             System.Collections.IList? partsList;
