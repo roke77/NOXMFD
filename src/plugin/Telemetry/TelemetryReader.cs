@@ -14,7 +14,7 @@ namespace NOXMFD
         // page's TLM slider, so PushSnapshot's fast group — own-ship, weapons, RWR/MW, TGT,
         // BDF/PAL — moves together.
         internal static float FastInterval = 0.1f; // 10 Hz — position / speed
-        private const  float SlowInterval  = 1.0f; // 1 Hz  — world scan + map metadata (FindObjectsByType is expensive)
+        private const  float SlowInterval  = 1.0f; // 1 Hz  — world scan + map metadata
         // Not a const either: RatesConfig.SetContactHz (rates.set group "contact", MAP CFG page's
         // own CONTACTS slider) writes this live, independently of FastHz above.
         internal static float ContactInterval = 0.25f; // 4 Hz default — MAP/RDR/HSD contacts are expensive and don't need 10 Hz
@@ -39,7 +39,8 @@ namespace NOXMFD
         private readonly List<string> _failureScratch = new List<string>();
 
         // Cached unit list from the 1 Hz scan; positions are sampled into contact snapshots at 4 Hz.
-        private Unit[] _units = Array.Empty<Unit>();
+        private readonly List<Unit> _units = new List<Unit>();
+        private readonly HashSet<Unit> _unitsSeen = new HashSet<Unit>();
 
         // Contacts are rebuilt at 4 Hz, then reused by the fast snapshots. Own-ship, RWR, and MW stay
         // on FastInterval; full unit, radar, and HSD datalink contact lists are visually fine at map
@@ -267,13 +268,17 @@ namespace NOXMFD
 
         private void ScanWorld()
         {
-            Unit[] units = UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
-            _units = units;
+            // Copied, not aliased: the game edits its registry as units spawn and die, while _units is
+            // read between scans. It can list a unit twice: a client that joins after a building was
+            // destroyed registers it on join and again when it is repaired.
+            _units.Clear();
+            _unitsSeen.Clear();
+            foreach (Unit u in UnitRegistry.allUnits)
+                if (u != null && u.gameObject.activeInHierarchy && _unitsSeen.Add(u)) _units.Add(u);
 
             int iconBudget = AssetCapture.IconsPerScan;
-            foreach (Unit u in units)
+            foreach (Unit u in _units)
             {
-                if (u == null) continue;
                 // Pre-extract each unit type's map icon (a few per scan so it doesn't hitch).
                 if (iconBudget > 0 && _assets.TryCaptureIcon(u.definition)) iconBudget--;
                 // Remember who last jammed this unit's radar (see _jammedBy declaration).
