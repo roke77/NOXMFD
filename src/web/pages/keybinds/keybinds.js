@@ -333,6 +333,16 @@ function groupHead(id, n, t, count) {
   return head;
 }
 
+// One for all the groups: it stays at the top while they scroll under it.
+function tableHead() {
+  var head = document.createElement('div');
+  head.className = 'kb-head';
+  head.appendChild(textEl('span', 'kb-fn', 'FUNCTION'));
+  head.appendChild(textEl('span', 'kb-col-key', 'KEYBOARD'));
+  cols.forEach(function (c) { head.appendChild(deviceHead(c)); });
+  return head;
+}
+
 function railLink(cls, targetId, parts) {
   var a = document.createElement('a');
   a.className = cls;
@@ -399,12 +409,6 @@ function render() {
     var box = document.createElement('section');
     box.className = 'kb-group';
     box.appendChild(groupHead('kb-g-' + g.id, g.n, g.t, g.bound + ' BOUND'));
-    var head = document.createElement('div');
-    head.className = 'kb-head';
-    head.appendChild(textEl('span', 'kb-fn', 'FUNCTION'));
-    head.appendChild(textEl('span', 'kb-col-key', 'KEYBOARD'));
-    cols.forEach(function (c) { head.appendChild(deviceHead(c)); });
-    box.appendChild(head);
     secs.forEach(function (x) {
       var s = document.createElement('div');
       s.className = 'kb-section';
@@ -419,6 +423,7 @@ function render() {
     });
     rowsEl.appendChild(box);
   });
+  if (shown) rowsEl.prepend(tableHead());
   document.getElementById('kb-none').classList.toggle('shown', !!query && !shown);
   renderFindPress();
 }

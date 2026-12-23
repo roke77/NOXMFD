@@ -27,8 +27,8 @@ button and filters to exactly the binds using it: the key is read in the browser
 button by the plugin's search probe (`keybind.arm-joy` with the reserved id `__search__`), which
 publishes it as `lastPress` in `/keybinds-config` instead of writing it into a bind. The column opens with **00 SETTINGS** — one
 tile per plain on/off setting — then the binds in six numbered groups in flight order: 01 Systems,
-02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. Each group has one
-table (one row per function); a section header inside it can carry a note for behaviour shared by
+02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. The groups are one
+table (one row per function) under a single header that stays at the top while they scroll; a section header inside it can carry a note for behaviour shared by
 its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds.js` maps the
 registry's sections (and a few bind ids, for the Power/Engine/Radar, Master Arm and combat-mode
 pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER group. Axis rows show `AXIS ONLY` in the keyboard column and the axis cell with an

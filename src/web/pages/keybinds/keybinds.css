@@ -162,6 +162,7 @@ html, body { overflow: hidden; }
   overflow: auto scroll;          /* always a vertical bar, so 100cqw never counts its width */
   container-type: inline-size;
   padding: 0 0 100px;
+  scroll-padding-top: 68px;       /* the table header, which covers the top once it sticks */
 }
 #kb-settings, .kb-group-head, .kb-section-head {
   box-sizing: border-box;
@@ -208,6 +209,7 @@ html, body { overflow: hidden; }
   z-index: 2;
   padding-top: 10px;
   padding-bottom: 8px;
+  border-bottom: 1px solid var(--no-panel-border);
   background: var(--no-bg);
   font-size: 10px;
   letter-spacing: 2px;
@@ -366,7 +368,8 @@ html, body { overflow: hidden; }
 .kb-invert.on    { border-color: var(--no-amber); color: var(--no-amber); }
 
 /* ── settings tiles ─────────────────────────────────────────────────────────────────────────── */
-#kb-settings { padding-top: 24px; }
+#kb-settings { padding-top: 24px; padding-bottom: 14px; }
+#kb-settings:empty { padding: 0; }   /* a search leaves the tiles out */
 .kb-set-group { padding-top: 18px; }
 .kb-set-group .kb-section-head { position: static; width: auto; padding-left: 0; padding-right: 0; }
 #kb-settings .kb-group-head { position: static; width: auto; padding-left: 0; padding-right: 0; }
