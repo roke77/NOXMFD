@@ -149,8 +149,9 @@ Capture is split by source, because each side can only see its own input:
   `ignoreInputWhenAppNotInFocus` so the stick stays live with the browser focused, and
   restores both on disarm. Buttons already held at arm time are excluded — a latched
   toggle switch (VPC mode selectors etc.) would otherwise be "captured" instantly; flip it
-  off and on again while armed to bind it deliberately. Each bind pins its own joystick
-  number (`0` = any), so a multi-device HOTAS can spread binds across sticks.
+  off and on again while armed to bind it deliberately. The button is
+  saved in the profile of the device it was pressed on, so each controller keeps its own
+  ([keybind-device-profiles.md](keybind-device-profiles.md)).
 - **Unfocused Input is HOTAS-only.** `ignoreInputWhenAppNotInFocus` is global, so with it off
   Rewired would also read the keyboard from the background and fire the game's key binds while
   the pilot types elsewhere. `Keybinds.MuteBackgroundKeyboard` disables the Rewired keyboard
@@ -182,14 +183,16 @@ same machine can send the same keypress twice.
 
 Moves a keybind setup between installs and PCs (a WSO bringing their binds to the game PC) and
 backs one up. **EXPORT** is a plain download link to
-`GET /keybinds-export` (`Keybinds.Export`, format in `KeybindFile.cs`): every bind id with its
-key, joystick button and axis, each with its full `JoystickIdentity`, unset sources left out.
-**IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format, version,
+`GET /keybinds-export` (`Keybinds.Export`, format in `KeybindFile.cs`, version 2): every bind id
+with its keyboard key, plus every device profile; the DEVICE row's EXPORT keeps one profile and no
+keys. **IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format, version,
 the 16 KB command limit, how many ids this version knows) and asks before sending it as
 `keybind.import`. `Keybinds.Import` is all or nothing: a bad file or an unknown key name refuses
-it before any value changes. Otherwise each listed bind gets exactly the file's sources, unlisted
-binds keep theirs, the `.cfg` is backed up and saved once (`WriteBatch`), and `RepinJoysticks`
-runs again to move the imported stick numbers to their devices on this PC.
+it before any value changes. Otherwise each listed bind gets exactly the file's key, unlisted
+binds keep theirs, and the `.cfg` is backed up and saved once (`WriteBatch`). The profiles follow as
+`deviceprofile.import` commands, as many profiles in each as the command limit allows; each replaces
+the local profile of the same device. A version 1 file carries one joystick source per bind instead,
+which `DeviceProfileStore.ImportLegacy` puts in the profiles of the devices it names.
 
 The import does not apply the Layout Preset duplicate rule (`KeybindConflict`): a file exported
 from a valid setup can't break it, and a hand-edited one only makes two binds share a key.
@@ -201,7 +204,8 @@ EXPORT and IMPORT act on that layer, as that doc describes.
 ## Plumbing
 
 - `GET /keybinds-config` — the bind registry (id, section title, label, description,
-  current key + joy button/stick), the per-section `notes`, which bind is armed for capture, and
+  current key, and `joy` / `axis`: one entry per device profile that binds it), the device profiles
+  (`devices`) and the connected devices without one (`newDevices`), the per-section `notes`, which bind is armed for capture, and
   `remoteKeybindsSamePc` for the remote-listener warning, and the keyboard `layers`
   ([keyboard-layers.md](keyboard-layers.md)). A standalone page makes one bootstrap
   request; an embedded page asks its shell for the SSE cache. `SseHub` emits a version-gated
@@ -214,11 +218,13 @@ EXPORT and IMPORT act on that layer, as that doc describes.
   the plugin to check whether another bind already uses the value. A clash that doesn't involve a
   Layout Preset (those are refused outright) is held in `Keybinds.PendingConflict` instead of being
   applied, and `/keybinds-config` reports it as `conflict` (`bind`, `label`, `kind`, `key` or
-  `joy`/`button`, `with`: the labels already using it). The page shows a keep both / replace /
+  `button`, `with`: the labels already using it). The page shows a keep both / replace /
   cancel prompt (the shared preset dialog's box and buttons, as the LYT dialogs use) and answers with `keybind.resolve { group }`; a clash nobody answers is dropped after two minutes. Callers that don't send `on` (the LYT
   page's key boxes) keep the old behavior of silently sharing the key.
 - `POST /command`: `keybind.set-key { bind, key }` (`""`/`"None"` clears),
-  `keybind.arm-joy { bind }`, `keybind.cancel-joy`, `keybind.clear-joy { bind }`. Commands
+  `keybind.arm-joy { bind }`, `keybind.cancel-joy`, `keybind.clear-joy { bind, group }` (`group` =
+  a profile id; without it, every profile live now), and `deviceprofile.rename` / `.delete` /
+  `.assign` / `.release` / `.import`. Commands
   drain on the main thread from `MissionLifecycle.Update` (persistent), so the page works
   at the main menu too.
 - The registry lives in `Keybinds.cs`: one `BindDef` row per function (config entries,
@@ -226,6 +232,7 @@ EXPORT and IMPORT act on that layer, as that doc describes.
   JSON and the change notification all pick it up from the registry.
 - `tools/serve_web.py` carries a stateful mock of the endpoint and commands (including a
   simulated stick capture), so the whole page is drivable in the harness without the game.
+  `GET /__devices?set=normal|all|new|asks|none` changes which controllers are connected.
 - Every `config.Bind(section, key, KeyboardShortcut.Empty, ...)` in `Keybinds.cs` uses
   `KeyboardShortcut.Empty`, never a bare `new KeyboardShortcut()` — the latter compiles to an
   `initobj`, which Mono doesn't reliably run the struct's static constructor for (the constructor

@@ -3,6 +3,7 @@ using Rewired;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using UnityEngine;
@@ -10,9 +11,9 @@ using UnityEngine;
 namespace NOXMFD
 {
     // The plugin's gameplay keybinds — cockpit functionality the game has no native bind for. Each bind
-    // pairs a keyboard/mouse key (ConfigEntry<KeyboardShortcut>) with an optional Rewired joystick/HOTAS
-    // button index (ConfigEntry<int>, -1 = off); the bind fires if EITHER source is active. All persisted
-    // in the plugin .cfg, default unbound so they never clash with a stock bind.
+    // pairs a keyboard/mouse key (ConfigEntry<KeyboardShortcut>, in the plugin .cfg) with an optional
+    // Rewired joystick/HOTAS button per device (DeviceProfileStore); the bind fires if ANY source is
+    // active. Default unbound so they never clash with a stock bind.
     //
     // Binds live in a REGISTRY (_binds): one BindDef row per functionality carrying its config entries,
     // held/edge mode, and the drive action. Poll() iterates it, and the /keybinds page serializes it —
@@ -47,11 +48,9 @@ namespace NOXMFD
     // browser Gamepad API button number doesn't line up with Rewired's own button index anyway (XInput,
     // for one, is offset). So a HOTAS button is configured as an explicit Rewired button INDEX read
     // straight from Rewired, captured live plugin-side (ArmJoyCapture → next button pressed wins), while
-    // the keyboard/mouse key stays on the KeyboardShortcut. Each bind carries its own joystick number
-    // (pinned to the device the button was captured from; 0 = any), so a multi-device HOTAS can spread
-    // binds across physical sticks. The number is Rewired's enumeration order, which Windows can
-    // reshuffle between boots, so capture also saves the device's identity and RepinJoysticks moves the
-    // number to follow the device (JoystickIdentity).
+    // the keyboard/mouse key stays on the KeyboardShortcut. Joystick buttons and axes are kept per
+    // device in DeviceProfileStore, not here: BindDef.Live is the list of sources that fire a bind on
+    // the devices connected now.
     internal static class Keybinds
     {
         private static long _configVersion;
@@ -82,16 +81,16 @@ namespace NOXMFD
             public Action? DriveFree;
             // Digital source (keyboard/mouse + joystick button) — null for an axis-only bind.
             public ConfigEntry<KeyboardShortcut>? KeyEntry;
-            public ConfigEntry<int>? JoyEntry;                 // Rewired joystick button index source (-1 = off)
-            public ConfigEntry<int>? JoyNumEntry;              // which joystick the index refers to (0 = any; pinned on capture)
-            public ConfigEntry<string>? JoyDevEntry;           // that joystick's JoystickIdentity ("" = not recorded yet)
-            // Analog source (docs/map-cursor.md) — null unless this bind is axis-capable. Only the two
-            // MAP cursor-axis rows have one today; a digital bind could carry both in principle, but
-            // nothing needs that yet.
-            public ConfigEntry<int>? AxisEntry;                // Rewired axis index source (-1 = off)
-            public ConfigEntry<int>? AxisJoyNumEntry;          // which joystick the axis index refers to (0 = any; pinned on capture)
-            public ConfigEntry<string>? AxisJoyDevEntry;       // that joystick's JoystickIdentity ("" = not recorded yet)
-            public ConfigEntry<bool>? AxisInvertEntry;         // flip polarity — arbitrary per device
+            public bool HasJoy;                                // takes a joystick button (false for a key-only bind)
+            public bool HasAxis;                               // takes an axis instead (docs/map-cursor.md)
+            // The buttons or axes that fire it now, across every connected device. Replaced whole by
+            // ProfilesChanged, main thread only.
+            public IReadOnlyList<LiveBind> Live = Array.Empty<LiveBind>();
+            // The one joystick source the .cfg holds. Read by LegacyBinds for the conversion to device
+            // profiles and never written, so a version without profiles still finds its own setup.
+            public ConfigEntry<int>? CfgIndex, CfgNumber;      // button or axis index (-1 = off), joystick number (0 = any)
+            public ConfigEntry<string>? CfgDevice;             // DeviceId.Parse form, "" = not recorded
+            public ConfigEntry<bool>? CfgInvert;               // axis only
             public bool  ActiveNow;                            // per-frame scratch (digital), valid only inside Poll()
             // Tap/hold binds only (see PollTapHold): when ActiveNow went true, -1 while not pressed.
             public float PressStartTime = -1f;
@@ -117,7 +116,9 @@ namespace NOXMFD
         private static bool CaptureArmed => _capturing != null || _capturingAxis != null || _searchProbe;
         internal static string? CapturingId   => _searchProbe ? SearchProbeId : (_capturing ?? _capturingAxis)?.Id;
         internal static string? CapturingKind => _searchProbe || _capturing != null ? "joy" : (_capturingAxis != null ? "axis" : null);
-        private static int _pressSeq, _pressJoy, _pressButton;
+        private static int _pressSeq;
+        private static string _pressLabel = string.Empty;
+        private static string[] _pressBinds = Array.Empty<string>();
 
         // An assignment the KEY page asked to be checked (command `on` flag) that clashes with another
         // bind: held here, unapplied, until the page answers keep / replace / cancel (ResolveConflict).
@@ -126,8 +127,8 @@ namespace NOXMFD
         {
             public string BindId = "", BindLabel = "", Kind = "", KeyName = "";
             public KeyboardShortcut Shortcut = KeyboardShortcut.Empty;
-            public int Button, Joy;
-            public string JoyDev = "";
+            public int Button, Joy;       // Joy: 0-based position in Rewired's list
+            public string ButtonLabel = "";
             public List<BindDef> With = new List<BindDef>();
             public long CreatedMs = NowMs();
         }
@@ -151,9 +152,9 @@ namespace NOXMFD
             return true;
         }
         private static bool _captureAsk;   // whether the armed joystick capture should prompt on a clash
-        // The last button the search probe saw (stick number 1-based, Rewired button index); seq bumps
+        // The last button the search probe saw, as the page shows it, and the binds it fires. seq bumps
         // per press so the same button pressed twice still reads as new.
-        internal static (int Seq, int Joy, int Button) LastPress => (_pressSeq, _pressJoy, _pressButton);
+        internal static (int Seq, string Label, string[] Binds) LastPress => (_pressSeq, _pressLabel, _pressBinds);
 
         // The four MAP cursor direction binds, kept by reference so Poll() can read their ActiveNow
         // directly and fold them into one cursor vector (see the MAP Keybinds comment in Bind()).
@@ -554,15 +555,11 @@ namespace NOXMFD
 
             foreach (var b in _binds)
             {
-                if (b.KeyEntry != null && b.JoyEntry != null)
-                    Plugin.Log?.LogInfo($"[NOXMFD] Keybind '{b.Id}': key={b.KeyEntry.Value}, joy={b.JoyEntry.Value} (stick {b.JoyNumEntry!.Value} '{b.JoyDevEntry!.Value}').");
-                else if (b.KeyEntry != null)
-                    Plugin.Log?.LogInfo($"[NOXMFD] Keybind '{b.Id}': key={b.KeyEntry.Value} (browser-only, no joystick).");
-                else
-                    Plugin.Log?.LogInfo($"[NOXMFD] Keybind '{b.Id}': axis={b.AxisEntry!.Value} (stick {b.AxisJoyNumEntry!.Value} '{b.AxisJoyDevEntry!.Value}', invert={b.AxisInvertEntry!.Value}).");
+                if (b.KeyEntry != null)
+                    Plugin.Log?.LogInfo($"[NOXMFD] Keybind '{b.Id}': key={b.KeyEntry.Value}{(b.HasJoy ? "" : " (browser-only, no joystick)")}.");
             }
 
-            // A blank/corrupted com.roque.NOXMFD.cfg loses the whole HOTAS mapping (a Mono
+            // A blank/corrupted com.roque.NOXMFD.cfg loses every keyboard bind (a Mono
             // runtime quirk can wipe every keybind's converter registration —
             // see the KeyboardShortcut.Empty comment above). _configFile lets every mutator below
             // back up the file BEFORE it changes anything (see BackupNow) — config.SettingChanged
@@ -616,11 +613,12 @@ namespace NOXMFD
             // so the .cfg and the /keybinds page never offer a capture path this bind can't act on.
             if (joystick)
             {
-                b.JoyEntry = config.Bind(section, key + "JoystickButton", -1,
+                b.HasJoy = true;
+                b.CfgIndex = config.Bind(section, key + "JoystickButton", -1,
                     new ConfigDescription("Joystick/HOTAS button (Rewired index, -1 = off): " + description, null, Hidden()));
-                b.JoyNumEntry = config.Bind(section, key + "JoystickNumber", 0,
+                b.CfgNumber = config.Bind(section, key + "JoystickNumber", 0,
                     new ConfigDescription("Which joystick the button index refers to (0 = any; pinned to the captured device).", null, Hidden()));
-                b.JoyDevEntry = config.Bind(section, key + "JoystickDevice", string.Empty,
+                b.CfgDevice = config.Bind(section, key + "JoystickDevice", string.Empty,
                     new ConfigDescription(DeviceDescription, null, Hidden()));
             }
             _binds.Add(b);
@@ -648,13 +646,14 @@ namespace NOXMFD
             var b = new BindDef
             {
                 Id = id, Section = section, Label = label, Description = description, Edge = false,
-                AxisEntry = config.Bind(section, key + "JoystickAxis", -1,
+                HasAxis = true,
+                CfgIndex = config.Bind(section, key + "JoystickAxis", -1,
                     new ConfigDescription("Joystick/HOTAS axis (Rewired index, -1 = off): " + description, null, Hidden())),
-                AxisJoyNumEntry = config.Bind(section, key + "JoystickAxisNumber", 0,
+                CfgNumber = config.Bind(section, key + "JoystickAxisNumber", 0,
                     new ConfigDescription("Which joystick the axis index refers to (0 = any; pinned to the captured device).", null, Hidden())),
-                AxisJoyDevEntry = config.Bind(section, key + "JoystickAxisDevice", string.Empty,
+                CfgDevice = config.Bind(section, key + "JoystickAxisDevice", string.Empty,
                     new ConfigDescription(DeviceDescription, null, Hidden())),
-                AxisInvertEntry = config.Bind(section, key + "JoystickAxisInvert", false,
+                CfgInvert = config.Bind(section, key + "JoystickAxisInvert", false,
                     new ConfigDescription("Invert the axis polarity — arbitrary per device.", null, Hidden())),
             };
             _binds.Add(b);
@@ -663,7 +662,7 @@ namespace NOXMFD
 
         private const string DeviceDescription =
             "The device the joystick number belongs to, as \"<instance guid>|<device name>\" (either part may be empty). " +
-            "On startup the number is moved to wherever this device is now; when empty, it is filled in from the device holding the number.";
+            "Joystick binds live in com.roque.NOXMFD.device-profiles.json; this entry is only read to create that file.";
 
         // Keybind entries persist in the .cfg but never show in the F1 menu — the page owns the UI.
         private static ConfigurationManagerAttributes Hidden() =>
@@ -782,15 +781,15 @@ namespace NOXMFD
                 ConfigChanged();
                 return action == "cancel";
             }
-            BackupNow();
+            if (c.Kind == "key") BackupNow();
             if (action == "replace")
                 foreach (BindDef o in c.With)
                 {
                     if (c.Kind == "key") o.KeyEntry!.Value = KeyboardShortcut.Empty;
-                    else { o.JoyEntry!.Value = -1; o.JoyNumEntry!.Value = 0; o.JoyDevEntry!.Value = string.Empty; }
+                    else DeviceProfileStore.ClearButton(o.Id, c.Joy, c.Button);
                 }
             if (c.Kind == "key") b.KeyEntry!.Value = c.Shortcut;
-            else { b.JoyEntry!.Value = c.Button; b.JoyNumEntry!.Value = c.Joy; b.JoyDevEntry!.Value = c.JoyDev; }
+            else DeviceProfileStore.Set(b.Id, c.Joy, new DeviceBind { Button = c.Button });
             ConfigChanged();
             return true;
         }
@@ -833,7 +832,7 @@ namespace NOXMFD
                 : KeyChord.Join(sc.Modifiers.Select(m => m.ToString()), sc.MainKey.ToString());
 
         // ── Joystick capture (driven by the /keybinds page) ─────────────────────────────────────────
-        // Arm capture for a bind id: the next joystick button pressed is written into its joy entry.
+        // Arm capture for a bind id: the next joystick button pressed is written into the profile of the device it is on.
         // Returns false for an unknown id. Called from the main thread (CommandDispatcher).
         //
         // The pilot is focused on the BROWSER while arming, so the game window is unfocused — and by
@@ -856,7 +855,7 @@ namespace NOXMFD
         {
             if (id == SearchProbeId) return ArmSearchProbe();
             BindDef? b = FindBind(id);
-            if (b == null || b.JoyEntry == null) return false;
+            if (b == null || !b.HasJoy) return false;
             if (!CaptureArmed) EnableBackgroundInput();
             _capturing = b;
             _capturingAxis = null;   // mutually exclusive
@@ -884,15 +883,13 @@ namespace NOXMFD
 
         internal static void CancelJoyCapture() => Disarm();
 
-        internal static bool ClearJoyBind(string id)
+        // Clears the bind in one device's profile, or on every connected device when none is named.
+        internal static bool ClearJoyBind(string id, string? profileId)
         {
             BindDef? b = FindBind(id);
-            if (b == null || b.JoyEntry == null) return false;
-            BackupNow();
-            b.JoyEntry.Value = -1; b.JoyNumEntry!.Value = 0; b.JoyDevEntry!.Value = string.Empty;
+            if (b == null || !b.HasJoy) return false;
             if (_capturing == b) Disarm();
-            else ConfigChanged();
-            return true;
+            return DeviceProfileStore.Clear(id, profileId);
         }
 
         // ── Axis capture (docs/map-cursor.md) ───────────────────────────────────────────────────────
@@ -908,7 +905,7 @@ namespace NOXMFD
         internal static bool ArmAxisCapture(string id)
         {
             BindDef? b = FindBind(id);
-            if (b == null || b.AxisEntry == null) return false;
+            if (b == null || !b.HasAxis) return false;
             if (!CaptureArmed) EnableBackgroundInput();
             _capturingAxis = b;
             _capturing = null;   // mutually exclusive
@@ -922,58 +919,40 @@ namespace NOXMFD
 
         internal static void CancelAxisCapture() => Disarm();
 
-        internal static bool ClearAxisBind(string id)
+        internal static bool ClearAxisBind(string id, string? profileId)
         {
             BindDef? b = FindBind(id);
-            if (b == null || b.AxisEntry == null) return false;
-            BackupNow();
-            b.AxisEntry.Value = -1; b.AxisJoyNumEntry!.Value = 0; b.AxisJoyDevEntry!.Value = string.Empty; b.AxisInvertEntry!.Value = false;
+            if (b == null || !b.HasAxis) return false;
             if (_capturingAxis == b) Disarm();
-            else ConfigChanged();
-            return true;
+            return DeviceProfileStore.Clear(id, profileId);
         }
 
-        internal static bool SetAxisInvert(string id, bool invert)
-        {
-            BindDef? b = FindBind(id);
-            if (b == null || b.AxisInvertEntry == null) return false;
-            if (b.AxisInvertEntry.Value == invert) return true;
-            BackupNow();
-            b.AxisInvertEntry.Value = invert;
-            ConfigChanged();
-            return true;
-        }
+        internal static bool SetAxisInvert(string id, string? profileId, bool invert) =>
+            FindBind(id)?.HasAxis == true && DeviceProfileStore.SetInvert(id, profileId, invert);
 
         // ── Export / import (KEY page, KeybindFile) ──────────────────────────────────────────────────
-        // Read on the HTTP thread like /keybinds-config: plain ConfigEntry reads of a registry built once.
+        // Read on the HTTP thread like /keybinds-config: plain ConfigEntry reads of a registry built once,
+        // and the store's published snapshot.
         internal static string Export()
         {
-            var rows = new List<KeyValuePair<string, KeybindFile.Entry>>(_binds.Count);
+            var keys = new List<KeyValuePair<string, string>>(_binds.Count);
             foreach (BindDef b in _binds)
-            {
-                var e = new KeybindFile.Entry();
-                if (b.KeyEntry != null) e.Key = KeyName(b.KeyEntry.Value);
-                if (b.JoyEntry != null) { e.Joy = b.JoyEntry.Value; e.JoyNum = b.JoyNumEntry!.Value; e.JoyDev = b.JoyDevEntry!.Value; }
-                if (b.AxisEntry != null)
-                {
-                    e.Axis = b.AxisEntry.Value; e.AxisNum = b.AxisJoyNumEntry!.Value;
-                    e.AxisDev = b.AxisJoyDevEntry!.Value; e.Invert = b.AxisInvertEntry!.Value;
-                }
-                rows.Add(new KeyValuePair<string, KeybindFile.Entry>(b.Id, e));
-            }
-            return KeybindFile.Build(rows);
+                if (b.KeyEntry != null) keys.Add(new KeyValuePair<string, string>(b.Id, KeyName(b.KeyEntry.Value)));
+            return KeybindFile.Build(keys, DeviceProfileStore.Current.Export);
         }
 
-        // Every bind the file names gets exactly the file's sources (a source it leaves out is
-        // cleared); a bind it doesn't name, one newer than the file, keeps its own. All or nothing:
-        // a bad file or key name refuses the import before anything changes. One .cfg backup and one
-        // save for the whole file, then the joystick numbers re-pin to where their devices are on
-        // this PC (RepinJoysticks).
+        // Every bind the file names gets exactly the file's key (none if it lists none); a bind it
+        // doesn't name, one newer than the file, keeps its own. A version 1 file also carries the
+        // joystick binds, which go to the profiles of the devices it names. A version 2 file's profiles
+        // arrive separately through DeviceProfileStore.ImportProfiles, to fit the command size limit.
+        // All or nothing: a bad file or key name refuses the import before anything changes.
         internal static bool Import(string? text)
         {
-            Dictionary<string, KeybindFile.Entry>? file = KeybindFile.Parse(text, out string error);
+            Dictionary<string, KeybindFile.Entry>? file = KeybindFile.Parse(text, out int version, out string error);
             if (file == null) { Plugin.Log?.LogWarning($"[NOXMFD] keybind import refused: {error}."); return false; }
-            var apply = new List<(BindDef Bind, KeybindFile.Entry Entry, KeyboardShortcut Key)>(file.Count);
+            var keys = new List<(BindDef Bind, KeyboardShortcut Key)>(file.Count);
+            var joys = new List<LegacyBind>();
+            var listed = new List<string>(file.Count);
             int unknown = 0;
             foreach (var kv in file)
             {
@@ -985,29 +964,49 @@ namespace NOXMFD
                     Plugin.Log?.LogWarning($"[NOXMFD] keybind import refused: '{kv.Key}' has an unknown key '{kv.Value.Key}'.");
                     return false;
                 }
-                apply.Add((b, kv.Value, sc));
+                if (b.KeyEntry != null) keys.Add((b, sc));
+                listed.Add(b.Id);
+                KeybindFile.Entry e = kv.Value;
+                if (b.HasJoy && e.Joy >= 0) joys.Add(new LegacyBind(b.Id, e.JoyNum, e.JoyDev, new DeviceBind { Button = e.Joy }));
+                if (b.HasAxis && e.Axis >= 0) joys.Add(new LegacyBind(b.Id, e.AxisNum, e.AxisDev, new DeviceBind { Axis = e.Axis, Invert = e.Invert }));
             }
             if (_configFile == null) return false;
 
             Disarm();
             _conflict = null;
-            WriteBatch("keybind import", () =>
-            {
-                foreach (var (b, e, sc) in apply)
-                {
-                    if (b.KeyEntry != null) b.KeyEntry.Value = sc;
-                    if (b.JoyEntry != null) { b.JoyEntry.Value = e.Joy; b.JoyNumEntry!.Value = e.JoyNum; b.JoyDevEntry!.Value = e.JoyDev; }
-                    if (b.AxisEntry != null)
-                    {
-                        b.AxisEntry.Value = e.Axis; b.AxisJoyNumEntry!.Value = e.AxisNum;
-                        b.AxisJoyDevEntry!.Value = e.AxisDev; b.AxisInvertEntry!.Value = e.Invert;
-                    }
-                }
-            });
-            _joyCount = -1;
+            WriteBatch("keybind import", () => { foreach (var (b, sc) in keys) b.KeyEntry!.Value = sc; });
+            if (version == 1) DeviceProfileStore.ImportLegacy(joys, listed);
             ConfigChanged();
-            Plugin.Log?.LogInfo($"[NOXMFD] keybind import: {apply.Count} bind(s) set, {unknown} unknown id(s) skipped.");
+            Plugin.Log?.LogInfo($"[NOXMFD] keybind import: {listed.Count} bind(s) set, {unknown} unknown id(s) skipped.");
             return true;
+        }
+
+        // ── Device profiles (docs/keybind-device-profiles.md) ────────────────────────────────────────
+        // The joystick binds the .cfg holds, for DeviceProfileStore's conversion. The .cfg is copied
+        // first under a name nothing else writes to; its rolling .bak is replaced on the next key change.
+        internal static IEnumerable<LegacyBind> LegacyBinds()
+        {
+            if (_configFile != null)
+                try
+                {
+                    string copy = _configFile.ConfigFilePath + ".before-device-profiles.bak";
+                    if (File.Exists(_configFile.ConfigFilePath) && !File.Exists(copy)) File.Copy(_configFile.ConfigFilePath, copy);
+                }
+                catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] could not copy the .cfg before creating device profiles; it isn't modified by that: {ex.Message}"); }
+
+            var rows = new List<LegacyBind>();
+            foreach (BindDef b in _binds)
+                if (b.CfgIndex != null && b.CfgIndex.Value >= 0)
+                    rows.Add(new LegacyBind(b.Id, b.CfgNumber!.Value, b.CfgDevice!.Value,
+                        b.HasAxis ? new DeviceBind { Axis = b.CfgIndex.Value, Invert = b.CfgInvert!.Value } : new DeviceBind { Button = b.CfgIndex.Value }));
+            return rows;
+        }
+
+        // DeviceProfileStore.Changed: a profile was edited or a device came or went.
+        internal static void ProfilesChanged()
+        {
+            foreach (BindDef b in _binds) b.Live = DeviceProfileStore.LiveFor(b.Id);
+            ConfigChanged();
         }
 
         // Rewired ignores ALL joystick input while the app isn't focused (ignoreInputWhenAppNotInFocus
@@ -1099,8 +1098,8 @@ namespace NOXMFD
         }
 
         // Rewired documents the instance GUID as available only on some input sources; a source that
-        // can't supply one falls back to name matching rather than breaking capture or re-pinning.
-        private static (string Guid, string Name) Identity(Joystick j)
+        // can't supply one falls back to the weaker matches rather than breaking capture.
+        private static DeviceId Identity(Joystick j)
         {
             string guid = string.Empty;
             try
@@ -1108,52 +1107,34 @@ namespace NOXMFD
                 Guid g = j.deviceInstanceGuid;
                 if (g != Guid.Empty) guid = g.ToString();
             }
-            catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] joystick '{j.name}': no instance GUID, matching by name: {ex.Message}"); }
-            return (guid, j.name ?? string.Empty);
+            catch (Exception ex) { Plugin.Log?.LogWarning($"[NOXMFD] joystick '{j.name}': no instance GUID, matching by product ID or name: {ex.Message}"); }
+            return DeviceId.FromRewired(guid, j.hardwareIdentifier, j.name);
         }
 
-        private static string DeviceId(Joystick j)
+        // Tells the store which devices are connected, in Rewired's order, whenever that changes: once
+        // Rewired has enumerated them at startup, and on every hot-plug. Compared by controller id and
+        // not just by count, since one device can replace another during a single long loading frame.
+        private static int _joySignature = -1;
+        private static void TrackJoysticks()
         {
-            var (guid, name) = Identity(j);
-            return JoystickIdentity.Make(guid, name);
-        }
-
-        // Moves every bind's joystick number to where its saved device is now (JoystickIdentity), each
-        // time the number of connected joysticks changes: once Rewired has enumerated them at startup,
-        // and on every hot-plug, since an unplug renumbers the devices after it. Count is the trigger
-        // because Rewired only reorders on a connect/disconnect, and one int compare is all it costs
-        // per frame.
-        // ponytail: a device that isn't connected keeps its saved number, which can now belong to
-        // another stick; parking it on an out-of-range number would stop that, at the cost of a junk
-        // number in the .cfg.
-        private static int _joyCount = -1;
-        private static void RepinJoysticks()
-        {
-            if (!ReInput.isReady || ReInput.controllers.joystickCount == _joyCount) return;
+            if (!ReInput.isReady) return;
             IList<Joystick> joys = ReInput.controllers.Joysticks;
-            _joyCount = joys.Count;
+            int signature = joys.Count;
+            for (int i = 0; i < joys.Count; i++) signature = unchecked(signature * 397 + joys[i].id + 1);
+            if (signature == _joySignature) return;
+            _joySignature = signature;
+            if (_conflict?.Kind == "joy") _conflict = null;   // it holds a position in the old order
 
-            var ids = new List<(string Guid, string Name)>(joys.Count);
-            foreach (Joystick j in joys) ids.Add(Identity(j));
-            var moves = new List<Action>();
-            var learns = new List<Action>();
-            foreach (BindDef b in _binds)
+            var ids = new List<DeviceId>(joys.Count);
+            var list = new List<string>(joys.Count);
+            foreach (Joystick j in joys)
             {
-                Repin(b.JoyEntry, b.JoyNumEntry, b.JoyDevEntry, ids, moves, learns);
-                Repin(b.AxisEntry, b.AxisJoyNumEntry, b.AxisJoyDevEntry, ids, moves, learns);
+                DeviceId id = Identity(j);
+                ids.Add(id);
+                list.Add($"{ids.Count}='{id.Name}' ({(id.Hw.Length > 0 ? id.Hw : "no product ID")})");
             }
-            var list = new List<string>(ids.Count);
-            for (int i = 0; i < ids.Count; i++) list.Add($"{i + 1}='{ids[i].Name}'");
-            Plugin.Log?.LogInfo($"[NOXMFD] {ids.Count} joystick(s) [{string.Join(", ", list)}]: re-pinned {moves.Count} bind(s) to their devices, recorded the device for {learns.Count}.");
-            if (moves.Count + learns.Count == 0 || _configFile == null) return;
-
-            // A failed save costs nothing lasting: the next startup re-pins from the device entries.
-            WriteBatch("joystick re-pin", () =>
-            {
-                foreach (Action write in moves) write();
-                foreach (Action write in learns) write();
-            });
-            ConfigChanged();
+            DeviceProfileStore.SetDevices(ids);
+            Plugin.Log?.LogInfo($"[NOXMFD] {ids.Count} joystick(s) [{string.Join(", ", list)}]: {_binds.Count(b => b.Live.Count > 0)} bind(s) live.");
         }
 
         // Backs the .cfg up, runs `writes`, and saves once at the end instead of once per changed
@@ -1174,24 +1155,6 @@ namespace NOXMFD
             finally { _configFile.SaveOnConfigSet = save; }
         }
 
-        // A bind with a number but no saved device records whichever device holds that number now, so
-        // a .cfg written without device entries keeps working across reboots without recapturing.
-        // ponytail: if this boot's order differs from the one it was captured under, it records the
-        // wrong stick — no worse than the bare number, and capturing it again corrects it.
-        private static void Repin(ConfigEntry<int>? index, ConfigEntry<int>? num, ConfigEntry<string>? dev,
-                                  IList<(string Guid, string Name)> ids, List<Action> moves, List<Action> learns)
-        {
-            if (index == null || index.Value < 0) return;
-            if (dev!.Value.Length == 0)
-            {
-                string learned = JoystickIdentity.Learn(num!.Value, ids);
-                if (learned.Length > 0) learns.Add(() => dev.Value = learned);
-                return;
-            }
-            int to = JoystickIdentity.Resolve(dev.Value, num!.Value, ids);
-            if (to != num.Value) moves.Add(() => num.Value = to);
-        }
-
         // Once per frame on the main thread. CM keys are held-driven (deploy every frame held); gear keys
         // are edge-driven (act once per press). The local aircraft is fetched only if something fired.
         public static void Poll()
@@ -1199,7 +1162,7 @@ namespace NOXMFD
             if (_binds.Count == 0) return;   // not bound yet
             ApplyBackgroundInput();
             MuteBackgroundKeyboard();
-            RepinJoysticks();
+            TrackJoysticks();
             ReconcileCountermeasure(Time.unscaledTime);
 
             // While a joy/axis entry is armed for capture, swallow the next button/deflection into it
@@ -1256,11 +1219,11 @@ namespace NOXMFD
             bool zoomOutNow = _cursorZoomOut!.ActiveNow || TelemetryServer.GetRemoteFireState("zoom-out");
             TgpManualControl.SetZoom(1, tgpSoi && zoomInNow);
             TgpManualControl.SetZoom(-1, tgpSoi && zoomOutNow);
-            // AxisEntry.Value >= 0 is "bound at all", distinct from ReadAxis's 0 return (which
-            // also means "centered" for a bound axis, not just "unbound"). TgpManualControl applies
+            // A live source is "bound at all", distinct from ReadAxis's 0 return (which also means
+            // "centered" for a bound axis, not just "unbound"). TgpManualControl applies
             // the axis only when it moves, so Cursor Zoom In/Out can coexist while the axis is stationary.
             TgpManualControl.SetZoomAxis(
-                tgpSoi && _cursorZoomAxis!.AxisEntry!.Value >= 0 ? (float?)ReadAxis(_cursorZoomAxis) : null);
+                tgpSoi && _cursorZoomAxis!.Live.Count > 0 ? (float?)ReadAxis(_cursorZoomAxis) : null);
 
             // Cursor Zoom In/Out also drive the MAP-style zoom for any OTHER focused display (MAP
             // itself, or TGT/RDR/WPT/HUD's own scroll/step repurposing of the same "zoom-in"/
@@ -1441,11 +1404,11 @@ namespace NOXMFD
 
         // Shared by bind capture and the search probe. Gives Rewired a few frames after the
         // background-input flip, records every button already held (latched switches) as excluded, then
-        // reports the first button that goes down. The index is exactly what JoyBtn() reads back, so
-        // capture and live-poll use the same numbering; `stick` is the 1-based device number.
-        private static bool ScanFreshButton(out int button, out int stick, out string deviceName)
+        // reports the first button that goes down. Both indices are exactly what JoyBtn() reads back;
+        // `joy` is the 0-based position in Rewired's list, as in LiveBind.
+        private static bool ScanFreshButton(out int button, out int joy)
         {
-            button = -1; stick = 0; deviceName = string.Empty;
+            button = joy = -1;
             if (!ReInput.isReady) return false;
             IList<Joystick> joys = ReInput.controllers.Joysticks;
 
@@ -1460,43 +1423,38 @@ namespace NOXMFD
 
             for (int i = 0; i < joys.Count; i++)
             {
-                Joystick joy = joys[i];
-                for (int b = 0; b < joy.buttonCount; b++)
+                Joystick stick = joys[i];
+                for (int b = 0; b < stick.buttonCount; b++)
                 {
-                    if (!joy.GetButton(b)) { _latched.Remove((i, b)); continue; }   // seen up → capturable again
-                    if (_latched.Contains((i, b)) || !joy.GetButtonDown(b)) continue;
-                    button = b; stick = i + 1; deviceName = joy.name;
+                    if (!stick.GetButton(b)) { _latched.Remove((i, b)); continue; }   // seen up → capturable again
+                    if (_latched.Contains((i, b)) || !stick.GetButtonDown(b)) continue;
+                    button = b; joy = i;
                     return true;
                 }
             }
             return false;
         }
 
+        private static bool UsesButton(BindDef b, int joy, int button)
+        {
+            foreach (LiveBind l in b.Live) if (l.Joy == joy && l.Button == button) return true;
+            return false;
+        }
+
         // Runs on the main-thread Poll while a joy capture is armed. Writes the first joystick button that
-        // goes down into the armed bind's entry, records which joystick it came from (JoystickNumber), and
-        // disarms.
+        // goes down into the armed bind, in the profile of the device it came from, and disarms.
         private static void CaptureJoyButton()
         {
-            if (!ScanFreshButton(out int btn, out int num, out string name)) return;
-            if (Taken(_capturing!, o => o.JoyEntry != null &&
-                    KeybindConflict.JoyMatches(btn, num, o.JoyEntry.Value, o.JoyNumEntry!.Value)))
+            if (!ScanFreshButton(out int btn, out int joy)) return;
+            BindDef target = _capturing!;
+            string label = DeviceProfileStore.ButtonLabel(joy, btn);
+            if (!Taken(target, o => UsesButton(o, joy, btn)) &&
+                !(_captureAsk && HoldConflict(target, "joy", o => UsesButton(o, joy, btn),
+                    new PendingConflict { Button = btn, Joy = joy, ButtonLabel = label })))
             {
-                Disarm();
-                return;
+                DeviceProfileStore.Set(target.Id, joy, new DeviceBind { Button = btn });
+                Plugin.Log?.LogInfo($"[NOXMFD] captured joy[{joy}] '{ReInput.controllers.Joysticks[joy].name}' button {btn} for keybind '{target.Id}'.");
             }
-            string dev = DeviceId(ReInput.controllers.Joysticks[num - 1]);
-            if (_captureAsk && HoldConflict(_capturing!, "joy",
-                    o => o.JoyEntry != null && KeybindConflict.JoyMatches(btn, num, o.JoyEntry.Value, o.JoyNumEntry!.Value),
-                    new PendingConflict { Button = btn, Joy = num, JoyDev = dev }))
-            {
-                Disarm();
-                return;
-            }
-            BackupNow();
-            _capturing!.JoyEntry!.Value = btn;
-            _capturing.JoyNumEntry!.Value = num;   // pin to the device it came from
-            _capturing.JoyDevEntry!.Value = dev;
-            Plugin.Log?.LogInfo($"[NOXMFD] captured joy[{num - 1}] '{name}' button {btn} for keybind '{_capturing.Id}'.");
             Disarm();   // also restores the background-input overrides
         }
 
@@ -1504,10 +1462,11 @@ namespace NOXMFD
         // as LastPress instead of binding it, so the page can show what that button is bound to.
         private static void ProbeJoyButton()
         {
-            if (!ScanFreshButton(out int btn, out int num, out string name)) return;
-            _pressJoy = num; _pressButton = btn;
+            if (!ScanFreshButton(out int btn, out int joy)) return;
+            _pressLabel = DeviceProfileStore.ButtonLabel(joy, btn);
+            _pressBinds = _binds.Where(b => UsesButton(b, joy, btn)).Select(b => b.Id).ToArray();
             _pressSeq++;   // last, so a reader seeing the new seq sees the new button
-            Plugin.Log?.LogInfo($"[NOXMFD] search probe saw joy[{num - 1}] '{name}' button {btn}.");
+            Plugin.Log?.LogInfo($"[NOXMFD] search probe saw joy[{joy}] '{ReInput.controllers.Joysticks[joy].name}' button {btn}.");
             Disarm();
         }
 
@@ -1537,10 +1496,7 @@ namespace NOXMFD
                 {
                     float rest = _axisRest.TryGetValue((i, a), out float r) ? r : 0f;
                     if (Math.Abs(joy.GetAxis(a) - rest) < AxisCaptureThreshold) continue;
-                    BackupNow();
-                    _capturingAxis!.AxisEntry!.Value = a;
-                    _capturingAxis.AxisJoyNumEntry!.Value = i + 1;   // pin to the device it came from
-                    _capturingAxis.AxisJoyDevEntry!.Value = DeviceId(joy);
+                    DeviceProfileStore.Set(_capturingAxis!.Id, i, new DeviceBind { Axis = a });
                     Plugin.Log?.LogInfo($"[NOXMFD] captured joy[{i}] '{joy.name}' axis {a} for keybind '{_capturingAxis.Id}'.");
                     Disarm();
                     return;
@@ -1574,9 +1530,10 @@ namespace NOXMFD
             KeyCode k = sc.MainKey;
             bool kbd = k != KeyCode.None && k < KeyCode.JoystickButton0 && !Typing() &&
                        (edge ? Input.GetKeyDown(k) : Input.GetKey(k)) && ModifiersHeld(sc) && !Shadowed(bind, sc);
-            // JoyEntry is null for a key-only bind (DefKeyOnly, e.g. SAVE/LOAD LAYOUT) — no
-            // joystick/HOTAS source to check, so the keyboard result alone decides it.
-            return kbd || (bind.JoyEntry != null && JoyBtn(bind.JoyEntry.Value, bind.JoyNumEntry!.Value, edge));
+            if (kbd) return true;
+            for (int i = 0; i < bind.Live.Count; i++)
+                if (JoyBtn(bind.Live[i].Joy, bind.Live[i].Button, edge)) return true;
+            return false;
         }
 
         // The pilot is typing — chat open, or a text field focused (mission editor). The game disables
@@ -1621,22 +1578,16 @@ namespace NOXMFD
         private const float AxisCurve = 1f;
         private static float ReadAxis(BindDef bind)
         {
-            int idx = bind.AxisEntry!.Value;
-            if (idx < 0 || !ReInput.isReady) return 0f;
+            if (bind.Live.Count == 0 || !ReInput.isReady) return 0f;
             IList<Joystick> joys = ReInput.controllers.Joysticks;
-            int joyNum = bind.AxisJoyNumEntry!.Value;
             float raw = 0f;
-            if (joyNum <= 0)   // any joystick with enough axes — same convention JoyBtn uses for buttons
+            for (int i = 0; i < bind.Live.Count; i++)   // the most deflected device wins
             {
-                for (int i = 0; i < joys.Count; i++)
-                    if (idx < joys[i].axisCount) { raw = joys[i].GetAxis(idx); break; }
+                LiveBind l = bind.Live[i];
+                if (l.Joy >= joys.Count || l.Axis < 0 || l.Axis >= joys[l.Joy].axisCount) continue;
+                float v = joys[l.Joy].GetAxis(l.Axis);
+                if (Math.Abs(v) > Math.Abs(raw)) raw = l.Invert ? -v : v;
             }
-            else
-            {
-                int j = joyNum - 1;
-                if (j < joys.Count && idx < joys[j].axisCount) raw = joys[j].GetAxis(idx);
-            }
-            if (bind.AxisInvertEntry!.Value) raw = -raw;
             float mag = Math.Abs(raw);
             if (mag < AxisDeadzone) return 0f;
             // Rescale the live part of the travel back to a full 0..1 rather than returning the raw
@@ -1647,21 +1598,13 @@ namespace NOXMFD
             return Math.Sign(raw) * (float)Math.Pow(norm, AxisCurve);
         }
 
-        // Reads an explicit Rewired joystick button index (the number capture writes), honoring the
-        // bind's joystick number (0 = any). edge selects GetButtonDown (tap) vs GetButton (held).
-        private static bool JoyBtn(int button, int joyNum, bool edge)
+        // Reads an explicit Rewired button index (the number capture writes) on the device at 0-based
+        // `joy`. edge selects GetButtonDown (tap) vs GetButton (held).
+        private static bool JoyBtn(int joy, int button, bool edge)
         {
             if (button < 0 || !ReInput.isReady) return false;
             IList<Joystick> joys = ReInput.controllers.Joysticks;
-            if (joys == null || joys.Count == 0) return false;
-            if (joyNum <= 0)   // any joystick
-            {
-                for (int i = 0; i < joys.Count; i++)
-                    if (ButtonState(joys[i], button, edge)) return true;
-                return false;
-            }
-            int idx = joyNum - 1;
-            return idx < joys.Count && ButtonState(joys[idx], button, edge);
+            return joys != null && joy < joys.Count && ButtonState(joys[joy], button, edge);
         }
 
         private static bool ButtonState(Joystick joy, int button, bool edge) =>

@@ -243,14 +243,21 @@ namespace NOXMFD
                 { "keybind.arm-joy",    e => Log("arm-joy",    e.bind, Keybinds.ArmJoyCapture(e.bind ?? string.Empty, e.on)) },
                 { "keybind.resolve",    e => Log("resolve",    e.bind, Keybinds.ResolveConflict(e.group ?? string.Empty)) },
                 { "keybind.cancel-joy", e => Keybinds.CancelJoyCapture() },
-                { "keybind.clear-joy",  e => Log("clear-joy",  e.bind, Keybinds.ClearJoyBind(e.bind ?? string.Empty)) },
+                { "keybind.clear-joy",  e => Log("clear-joy",  e.bind, Keybinds.ClearJoyBind(e.bind ?? string.Empty, e.group)) },
                 // Analog axis capture/clear/invert — the MAP cursor's Horizontal/Vertical rows only;
                 // same arm/cancel/clear shape as the joystick-button commands above.
                 { "keybind.arm-axis",       e => Log("arm-axis",       e.bind, Keybinds.ArmAxisCapture(e.bind ?? string.Empty)) },
                 { "keybind.cancel-axis",    e => Keybinds.CancelAxisCapture() },
-                { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.bind ?? string.Empty)) },
-                { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.bind ?? string.Empty, e.on)) },
+                { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.bind ?? string.Empty, e.group)) },
+                { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.bind ?? string.Empty, e.group, e.on)) },
                 { "keybind.import",          e => Keybinds.Import(e.text) },   // logs its own refusal reason
+                // Per-device keybind profiles (docs/keybind-device-profiles.md, DeviceProfileStore):
+                // `group` is the profile id, `text` a connected device's key; assign's `on` = copy.
+                { "deviceprofile.rename",  e => Log("profile-rename",  e.group, DeviceProfileStore.Rename(e.group, e.wname)) },
+                { "deviceprofile.delete",  e => Log("profile-delete",  e.group, DeviceProfileStore.Delete(e.group)) },
+                { "deviceprofile.assign",  e => Log("profile-assign",  e.group, DeviceProfileStore.Assign(e.group, e.text, e.on)) },
+                { "deviceprofile.release", e => Log("profile-release", e.group, DeviceProfileStore.Release(e.group)) },
+                { "deviceprofile.import",  e => { if (!DeviceProfileStore.ImportProfiles(e.text, out string error)) Plugin.Log?.LogWarning($"[NOXMFD] device profile import refused: {error}."); } },
                 // Keyboard layers for remote browsers (docs/keyboard-layers.md, KeyLayerStore): `group`
                 // is the layer id, which the browser picks on create.
                 { "keylayer.create",  e => Log("layer-create",  e.group, KeyLayerStore.Create(e.group, e.wname, e.text)) },

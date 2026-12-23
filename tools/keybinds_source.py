@@ -254,14 +254,14 @@ def load_keybinds(repo_root):
             if kind_fn in ("Def", "DefFree"):
                 description = _parse_concat_expr(args[5], loop_names, loop_val)
                 entry = {"id": id_, "section": section, "label": label, "description": description,
-                          "key": "", "joyButton": -1, "joyNum": 0}
+                          "key": "", "joy": []}
             elif kind_fn == "DefKeyOnly":
                 description = _parse_concat_expr(args[4], loop_names, loop_val)
                 entry = {"id": id_, "section": section, "label": label, "description": description, "key": ""}
             else:   # AddAxis
                 description = _parse_concat_expr(args[4], loop_names, loop_val)
                 entry = {"id": id_, "section": section, "label": label, "description": description,
-                          "axis": -1, "axisNum": 0, "axisInvert": False}
+                          "axis": []}
             binds.append(entry)
 
     section_titles = _parse_switch_map(text, _SECTION_TITLE_SIG)
@@ -311,7 +311,7 @@ def self_check(repo_root):
     check(all(f"layout-preset-{n}" in by_id for n in range(1, 6)), "all 5 layout-preset-N binds must be present")
 
     check("axis" in by_id["cursor-axis-h"] and "key" not in by_id["cursor-axis-h"], "cursor-axis-h is axis-only")
-    check("key" in by_id["layout-save"] and "joyButton" not in by_id["layout-save"], "layout-save is key-only")
+    check("key" in by_id["layout-save"] and "joy" not in by_id["layout-save"], "layout-save is key-only")
 
     check("TGT" in notes, "TGT section note must come through")
 

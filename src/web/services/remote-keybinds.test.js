@@ -136,7 +136,7 @@ assert.strictEqual(remote.isRemoteBind('gun-trigger'), true);
 assert.strictEqual(remote.isRemoteBind('cursor-up'), true);
 assert.strictEqual(remote.isRemoteBind('layout-save'), false);
 const pcBinds = [
-  { id: 'flares', key: 'F', joyButton: 3 },
+  { id: 'flares', key: 'F', joy: [{ d: 1, b: 3 }] },
   { id: 'gear-up', key: 'G' },
   { id: 'layout-save', key: 'LeftControl+S' },
   { id: 'cursor-axis-h', axis: 2 },
@@ -144,7 +144,7 @@ const pcBinds = [
 const wso = { id: 'wso1', name: 'WSO', keys: { flares: 'Keypad1', 'layout-save': 'X' } };
 assert.strictEqual(remote.layerBinds(pcBinds, null), pcBinds, 'no layer = the game PC binds as they are');
 assert.deepStrictEqual(remote.layerBinds(pcBinds, wso), [
-  { id: 'flares', key: 'Keypad1', joyButton: 3 },
+  { id: 'flares', key: 'Keypad1', joy: [{ d: 1, b: 3 }] },
   { id: 'gear-up', key: '' },
   { id: 'layout-save', key: 'LeftControl+S' },
   { id: 'cursor-axis-h', axis: 2 },

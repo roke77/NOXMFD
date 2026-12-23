@@ -3,9 +3,9 @@
 Optional dedicated keybinds for cockpit functions the game has no native bind for, plus a handful
 of settings. Reach it from **MAIN → CFG → KEY**. Each function takes a keyboard/mouse key, a
 joystick/HOTAS button, or both — click a cell on the page and press the key or button to bind it.
-Multi-stick HOTAS setups are supported; each bind remembers which device it came from, so binds
-stay on the right stick when Windows numbers your controllers differently after a restart. Hover a
-joystick cell to see which device it's on; if a bind sits on the wrong stick, bind it again.
+Every controller keeps its own binds, so you can swap sticks, throttles and gamepads, or use several
+at once, without losing any: see [Devices](#devices). Hover a joystick cell to see which device it's
+on.
 
 The page keeps itself short: a name and a one-line description per function. This manual is where
 the detail lives — what each bind does exactly, and when it does nothing.
@@ -53,8 +53,7 @@ name, and `SHIFT+G` is a different key from `G`.
   button shows `SHIFT+…` while you hold Shift and the key is still to come.
 - **Joystick / HOTAS** — the game reads the button, so it works while the browser has focus. The
   box fills with the stick and button, such as `J2 B11`. A button already held when you click is
-  ignored, the same as when binding, and a function bound to the same button on "any stick" is
-  found too.
+  ignored, the same as when binding.
 
   ![Searching by a stick button](images/KEY_FIND_JOY.png)
 - **Nothing bound** — the list is empty and says `NO MATCHING FUNCTION`, so that key or button is
@@ -75,14 +74,46 @@ anything happens; **IMPORT** applies it, **CANCEL** or `Esc` leaves your keybind
 
 - Every function the file lists gets exactly the file's keybinds, including "not bound".
   Functions the file doesn't list, such as ones added in a newer version of the mod, keep yours.
-- Joystick/HOTAS binds follow their device: on the PC that made the file they land on the same
-  stick even if it is now numbered differently, and on another PC on a stick of the same model.
-  A bind whose stick isn't connected keeps the file's stick number, so it can answer whichever
-  stick has that number until you bind it again.
-- The keybinds you had before the import are kept as a backup in
-  `BepInEx/config/com.roque.NOXMFD.cfg.bak`, until the next keybind change replaces that backup.
+- Joystick/HOTAS binds are saved per [device](#devices). A device in the file replaces that device's
+  binds here, matched to the same controller, or to one of the same model on another PC. Devices the
+  file doesn't have keep theirs. A device that isn't connected is added to the list and starts
+  working when you plug it in.
+- Files exported by older versions of the mod still import.
+- What you had before the import is kept as a backup in `BepInEx/config`, in
+  `com.roque.NOXMFD.cfg.bak` (keys) and `com.roque.NOXMFD.device-profiles.json.bak` (devices), until
+  the next change replaces it.
 - A file that isn't a keybinds export, or that comes from a newer version of the mod, is refused
   and nothing changes.
+
+### Devices
+
+Each joystick, throttle or gamepad has its own set of binds, saved with it. Every connected device's
+binds work at the same time, so there is nothing to switch: unplug one and its binds wait for it,
+plug it back in and they return. One function can have a button on each of them.
+
+The **DEVICE** picker, under the keyboard layer row, lists every controller the mod has seen, numbered
+`J1`, `J2` and so on. The number stays the same whatever order Windows finds them in.
+
+- **ALL CONNECTED** shows what works right now. Pick one device to see only its binds; that is also
+  how you look at a controller that isn't plugged in.
+- **RENAME** gives it a name you recognize.
+- **ASSIGN** uses its binds on another connected device. **COPY** gives the other device the same
+  binds, and each keeps its own from then on. **SAME DEVICE** is for a controller the mod no longer
+  recognizes, after new firmware for example: its binds move over. Buttons the other device already
+  has stay as they are.
+- **EXPORT** saves just this device's binds to a file, which **IMPORT** loads like any other.
+- **DELETE** removes its binds. Keyboard keys and other devices are untouched.
+
+Two lines can appear below the picker:
+
+- **NEW DEVICE** — a controller with no binds yet. Bind functions on it as usual, or press **USE BINDS
+  FROM…** to start from another device's. **DISMISS** hides the line in this browser.
+- **…'S BINDS ARE RUNNING ON …** — after updating from a version without devices, the mod can't tell
+  whether a controller is the one these binds were made on. They work meanwhile. **KEEP** if it is the
+  same controller; **NOT THIS DEVICE** stops them here and keeps them for the right one.
+
+Gamepads (Xbox-style) can only be told apart by the order they connect in, so two of them can trade
+binds if you plug them in the other way round.
 
 ### Keyboard layers
 
@@ -98,7 +129,7 @@ The **KEYBOARD LAYER** picker above the search box chooses whose keys this brows
 - In a layer, change keys the usual way. A function the layer has no key for does nothing from that
   device: it doesn't fall back to the game PC's key. A key already used in the layer asks to keep
   both or replace, as on the game PC.
-- Joystick/HOTAS binds always belong to the game PC and stay editable in any view. SAVE/LOAD
+- Joystick/HOTAS binds belong to their [device](#devices) and stay editable in any view. SAVE/LOAD
   LAYOUT keys are shared by every browser and show `SET IN DEFAULT` in a layer.
 - **RENAME** and **DELETE** act on the layer shown. A device using a deleted layer goes back to
   DEFAULT.
@@ -130,7 +161,8 @@ cell shows `—`. Click a cell to bind it; a function can have a key, a button, 
   the browser has focus. Buttons already held when you click are ignored, so a latched toggle
   switch isn't bound by accident — flip it off and on again to bind it on purpose. The cell shows
   the stick as well as the button (`J2 B11`), since one button number can exist on several sticks.
-- **Clear** — hover a bound row; an `×` beside the cell clears it.
+  Pressing a button on a second device adds a line for it; the first device keeps its button.
+- **Clear** — hover a bound row; an `×` beside each key or button clears it.
 - **Axes** — a few functions (the cursor's horizontal/vertical movement and zoom) take a
   continuous HOTAS axis instead of a button. They show `AXIS ONLY` in the keyboard column; click
   the joystick cell and move the axis (`MOVE THE AXIS…`). **INV** flips its direction, and lights
@@ -140,7 +172,7 @@ cell shows `—`. Click a cell to bind it; a function can have a key, a button, 
 
 ### Conflicts
 
-Binding a key or button another function already uses opens a prompt instead of quietly sharing
+Binding a key or button another function already uses (for a button, on the same device) opens a prompt instead of quietly sharing
 it. It names the key or button and lists every function already using it.
 
 ![Key already in use](images/KEY_CONFLICT.png)

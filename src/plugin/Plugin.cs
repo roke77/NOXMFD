@@ -68,6 +68,11 @@ namespace NOXMFD
             ThemeStore.LogWarning = msg => Log?.LogWarning(msg);
             ThemeStore.ThemesDir = ThemesFolder();                             // drop-in theme files, beside DOC's kneeboard folder
             TryBind("Colour themes", ThemeStore.Load);                         // issue #105 — CFG > UI colour themes persisted to disk
+            DeviceProfileStore.ConfigDir = Paths.ConfigPath;                   // same BepInEx-free seam as ThemeStore
+            DeviceProfileStore.LogWarning = msg => Log?.LogWarning(msg);
+            DeviceProfileStore.LogInfo = msg => Log?.LogInfo(msg);
+            DeviceProfileStore.Changed = Keybinds.ProfilesChanged;
+            TryBind("Keybind device profiles", () => DeviceProfileStore.Load(Keybinds.LegacyBinds));   // docs/keybind-device-profiles.md — after Keybinds.Bind, whose .cfg entries it converts
             KeyLayerStore.ConfigDir = Paths.ConfigPath;                        // same BepInEx-free seam as ThemeStore
             KeyLayerStore.LogWarning = msg => Log?.LogWarning(msg);
             KeyLayerStore.IsBind = Keybinds.IsKeyBind;

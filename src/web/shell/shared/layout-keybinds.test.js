@@ -39,7 +39,7 @@ assert.strictEqual(matchKey({ save: 'S', load: 'L', slots: [null, 'F2'] }, 'F1')
 applyConfig({ binds: [
   { id: 'layout-save', key: 'S' },
   { id: 'layout-load', key: 'L' },
-  { id: 'layout-preset-3', key: 'F3', joyButton: -1, joyNum: 0 },
+  { id: 'layout-preset-3', key: 'F3', joy: [] },
 ] });
 assert.strictEqual(match({ code: 'F3' }), 'slot-3', 'pushed configuration should update slot keys');
 

@@ -18,9 +18,12 @@ if (window.parent !== window) {
 }
 
 var serverBinds = [];    // last /keybinds-config payload's binds (the game PC's)
-var binds     = [];      // what the page shows: serverBinds, with the shown keyboard layer's keys
+var binds     = [];      // what the page shows: serverBinds, with the shown keyboard layer's keys and device's buttons
 var layers    = [];      // keyboard layers (KeyLayerStore), from the same payload
 var layerId   = '';      // this browser's layer id (RemoteKeybinds.readLayer), '' = the game PC
+var devices   = [];      // joystick profiles, one per controller (DeviceProfileStore), from the same payload
+var newDevices = [];     // connected controllers with no profile yet: [{key, name}]
+var deviceId  = '';      // the profile the joystick column shows, '' = every connected device
 var notes     = {};      // per-section shared-behaviour note, keyed by the server's section title
 var capturing = null;    // plugin-side joy/axis capture: bind id or null (server state, mirrored)
 var capturingKind = null; // 'joy' | 'axis' | null — which capture `capturing` refers to
@@ -221,88 +224,85 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTiles);
 // Key naming (KeyboardEvent.code → Unity KeyCode name, and its compact display form) lives in
 // keybinds-keymap.js, pure and unit-checked.
 var displayName = KeybindsKeymap.displayName;
-var isBound = KeybindsGroups.isBound, joyText = KeybindsGroups.joyText, axisText = KeybindsGroups.axisText,
-    deviceTitle = KeybindsGroups.deviceTitle;
+var sourceText = KeybindsGroups.sourceText;
 
 // ── Render ───────────────────────────────────────────────────────────────────────────────────
-function cell(bind, kind) {
+function keyCell(bind) {
   var wrap = document.createElement('div');
   wrap.className = 'kb-cell';
 
   var val = document.createElement('button');
   val.className = 'kb-val';
-  var bound = kind === 'key' ? !!bind.key : bind.joyButton >= 0;
-  if (kind === 'key' && kbCapture === bind.id) { val.textContent = kbPending || 'PRESS A KEY…'; val.className += ' capturing'; }
-  else if (kind === 'joy' && capturing === bind.id && capturingKind === 'joy')
-                                               { val.textContent = 'PRESS A BUTTON…'; val.className += ' capturing'; }
-  else if (!bound)                             { val.textContent = '—';               val.className += ' unbound'; }
-  // joystick display carries the device number when pinned ("J2 B55") — with a multi-stick
-  // HOTAS the button index alone is ambiguous
-  else if (kind === 'key') val.textContent = displayName(bind.key);
-  else { val.textContent = joyText(bind); val.title = deviceTitle(bind.joyDevice, bind.joyNum); }
-  val.onclick = function () { (kind === 'key' ? keyCellClick : joyCellClick)(bind.id); };
+  if (kbCapture === bind.id) { val.textContent = kbPending || 'PRESS A KEY…'; val.className += ' capturing'; }
+  else if (!bind.key)        { val.textContent = '—'; val.className += ' unbound'; }
+  else val.textContent = displayName(bind.key);
+  val.onclick = function () { keyCellClick(bind.id); };
 
-  var clear = document.createElement('button');
-  clear.className = 'kb-clear' + (bound ? ' bound' : '');
-  clear.textContent = '×';
-  clear.title = 'clear';
-  clear.onclick = function (e) {
-    e.stopPropagation();
+  wrap.appendChild(val);
+  wrap.appendChild(clearButton(!!bind.key, function () {
     if (kbCapture === bind.id) kbCapture = null;
-    if (kind === 'key' && inLayer(bind.id)) { setLayerKey(bind.id, ''); return; }
-    var cmd  = kind === 'key' ? 'keybind.set-key' : 'keybind.clear-joy';
-    var args = kind === 'key' ? { bind: bind.id, key: '' } : { bind: bind.id };
-    sendConfigCommand(cmd, args).catch(function () {});
-    // Optimistic: the follow-up snapshot reconciles server truth.
-    if (kind === 'key') bind.key = ''; else bind.joyButton = -1;
+    if (inLayer(bind.id)) { setLayerKey(bind.id, ''); return; }
+    sendConfigCommand('keybind.set-key', { bind: bind.id, key: '' }).catch(function () {});
+    bind.key = '';   // optimistic: the follow-up snapshot reconciles server truth
     render();
-  };
-
-  wrap.appendChild(val); wrap.appendChild(clear);
+  }));
   return wrap;
 }
 
-// An axis-only row (docs/map-cursor.md — Cursor Horizontal/Vertical/Zoom): a continuous value has
-// no keyboard side, so the row says so and this cell sits in the joystick column with the axis
-// value, an invert toggle, and clear.
-function axisCell(bind) {
-  var wrap = document.createElement('div');
-  wrap.className = 'kb-cell';
-
-  var val = document.createElement('button');
-  val.className = 'kb-val';
-  var bound = bind.axis >= 0;
-  if (capturing === bind.id && capturingKind === 'axis') { val.textContent = 'MOVE THE AXIS…'; val.className += ' capturing'; }
-  else if (!bound)                                       { val.textContent = '—';              val.className += ' unbound'; }
-  // carries the device number when pinned ("J2 A3") — with a multi-stick HOTAS the axis index
-  // alone is ambiguous, same reasoning as the joystick button cell.
-  else { val.textContent = axisText(bind); val.title = deviceTitle(bind.axisDevice, bind.axisNum); }
-  val.onclick = function () { axisCellClick(bind.id); };
-
-  var invert = document.createElement('button');
-  invert.className = 'kb-invert' + (bind.axisInvert ? ' on' : '');
-  invert.textContent = 'INV';
-  invert.title = 'flip axis polarity';
-  invert.onclick = function (e) {
-    e.stopPropagation();
-    var next = !bind.axisInvert;
-    sendConfigCommand('keybind.set-axis-invert', { bind: bind.id, on: next }).catch(function () {});
-    bind.axisInvert = next;   // optimistic: the follow-up snapshot reconciles server truth
-    render();
-  };
-
+function clearButton(bound, onClear) {
   var clear = document.createElement('button');
   clear.className = 'kb-clear' + (bound ? ' bound' : '');
   clear.textContent = '×';
   clear.title = 'clear';
-  clear.onclick = function (e) {
-    e.stopPropagation();
-    sendConfigCommand('keybind.clear-axis', { bind: bind.id }).catch(function () {});
-    bind.axis = -1; bind.axisNum = 0; bind.axisInvert = false;   // optimistic
-    render();
-  };
+  clear.onclick = function (e) { e.stopPropagation(); onClear(); };
+  return clear;
+}
 
-  wrap.appendChild(val); wrap.appendChild(invert); wrap.appendChild(clear);
+// The joystick column: one line per device that has the function, each with its own clear. `kind` is
+// 'joy', or 'axis' for an axis-only row (docs/map-cursor.md — Cursor Horizontal/Vertical/Zoom), whose
+// lines carry an invert toggle too. Clicking any line listens: the button lands on the device it is
+// pressed on, whichever line was clicked.
+function sourceCell(bind, kind) {
+  var wrap = document.createElement('div');
+  wrap.className = 'kb-cells';
+  var list = bind[kind], click = kind === 'joy' ? joyCellClick : axisCellClick;
+  var listening = capturing === bind.id && capturingKind === kind;
+
+  (listening || !list.length ? [null] : list).forEach(function (src) {
+    var line = document.createElement('div');
+    line.className = 'kb-cell';
+    var val = document.createElement('button');
+    val.className = 'kb-val';
+    if (listening) { val.textContent = kind === 'joy' ? 'PRESS A BUTTON…' : 'MOVE THE AXIS…'; val.className += ' capturing'; }
+    else if (!src) { val.textContent = '—'; val.className += ' unbound'; }
+    // carries the device number ("J2 B55"): with several controllers the index alone is ambiguous
+    else { val.textContent = sourceText(src); val.title = KeybindsGroups.sourceTitle(src, devices); }
+    val.onclick = function () { click(bind.id); };
+    line.appendChild(val);
+
+    var profile = src ? { bind: bind.id, group: src.d ? devices[src.d - 1].id : 'any' } : null;
+    if (kind === 'axis' && src) {
+      var invert = document.createElement('button');
+      invert.className = 'kb-invert' + (src.inv ? ' on' : '');
+      invert.textContent = 'INV';
+      invert.title = 'flip axis polarity';
+      invert.setAttribute('aria-pressed', src.inv ? 'true' : 'false');
+      invert.onclick = function (e) {
+        e.stopPropagation();
+        src.inv = !src.inv;   // optimistic, like the clear below
+        sendConfigCommand('keybind.set-axis-invert', Object.assign({ on: src.inv }, profile)).catch(function () {});
+        render();
+      };
+      line.appendChild(invert);
+    }
+    line.appendChild(clearButton(!!src, function () {
+      if (!src) return;
+      sendConfigCommand('keybind.clear-' + kind, profile).catch(function () {});
+      bind[kind] = list.filter(function (o) { return o !== src; });   // optimistic
+      render();
+    }));
+    wrap.appendChild(line);
+  });
   return wrap;
 }
 
@@ -317,19 +317,19 @@ function buildRow(b) {
   desc.title = b.description || '';
   fn.appendChild(desc);
   row.appendChild(fn);
-  if (b.axis !== undefined && b.key === undefined) {
+  if (b.axis && b.key === undefined) {
     row.appendChild(textEl('span', 'kb-na', 'AXIS ONLY'));
-    row.appendChild(axisCell(b));
-  } else if (b.key !== undefined && b.joyButton === undefined) {
+    row.appendChild(sourceCell(b, 'axis'));
+  } else if (b.key !== undefined && !b.joy) {
     // Key-only row (e.g. SAVE/LOAD LAYOUT): browser-side only, deliberately no joystick/HOTAS option.
     // Not part of a keyboard layer: every browser uses the game PC's key for it.
     row.appendChild(activeLayer() && !RemoteKeybinds.isRemoteBind(b.id)
       ? textEl('span', 'kb-na', (b.key ? displayName(b.key) + ' · ' : '') + 'SET IN DEFAULT')
-      : cell(b, 'key'));
+      : keyCell(b));
     row.appendChild(textEl('span', 'kb-na', 'KEYBOARD ONLY'));
   } else {
-    row.appendChild(cell(b, 'key'));
-    row.appendChild(cell(b, 'joy'));
+    row.appendChild(keyCell(b));
+    row.appendChild(sourceCell(b, 'joy'));
   }
   return row;
 }
@@ -396,6 +396,7 @@ function render() {
   renderRail(groups);
   renderSettings();
   renderLayer();
+  renderDevices();
 
   rowsEl.textContent = '';
   var shown = 0;
@@ -496,7 +497,7 @@ findPressEl.onclick = function () {
 var conflictEl = document.getElementById('kb-conflict');
 
 function conflictValue(c) {
-  return c.kind === 'key' ? displayName(c.key) : joyText({ joyNum: c.joy, joyButton: c.button });
+  return c.kind === 'key' ? displayName(c.key) : c.button;
 }
 
 function showConflict(c) {
@@ -552,12 +553,16 @@ document.addEventListener('keydown', function (e) {
 });
 
 // ── Dialog ───────────────────────────────────────────────────────────────────────────────────
-// One prompt for IMPORT and the keyboard layer NEW/RENAME/DELETE. opts: title, lines (text rows),
-// input ({value, placeholder}) or none, ok (button text; none = nothing to confirm, CANCEL only),
-// validate(text) → error text or '', onOk(text).
+// One prompt for IMPORT, the keyboard layers and the device profiles. opts: title, lines (text rows),
+// input ({value, placeholder}) or none, select ([{value, text}]) or none, ok (button text; none =
+// nothing to confirm, CANCEL only), alt (a second confirming button) or none, validate(text) → error
+// text or '', onOk(text). With a select, validate and onOk get its value instead of the typed text,
+// and true as second argument when `alt` was pressed.
 var dlgEl = document.getElementById('kb-dlg');
 var dlgInput = document.getElementById('kb-dlg-input');
+var dlgSelect = document.getElementById('kb-dlg-select');
 var dlgOk = document.getElementById('kb-dlg-ok');
+var dlgAlt = document.getElementById('kb-dlg-alt');
 var dlgOpts = null;
 
 function openDlg(opts) {
@@ -569,32 +574,48 @@ function openDlg(opts) {
   dlgInput.hidden = !opts.input;
   dlgInput.value = opts.input ? opts.input.value || '' : '';
   dlgInput.placeholder = opts.input ? opts.input.placeholder || '' : '';
+  dlgSelect.hidden = !opts.select;
+  fillSelect(dlgSelect, opts.select || []);
   document.getElementById('kb-dlg-error').textContent = '';
+  dlgAlt.hidden = !opts.alt;
+  dlgAlt.textContent = opts.alt || '';
   dlgOk.hidden = !opts.ok;
   dlgOk.textContent = opts.ok || '';
   dlgEl.hidden = false;
   if (opts.input) { dlgInput.focus(); dlgInput.select(); }
+  else if (opts.select) dlgSelect.focus();
   else (opts.ok ? dlgOk : document.getElementById('kb-dlg-cancel')).focus();
+}
+
+function fillSelect(el, options) {
+  el.textContent = '';
+  options.forEach(function (x) {
+    var o = document.createElement('option');
+    o.value = x.value;
+    o.textContent = x.text;
+    el.appendChild(o);
+  });
 }
 
 function closeDlg() { dlgOpts = null; dlgEl.hidden = true; }
 
-function confirmDlg() {
+function confirmDlg(alt) {
   var opts = dlgOpts;
   if (!opts || !opts.ok) return;
-  var text = dlgInput.value.trim();
-  var problem = opts.validate ? opts.validate(text) : '';
+  var text = opts.select ? dlgSelect.value : dlgInput.value.trim();
+  var problem = opts.validate ? opts.validate(text, alt) : '';
   if (problem) { document.getElementById('kb-dlg-error').textContent = problem; return; }
   closeDlg();
-  opts.onOk(text);
+  opts.onOk(text, alt);
 }
 
-dlgOk.onclick = confirmDlg;
+dlgOk.onclick = function () { confirmDlg(false); };
+dlgAlt.onclick = function () { confirmDlg(true); };
 document.getElementById('kb-dlg-cancel').onclick = closeDlg;
 document.addEventListener('keydown', function (e) {
   if (dlgEl.hidden) return;
   if (e.key === 'Escape') { e.preventDefault(); closeDlg(); }
-  else if (e.key === 'Enter' && e.target === dlgInput) { e.preventDefault(); confirmDlg(); }
+  else if (e.key === 'Enter' && e.target === dlgInput) { e.preventDefault(); confirmDlg(false); }
 });
 
 // ── Export / import ──────────────────────────────────────────────────────────────────────────
@@ -604,22 +625,27 @@ document.addEventListener('keydown', function (e) {
 // before replacing anything: the plugin backs its file up, but only one generation.
 var importFile = document.getElementById('kb-import-file');
 
-document.getElementById('kb-export').onclick = function (e) {
-  var layer = activeLayer(); if (!layer) return;
-  e.preventDefault();
+// Downloads the game PC's file after `change` (text → text), named after `name`.
+function exportChanged(name, change) {
   fetch('/keybinds-export', { cache: 'no-store' }).then(function (r) {
     if (!r.ok) throw new Error('/keybinds-export HTTP ' + r.status);
     return r.text();
   }).then(function (text) {
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([KeybindsFile.withLayerKeys(text, layer.keys, RemoteKeybinds.isRemoteBind)], { type: 'application/json' }));
-    a.download = 'noxmfd-keybinds-' + (layer.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'layer') + '.json';
+    a.href = URL.createObjectURL(new Blob([change(text)], { type: 'application/json' }));
+    a.download = 'noxmfd-keybinds-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export') + '.json';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 0);
   }).catch(function (err) {
-    console.warn('KEY: layer export failed', err);
+    console.warn('KEY: export failed', err);
     openDlg({ title: 'EXPORT KEYBINDS', lines: ["COULDN'T READ THE KEYBINDS FROM THE GAME PC."], ok: null });
   });
+}
+
+document.getElementById('kb-export').onclick = function (e) {
+  var layer = activeLayer(); if (!layer) return;
+  e.preventDefault();
+  exportChanged(layer.name, function (text) { return KeybindsFile.withLayerKeys(text, layer.keys, RemoteKeybinds.isRemoteBind); });
 };
 
 document.getElementById('kb-import').onclick = function () { importFile.value = ''; importFile.click(); };
@@ -638,13 +664,15 @@ function showImport(text) {
   openDlg({
     title: 'IMPORT KEYBINDS' + (layer ? ' INTO ' + layer.name.toUpperCase() : ''),
     lines: error ? [error]
-      : ['Replaces the ' + (layer ? 'keyboard keys' : 'keybinds') + ' of ' + n + ' function' + (n === 1 ? '' : 's') + " with the file's.",
-         "Functions the file doesn't list keep theirs."]
+      : (n ? ['Replaces the ' + (layer || r.names.length ? 'keyboard keys' : 'keybinds') + ' of ' + n + ' function' + (n === 1 ? '' : 's') + " with the file's.",
+              "Functions the file doesn't list keep theirs."] : [])
+          .concat(!layer && r.names.length ? ['Replaces the joystick binds of: ' + r.names.join(', ').toUpperCase() + '. Other devices keep theirs.'] : [])
           .concat(r.unknown ? [r.unknown + ' entr' + (r.unknown === 1 ? 'y' : 'ies') + " this version doesn't have will be skipped."] : []),
     ok: error ? null : 'IMPORT',
     onOk: function () {
-      (layer ? sendConfigCommand('keylayer.import', { group: layer.id, text: JSON.stringify(keys) })
-             : sendConfigCommand('keybind.import', { text: r.text })).catch(function () {});
+      if (layer) { sendConfigCommand('keylayer.import', { group: layer.id, text: JSON.stringify(keys) }).catch(function () {}); return; }
+      if (n) sendConfigCommand('keybind.import', { text: r.text }).catch(function () {});
+      r.profiles.forEach(function (t) { sendConfigCommand('deviceprofile.import', { text: t }).catch(function () {}); });
     }
   });
 }
@@ -661,17 +689,11 @@ var layerPick = document.getElementById('kb-layer-pick');
 
 function activeLayer() { return RemoteKeybinds.findLayer(layers, layerId); }
 function inLayer(id) { return !!activeLayer() && RemoteKeybinds.isRemoteBind(id); }
-function deriveBinds() { binds = RemoteKeybinds.layerBinds(serverBinds, activeLayer()); }
+function deriveBinds() { binds = KeybindsGroups.viewBinds(RemoteKeybinds.layerBinds(serverBinds, activeLayer()), devices, deviceId); }
 
 function renderLayer() {
   var layer = activeLayer();
-  layerPick.textContent = '';
-  [{ id: '', name: DEFAULT_LAYER }].concat(layers).forEach(function (l) {
-    var o = document.createElement('option');
-    o.value = l.id;
-    o.textContent = l.name.toUpperCase();
-    layerPick.appendChild(o);
-  });
+  fillSelect(layerPick, [{ id: '', name: DEFAULT_LAYER }].concat(layers).map(function (l) { return { value: l.id, text: l.name.toUpperCase() }; }));
   layerPick.value = layer ? layer.id : '';
   layerEl.classList.toggle('on', !!layer);
   document.getElementById('kb-layer-new').disabled = layers.length >= MAX_LAYERS;
@@ -743,7 +765,7 @@ function setLayerKey(id, key) {
   var others = key ? binds.filter(function (b) { return b.id !== id && b.key === key; }) : [];
   if (others.length) {
     var b = binds.find(function (x) { return x.id === id; });
-    showConflict({ local: true, bind: id, label: b ? b.label : id, kind: 'key', key: key, joy: 0, button: 0,
+    showConflict({ local: true, bind: id, label: b ? b.label : id, kind: 'key', key: key,
                    with: others.map(function (o) { return o.label; }), ids: others.map(function (o) { return o.id; }) });
     render();
     return;
@@ -752,6 +774,143 @@ function setLayerKey(id, key) {
   binds.forEach(function (x) { if (x.id === id) x.key = key; });   // optimistic, like the game PC path
   render();
 }
+
+// ── Device profiles (docs/keybind-device-profiles.md) ────────────────────────────────────────
+// Joystick binds are kept per controller. Every connected one's are live at once, so there is nothing
+// to switch: the picker only narrows the joystick column to one profile, which is also how an unplugged
+// controller's binds are viewed. The J number is the profile's place in this list.
+var devEl = document.getElementById('kb-dev');
+var devPick = document.getElementById('kb-dev-pick');
+var DISMISSED_STORAGE = 'noxmfd.keybinds.dismissedDevices';   // new-device notices closed in this browser
+
+function activeDevice() { return devices.filter(function (d) { return d.id === deviceId; })[0] || null; }
+function deviceLabel(d) { return 'J' + (devices.indexOf(d) + 1) + ' · ' + d.name.toUpperCase(); }
+
+function readDismissed() {
+  try { return JSON.parse(localStorage.getItem(DISMISSED_STORAGE)) || []; } catch (e) { return []; }
+}
+
+function renderDevices() {
+  var dev = activeDevice();
+  devEl.hidden = !devices.length;
+  fillSelect(devPick, [{ value: '', text: 'ALL CONNECTED' }].concat(devices.map(function (d) {
+    return { value: d.id, text: deviceLabel(d) + (d.on ? '' : ' (NOT CONNECTED)') };
+  })));
+  devPick.value = deviceId;
+  devEl.classList.toggle('on', !!dev);
+  ['rename', 'export', 'delete'].forEach(function (a) { document.getElementById('kb-dev-' + a).hidden = !dev; });
+  document.getElementById('kb-dev-assign').hidden = !dev || !assignTargets(dev).length;
+
+  var notesEl = document.getElementById('kb-dev-notes');
+  notesEl.textContent = '';
+  var asked = {};
+  devices.forEach(function (d) {
+    if (!d.asks) return;
+    asked[d.asks.key] = true;
+    notesEl.appendChild(deviceNote('ask', d.name.toUpperCase() + "'S BINDS ARE RUNNING ON " + d.asks.name.toUpperCase() + '. Is that the same device?', [
+      ['KEEP', function () { assign(d.id, d.asks.key, false); }],
+      ['NOT THIS DEVICE', function () { sendConfigCommand('deviceprofile.release', { group: d.id }).catch(function () {}); }]
+    ]));
+  });
+  if (!devices.length) return;   // nothing to copy from: the first bind creates the first profile
+  var dismissed = readDismissed();
+  newDevices.forEach(function (n) {
+    if (asked[n.key] || dismissed.indexOf(n.key) >= 0) return;
+    notesEl.appendChild(deviceNote('', 'NEW DEVICE: ' + n.name.toUpperCase() + '. It has no binds yet.', [
+      ['USE BINDS FROM…', function () {
+        assignDlg('BINDS FOR ' + n.name.toUpperCase(), devices.map(function (d) { return { value: d.id, text: deviceLabel(d), id: d.id, key: n.key }; }));
+      }],
+      ['DISMISS', function () {
+        try { localStorage.setItem(DISMISSED_STORAGE, JSON.stringify(readDismissed().concat(n.key))); } catch (e) {}
+        renderDevices();
+      }]
+    ]));
+  });
+}
+
+function deviceNote(cls, text, actions) {
+  var note = document.createElement('div');
+  note.className = 'kb-dev-note ' + cls;
+  note.appendChild(textEl('span', '', text));
+  actions.forEach(function (a) {
+    var b = textEl('button', 'kb-find-press kb-io', a[0]);
+    b.onclick = a[1];
+    note.appendChild(b);
+  });
+  return note;
+}
+
+// The connected devices a profile isn't already on.
+function assignTargets(dev) {
+  var out = newDevices.slice();
+  devices.forEach(function (d) { if (d !== dev && d.key) out.push({ key: d.key, name: d.name }); });
+  return out;
+}
+
+function assign(id, key, copy) {
+  sendConfigCommand('deviceprofile.assign', { group: id, text: key, on: copy }).catch(function () {});
+}
+
+// choices: [{value, text, id: profile, key: connected device}], one of which the player picks.
+function assignDlg(title, choices) {
+  function chosen(value) { return choices.filter(function (c) { return c.value === value; })[0]; }
+  openDlg({
+    title: title, select: choices, ok: 'COPY', alt: 'SAME DEVICE',
+    lines: ['COPY: another controller gets the same binds, and each keeps its own from then on.',
+            'SAME DEVICE: it is the same controller under a new ID, so its binds move over.',
+            'Functions the device already has bound stay as they are.'],
+    validate: function (value, same) {
+      var c = chosen(value);
+      return same && devices.some(function (d) { return d.id === c.id && d.key; }) ? 'THAT CONTROLLER IS CONNECTED TOO. USE COPY.' : '';
+    },
+    onOk: function (value, same) { var c = chosen(value); assign(c.id, c.key, !same); }
+  });
+}
+
+function selectDevice(id) {
+  deviceId = id || '';
+  deriveBinds();
+  render();
+}
+
+devPick.onchange = function () { selectDevice(devPick.value); };
+
+document.getElementById('kb-dev-rename').onclick = function () {
+  var dev = activeDevice(); if (!dev) return;
+  openDlg({
+    title: 'RENAME ' + dev.name.toUpperCase(), input: { value: dev.name }, ok: 'SAVE',
+    lines: dev.device ? ['Device: ' + dev.device] : [],
+    validate: function (name) {
+      if (!name) return 'ENTER A NAME';
+      return devices.some(function (d) { return d !== dev && d.name.toUpperCase() === name.toUpperCase(); }) ? 'NAME IN USE' : '';
+    },
+    onOk: function (name) { sendConfigCommand('deviceprofile.rename', { group: dev.id, wname: name }).catch(function () {}); }
+  });
+};
+
+document.getElementById('kb-dev-assign').onclick = function () {
+  var dev = activeDevice(); if (!dev) return;
+  assignDlg('USE ' + dev.name.toUpperCase() + ' ON', assignTargets(dev).map(function (t) {
+    return { value: t.key, text: t.name.toUpperCase(), id: dev.id, key: t.key };
+  }));
+};
+
+document.getElementById('kb-dev-export').onclick = function () {
+  var dev = activeDevice(); if (!dev) return;
+  exportChanged(dev.name, function (text) { return KeybindsFile.onlyProfile(text, dev.name); });
+};
+
+document.getElementById('kb-dev-delete').onclick = function () {
+  var dev = activeDevice(); if (!dev) return;
+  openDlg({
+    title: 'DELETE ' + dev.name.toUpperCase() + '?', ok: 'DELETE',
+    lines: ["This device's joystick binds are lost. EXPORT saves them to a file first.", 'Keyboard keys and other devices stay as they are.'],
+    onOk: function () {
+      sendConfigCommand('deviceprofile.delete', { group: dev.id }).catch(function () {});
+      selectDevice('');
+    }
+  });
+};
 
 // ── Keyboard capture (browser-side) ──────────────────────────────────────────────────────────
 function keyCellClick(id) {
@@ -804,16 +963,18 @@ function flashRejected(id, text, kind) {
   render();
   var row = document.querySelector('.kb-row[data-bind-id="' + id + '"]');
   if (!row) return;
-  var vals = row.querySelectorAll('.kb-val');
-  var val = vals[kind === 'joy' && vals.length > 1 ? 1 : 0];
+  var val = row.querySelector(kind === 'joy' ? '.kb-cells .kb-val' : '.kb-val');
   val.classList.add('rejected');
   val.textContent = text || 'UNSUPPORTED';
   setTimeout(render, text ? 1800 : 900);
 }
 
 // ── Joystick capture (plugin-side) ───────────────────────────────────────────────────────────
+// Shows every connected device again: the button can come from any of them.
 function joyCellClick(id) {
   kbCapture = null;
+  deviceId = '';
+  deriveBinds();
   var already = capturing === id && capturingKind === 'joy';
   sendConfigCommand(already ? 'keybind.cancel-joy' : 'keybind.arm-joy', { bind: id, on: true }).catch(function () {});
   lastSetKind[id] = 'joy';
@@ -826,6 +987,8 @@ function joyCellClick(id) {
 // ── Axis capture (plugin-side, docs/map-cursor.md) ───────────────────────────────────────────
 function axisCellClick(id) {
   kbCapture = null;
+  deviceId = '';
+  deriveBinds();
   var already = capturing === id && capturingKind === 'axis';
   sendConfigCommand(already ? 'keybind.cancel-axis' : 'keybind.arm-axis', { bind: id }).catch(function () {});
   capturing = already ? null : id;
@@ -844,7 +1007,9 @@ function applyConfig(cfg) {
     if (lp) {
       if (pressSeq !== null && lp.seq !== pressSeq && kbCapture === SEARCH_ID) {
         stopPressSearch();
-        setPressSearch(joyText({ joyNum: lp.joy, joyButton: lp.button }), KeybindsGroups.usesJoy(lp.joy, lp.button));
+        deviceId = '';   // the plugin names what fires now, which one device's view could hide
+        deriveBinds();
+        setPressSearch(lp.label, function (b) { return lp.binds.indexOf(b.id) >= 0; });
       }
       pressSeq = lp.seq;
     }
@@ -857,6 +1022,9 @@ function applyConfig(cfg) {
     serverBinds = cfg.binds || [];
     layers    = cfg.layers || [];
     layerId   = RemoteKeybinds.readLayer();
+    devices   = cfg.devices || [];
+    newDevices = cfg.newDevices || [];
+    if (!activeDevice()) deviceId = '';
     deriveBinds();
     notes     = cfg.notes || {};
     capturing = cfg.capturing || null;

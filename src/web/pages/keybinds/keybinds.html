@@ -20,7 +20,8 @@
                click is how you drive this page).
     joystick — captured by the PLUGIN (only Rewired's button numbering matches playback):
                clicking the cell POSTs keybind.arm-joy; the next stick button pressed lands in
-               the bind and comes back through the /keybinds-config poll.
+               the profile of the device it is on (docs/keybind-device-profiles.md) and comes
+               back through the /keybinds-config poll.
     axis     — a few cursor rows only (docs/map-cursor.md), same plugin-side capture as
                joystick but for a continuous HOTAS axis (keybind.arm-axis) — the row shows the
                axis cell in the joystick column with an invert toggle alongside.
@@ -67,6 +68,18 @@
       <button class="kb-find-press kb-io" id="kb-import" title="Load keybinds from an exported file into the layer shown">IMPORT</button>
       <input type="file" id="kb-import-file" accept=".json,application/json" hidden>
     </div>
+    <!-- Joystick binds are kept per controller (docs/keybind-device-profiles.md): which profile the
+         joystick column shows, and questions about devices the plugin isn't sure of. Built by
+         keybinds.js; hidden until a controller has been seen. -->
+    <div class="kb-layer" id="kb-dev" hidden>
+      <label class="kb-layer-l" for="kb-dev-pick">DEVICE</label>
+      <select id="kb-dev-pick"></select>
+      <button class="kb-find-press kb-io" id="kb-dev-rename" hidden>RENAME</button>
+      <button class="kb-find-press kb-io" id="kb-dev-assign" title="Use these binds on another connected device" hidden>ASSIGN</button>
+      <button class="kb-find-press kb-io" id="kb-dev-export" title="Save this device's binds to a file" hidden>EXPORT</button>
+      <button class="kb-find-press kb-io" id="kb-dev-delete" hidden>DELETE</button>
+    </div>
+    <div class="kb-dev-notes" id="kb-dev-notes" role="status"></div>
     <!-- Fixed above the scrolling column: it filters the binds below, not the rail. -->
     <div class="kb-find">
       <label class="kb-sr" for="kb-find">Find a function</label>
@@ -97,16 +110,18 @@
     </div>
   </div>
 
-  <!-- One dialog for IMPORT (confirm, or why the file can't be imported) and the keyboard layer
-       NEW/RENAME/DELETE prompts; filled by keybinds.js's openDlg. -->
+  <!-- One dialog for IMPORT (confirm, or why the file can't be imported), the keyboard layer
+       NEW/RENAME/DELETE prompts and the device profile ones; filled by keybinds.js's openDlg. -->
   <div class="preset-kp-scrim" id="kb-dlg" hidden>
     <div class="preset-kp kb-conflict-box" role="alertdialog" aria-modal="true" aria-labelledby="kb-dlg-title" aria-describedby="kb-dlg-body">
       <div class="preset-kp-title" id="kb-dlg-title"></div>
       <div class="kb-conflict-body" id="kb-dlg-body"></div>
+      <select class="kb-dlg-select" id="kb-dlg-select" aria-labelledby="kb-dlg-title" hidden></select>
       <input class="preset-kp-input" id="kb-dlg-input" type="text" autocomplete="off" spellcheck="false" maxlength="32" aria-labelledby="kb-dlg-title" hidden>
       <div class="preset-kp-error" id="kb-dlg-error" role="alert"></div>
       <div class="preset-kp-actions kb-conflict-actions">
         <button type="button" class="preset-kp-btn replace" id="kb-dlg-ok"></button>
+        <button type="button" class="preset-kp-btn keep" id="kb-dlg-alt" hidden></button>
         <button type="button" class="preset-kp-btn" id="kb-dlg-cancel">CANCEL</button>
       </div>
     </div>

@@ -122,7 +122,7 @@ it.
 ## What already exists (recap — full detail in the investigation this doc is based on)
 
 - **`/keybinds-config`** already exposes NOXMFD's own bind registry as JSON: `{binds: [{id,
-  section, label, description, key, joyButton, joyNum, ...}], ...}` — `key` is a Unity `KeyCode`
+  section, label, description, key, joy, ...}], ...}` — `key` is a Unity `KeyCode`
   name, `id` is the stable action id (`"flares"`, `"cycle-guns"`, `"tgt-next"`, ...). This is the
   same registry the KEY page renders and the same data `src/web/shell/shared/layout-keybinds.js` already
   fetches to match a raw browser `KeyboardEvent` against one configured key (for SAVE/LOAD LAYOUT,

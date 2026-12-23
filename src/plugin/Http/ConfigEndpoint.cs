@@ -52,6 +52,7 @@ namespace NOXMFD
         internal static string BuildKeybindsConfig(HttpListenerContext ctx)
         {
             var sb = new StringBuilder(16384);
+            DeviceProfileStore.Snapshot profiles = DeviceProfileStore.Current;   // one read: the store replaces it whole
             sb.Append("{\"binds\":[");
             bool first = true;
             foreach (var b in Keybinds.Binds)
@@ -63,27 +64,16 @@ namespace NOXMFD
                   .Append("\",\"label\":\"").Append(TelemetryServer.EscapeJson(b.Label))
                   .Append("\",\"description\":\"").Append(TelemetryServer.EscapeJson(b.Description)).Append('"');
                 // Digital source — absent for an axis-only bind (docs/map-cursor.md); the page
-                // renders no key/joy cell for a row that has no key/joyButton field. The two are
+                // renders no key/joy cell for a row that has no key/joy field. The two are
                 // independently optional: a key-only bind (issue #51's SAVE/LOAD LAYOUT — browser-
-                // side only, no joystick/HOTAS) has KeyEntry but no JoyEntry, so joyButton/joyNum
-                // are omitted too — the page renders one wide key cell for that row instead of an
-                // always-empty joystick cell next to it.
+                // side only, no joystick/HOTAS) has no "joy" — the page renders one wide key cell
+                // for that row instead of an always-empty joystick cell next to it.
                 if (b.KeyEntry != null)
-                {
                     sb.Append(",\"key\":\"").Append(TelemetryServer.EscapeJson(Keybinds.KeyName(b.KeyEntry.Value))).Append('"');
-                    if (b.JoyEntry != null)
-                        sb.Append(",\"joyButton\":").Append(b.JoyEntry.Value.ToString(CultureInfo.InvariantCulture))
-                          .Append(",\"joyNum\":").Append(b.JoyNumEntry!.Value.ToString(CultureInfo.InvariantCulture))
-                          .Append(",\"joyDevice\":\"").Append(TelemetryServer.EscapeJson(JoystickIdentity.Name(b.JoyDevEntry!.Value))).Append('"');
-                }
+                // One entry per device profile that binds it (DeviceProfileStore.Snapshot).
+                if (b.HasJoy) sb.Append(",\"joy\":").Append(profiles.Joy.TryGetValue(b.Id, out string? joy) ? joy : "[]");
                 // Analog source — present only for the MAP cursor's axis-capable rows.
-                if (b.AxisEntry != null)
-                {
-                    sb.Append(",\"axis\":").Append(b.AxisEntry.Value.ToString(CultureInfo.InvariantCulture))
-                      .Append(",\"axisNum\":").Append(b.AxisJoyNumEntry!.Value.ToString(CultureInfo.InvariantCulture))
-                      .Append(",\"axisDevice\":\"").Append(TelemetryServer.EscapeJson(JoystickIdentity.Name(b.AxisJoyDevEntry!.Value))).Append('"')
-                      .Append(",\"axisInvert\":").Append(b.AxisInvertEntry!.Value ? "true" : "false");
-                }
+                if (b.HasAxis) sb.Append(",\"axis\":").Append(profiles.Axis.TryGetValue(b.Id, out string? axis) ? axis : "[]");
                 sb.Append('}');
             }
             // Per-section notes (shared behaviour text under a section header), keyed by the
@@ -111,8 +101,8 @@ namespace NOXMFD
               .Append("\",\"by\":\"").Append(TelemetryServer.EscapeJson(Keybinds.LastRejected.By)).Append("\"}")
               .Append(",\"conflict\":").Append(ConflictJson(Keybinds.Conflict))
               .Append(",\"lastPress\":{\"seq\":").Append(Keybinds.LastPress.Seq.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"joy\":").Append(Keybinds.LastPress.Joy.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"button\":").Append(Keybinds.LastPress.Button.ToString(CultureInfo.InvariantCulture)).Append('}')
+              .Append(",\"label\":\"").Append(TelemetryServer.EscapeJson(Keybinds.LastPress.Label))
+              .Append("\",\"binds\":[").Append(string.Join(",", Array.ConvertAll(Keybinds.LastPress.Binds, id => "\"" + TelemetryServer.EscapeJson(id) + "\""))).Append("]}")
               .Append(",\"bgInput\":").Append(Keybinds.BackgroundInput ? "true" : "false")
               .Append(",\"radarOnOnStart\":").Append(ImmersionConfig.RadarOnOnStart ? "true" : "false")
               .Append(",\"engineOnOnStart\":").Append(ImmersionConfig.EngineOnOnStart ? "true" : "false")
@@ -121,6 +111,8 @@ namespace NOXMFD
               .Append(",\"hudFiltersOnCombatMode\":").Append(ImmersionConfig.HudFiltersOnCombatMode ? "true" : "false")
               .Append(",\"battleDamage\":").Append(ImmersionConfig.BattleDamage ? "true" : "false")
               .Append(",\"remoteKeybindsSamePc\":").Append(IsSameMachineRequest(ctx) ? "true" : "false")
+              .Append(",\"devices\":").Append(profiles.Devices)
+              .Append(",\"newDevices\":").Append(profiles.NewDevices)
               .Append(",\"layers\":").Append(KeyLayerStore.LayersJson)
               .Append('}');
             return sb.ToString();
@@ -135,9 +127,8 @@ namespace NOXMFD
               .Append("\",\"label\":\"").Append(TelemetryServer.EscapeJson(c.BindLabel))
               .Append("\",\"kind\":\"").Append(c.Kind)
               .Append("\",\"key\":\"").Append(TelemetryServer.EscapeJson(c.KeyName))
-              .Append("\",\"joy\":").Append(c.Joy.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"button\":").Append(c.Button.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"with\":[");
+              .Append("\",\"button\":\"").Append(TelemetryServer.EscapeJson(c.ButtonLabel))
+              .Append("\",\"with\":[");
             for (int i = 0; i < c.With.Count; i++)
             {
                 if (i > 0) sb.Append(',');

@@ -1308,51 +1308,178 @@ def _soi_command(env):
 keybinds_source.self_check(REPO)
 KEYBINDS, _KEYBIND_NOTES = keybinds_source.load_keybinds(REPO)
 # Seed already-bound examples so the preview shows what a bound row looks like: keys, joystick
-# buttons pinned to a stick ("J1" = stick, "J2" = throttle), chords (stored "LeftShift+S" form), an
+# buttons per device ("J1" = stick, "J2" = throttle, "J3" = a pad), chords (stored "LeftShift+S" form), an
 # inverted axis, and a mix of unbound rows so the unset state shows too.
 # Each button number is used once per stick, as a real setup would have it.
 _KEYBIND_SEEDS = {
     # 01 Systems
     "power-on": {"key": "P"}, "power-off": {"key": "LeftShift+P"},
     "radar-on": {"key": "R"}, "radar-off": {"key": "LeftShift+R"},
-    # joyDevice set on a few rows only: the rest show the KEY page's "device not recorded" hover text.
-    "engine-on": {"key": "E", "joyButton": 11, "joyNum": 2, "joyDevice": "VPC Throttle CM3"},
-    "master-arms-on": {"key": "M", "joyButton": 12, "joyNum": 2, "joyDevice": "VPC Throttle CM3"},
-    "gear-up": {"key": "LeftShift+G", "joyButton": 14, "joyNum": 1, "joyDevice": "VPC Stick MT-50CM2"},
-    "gear-down": {"key": "G", "joyButton": 15, "joyNum": 1, "joyDevice": "VPC Stick MT-50CM2"},
+    "engine-on": {"key": "E", "joy": [{"d": 2, "b": 11}]},
+    "master-arms-on": {"key": "M", "joy": [{"d": 2, "b": 12}]},
+    "gear-up": {"key": "LeftShift+G", "joy": [{"d": 1, "b": 14}]},
+    "gear-down": {"key": "G", "joy": [{"d": 1, "b": 15}, {"d": 3, "b": 2}]},
     # 02 Combat
-    "combat-mode-aa": {"key": "Alpha1", "joyButton": 9, "joyNum": 1}, "combat-mode-ag": {"key": "Alpha2", "joyButton": 10, "joyNum": 1},
-    "cycle-guns": {"joyButton": 5, "joyNum": 1}, "cycle-missiles": {"joyButton": 6, "joyNum": 1},
-    "gun-trigger": {"joyButton": 1, "joyNum": 1}, "weapon-release": {"key": "Space", "joyButton": 2, "joyNum": 1},
-    "weapon-release-single": {"joyButton": 3, "joyNum": 1},
-    "flares": {"key": "F", "joyButton": 4, "joyNum": 1}, "jammer": {"key": "J", "joyButton": 3, "joyNum": 2},
+    "combat-mode-aa": {"key": "Alpha1", "joy": [{"d": 1, "b": 9}]}, "combat-mode-ag": {"key": "Alpha2", "joy": [{"d": 1, "b": 10}]},
+    "cycle-guns": {"joy": [{"d": 1, "b": 5}]}, "cycle-missiles": {"joy": [{"d": 1, "b": 6}]},
+    "gun-trigger": {"joy": [{"d": 1, "b": 1}]}, "weapon-release": {"key": "Space", "joy": [{"d": 1, "b": 2}]},
+    "weapon-release-single": {"joy": [{"d": 1, "b": 3}]},
+    "flares": {"key": "F", "joy": [{"d": 1, "b": 4}, {"d": 2, "b": 21}, {"d": 3, "b": 0}]}, "jammer": {"key": "J", "joy": [{"d": 2, "b": 3}]},
     # 03 Sensors
-    "tgt-next": {"key": "RightBracket", "joyButton": 7, "joyNum": 2}, "tgt-prev": {"key": "LeftBracket", "joyButton": 8, "joyNum": 2},
-    "tgp-manual-toggle": {"key": "T", "joyButton": 9, "joyNum": 2}, "tgp-point-track": {"joyButton": 10, "joyNum": 2},
+    "tgt-next": {"key": "RightBracket", "joy": [{"d": 2, "b": 7}]}, "tgt-prev": {"key": "LeftBracket", "joy": [{"d": 2, "b": 8}]},
+    "tgp-manual-toggle": {"key": "T", "joy": [{"d": 2, "b": 9}]}, "tgp-point-track": {"joy": [{"d": 2, "b": 10}]},
     "tgp-manual-ir-toggle": {"key": "I"}, "tgp-fullscreen-toggle": {"key": "F9"},
     # 04 Display control
-    "soi-next": {"key": "Tab", "joyButton": 5, "joyNum": 2}, "soi-prev": {"key": "LeftShift+Tab", "joyButton": 6, "joyNum": 2},
-    "soi-nav-up": {"joyButton": 16, "joyNum": 2}, "soi-nav-down": {"joyButton": 17, "joyNum": 2},
-    "soi-select": {"joyButton": 18, "joyNum": 2},
+    "soi-next": {"key": "Tab", "joy": [{"d": 2, "b": 5}]}, "soi-prev": {"key": "LeftShift+Tab", "joy": [{"d": 2, "b": 6}]},
+    "soi-nav-up": {"joy": [{"d": 2, "b": 16}]}, "soi-nav-down": {"joy": [{"d": 2, "b": 17}]},
+    "soi-select": {"joy": [{"d": 2, "b": 18}]},
     "cursor-up": {"key": "UpArrow"}, "cursor-down": {"key": "DownArrow"},
     "cursor-left": {"key": "LeftArrow"}, "cursor-right": {"key": "RightArrow"},
-    "cursor-select": {"key": "Return", "joyButton": 1, "joyNum": 2},
-    "cursor-deselect": {"key": "Backspace", "joyButton": 2, "joyNum": 2},
+    "cursor-select": {"key": "Return", "joy": [{"d": 2, "b": 1}]},
+    "cursor-deselect": {"key": "Backspace", "joy": [{"d": 2, "b": 2}]},
     "cursor-zoom-in": {"key": "Equals"}, "cursor-zoom-out": {"key": "Minus"},
-    "cursor-axis-h": {"axis": 3, "axisNum": 2}, "cursor-axis-v": {"axis": 4, "axisNum": 2, "axisInvert": True},
+    "cursor-axis-h": {"axis": [{"d": 2, "a": 3, "inv": False}]}, "cursor-axis-v": {"axis": [{"d": 2, "a": 4, "inv": True}]},
     # 05 Navigation
     "map-follow": {"key": "L"}, "map-waypoint-next": {"key": "Period"}, "map-waypoint-prev": {"key": "Comma"},
     # 06 MFD setup
     "layout-save": {"key": "LeftShift+S"}, "layout-load": {"key": "LeftShift+L"},
-    "layout-preset-1": {"key": "F1"}, "layout-preset-2": {"joyButton": 7, "joyNum": 1},
+    "layout-preset-1": {"key": "F1"}, "layout-preset-2": {"joy": [{"d": 1, "b": 7}]},
     "layout-preset-3": {"key": "LeftControl+Alpha3"},
-    "hud-preset-1": {"joyButton": 19, "joyNum": 2}, "hud-preset-2": {"joyButton": 20, "joyNum": 2},
+    "hud-preset-1": {"joy": [{"d": 2, "b": 19}]}, "hud-preset-2": {"joy": [{"d": 2, "b": 20}]},
     "tgt-preset-1": {"key": "F5"}, "tgt-preset-2": {"key": "F6"},
     "units-toggle": {"key": "U"},
 }
 for _b in KEYBINDS:
     _b.update(_KEYBIND_SEEDS.get(_b["id"], {}))
-KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "joy": 0, "button": 0}, "capturing": None, "capturingKind": None, "armed_at": 0.0, "bgInput": False,
+
+# DeviceProfileStore mock (docs/keybind-device-profiles.md). `key` = the connected device a profile is
+# on, `asks` = the one it drives without having been recognized. GET /__devices?set=<case> replugs:
+# normal = stick and throttle, all = the pad too, new = an unknown stick instead of the known one,
+# asks = the stick's binds running on an unrecognized stick, none = a first run with no controller.
+_KB_DEVICE_NAMES = {"stick": "RIGHT VPC Stick MT-50CM3", "throttle": "LEFT VPC MongoosT-50CM3", "pad": "XInput Gamepad 1",
+                    "other": "T.16000M"}
+KB_DEVICES, KB_NEW_DEVICES = [], []
+
+
+def _kb_profile(key, name):
+    return {"id": "p%d" % (len(KB_DEVICES) + 1), "name": name, "device": _KB_DEVICE_NAMES[key], "home": key}
+
+
+def _kb_connect(keys):
+    """Mirrors DeviceProfiles.Match: each profile goes live on its own device."""
+    for d in KB_DEVICES:
+        d.pop("key", None)
+        d.pop("asks", None)
+        d["on"] = d["home"] in keys
+        if d["on"]:
+            d["key"] = d["home"]
+    KB_NEW_DEVICES[:] = [{"key": k, "name": _KB_DEVICE_NAMES[k]} for k in keys if k not in [d["home"] for d in KB_DEVICES]]
+
+
+def _kb_devices(query=""):
+    case = urllib.parse.parse_qs(query).get("set", ["normal"])[0]
+    if case == "none":
+        KB_DEVICES.clear()
+        for b in KEYBINDS:
+            for kind in ("joy", "axis"):
+                if kind in b:
+                    b[kind] = []
+    _kb_connect({"all": ["stick", "throttle", "pad"], "new": ["other", "throttle"], "asks": ["other", "throttle"], "none": []}
+                .get(case, ["stick", "throttle"]))
+    if case == "asks" and KB_DEVICES:
+        KB_DEVICES[0].update(on=True, asks={"key": "other", "name": _KB_DEVICE_NAMES["other"]})
+    return json.dumps({"devices": KB_DEVICES, "newDevices": KB_NEW_DEVICES}).encode("utf-8")
+
+
+for _k, _n in (("stick", "RIGHT VPC Stick MT-50CM3"), ("throttle", "Throttle"), ("pad", "Xbox pad")):
+    KB_DEVICES.append(_kb_profile(_k, _n))
+_kb_connect(["stick", "throttle"])
+
+
+def _kb_sources(b):
+    return b["joy"] if "joy" in b else b.get("axis", [])
+
+
+def _kb_set_sources(b, sources):
+    b["joy" if "joy" in b else "axis"] = sources
+
+
+def _kb_live(d):
+    return d == 0 or KB_DEVICES[d - 1]["on"]
+
+
+def _kb_uses(d, button):
+    return lambda o: any(x["d"] == d and x["b"] == button for x in o.get("joy", []))
+
+
+# The simulated player always uses the first connected device, creating its profile if it is new.
+def _kb_press_device():
+    on = next((i + 1 for i, d in enumerate(KB_DEVICES) if d.get("key")), 0)
+    if KB_NEW_DEVICES and not (on and KB_DEVICES[on - 1]["home"] == "stick"):
+        n = KB_NEW_DEVICES.pop(0)
+        KB_DEVICES.append(dict(_kb_profile(n["key"], n["name"]), on=True, key=n["key"]))
+        on = len(KB_DEVICES)
+    return on
+
+
+# Mirrors DeviceProfileStore's commands.
+def _deviceprofile_command(cmd, env):
+    i = next((i for i, d in enumerate(KB_DEVICES) if d["id"] == env.get("group")), None)
+    if cmd == "deviceprofile.import":
+        for p in json.loads(env.get("text") or "[]"):
+            i = next((i for i, d in enumerate(KB_DEVICES) if d["name"] == p["name"]), None)
+            if i is None:
+                KB_DEVICES.append({"id": "p%d" % (len(KB_DEVICES) + 1), "name": p["name"], "device": p["device"]["name"],
+                                   "home": p["device"]["guid"], "on": False})
+                i = len(KB_DEVICES) - 1
+            for b in KEYBINDS:
+                if "joy" in b or "axis" in b:
+                    e = p["binds"].get(b["id"])
+                    mine = [] if e is None else [{"d": i + 1, "b": e["joy"]}] if "joy" in e else [{"d": i + 1, "a": e["axis"], "inv": bool(e.get("invert"))}]
+                    _kb_set_sources(b, [x for x in _kb_sources(b) if x["d"] != i + 1] + mine)
+        return
+    if i is None:
+        return
+    d, place = KB_DEVICES[i], i + 1
+    if cmd == "deviceprofile.rename":
+        d["name"] = env.get("wname", "").strip()[:32]
+    elif cmd == "deviceprofile.release":
+        d.pop("asks", None)
+        d["on"] = False
+    elif cmd == "deviceprofile.assign":
+        key, copy = env.get("text"), bool(env.get("on"))
+        own = next((n for n, o in enumerate(KB_DEVICES) if o.get("key") == key), None)
+        if not copy and own is None:
+            d.pop("asks", None)
+            d.update(home=key, key=key, device=_KB_DEVICE_NAMES[key], on=True)
+            KB_NEW_DEVICES[:] = [n for n in KB_NEW_DEVICES if n["key"] != key]
+            return
+        if own is None:
+            KB_DEVICES.append(dict(_kb_profile(key, _KB_DEVICE_NAMES[key]), on=True, key=key))
+            KB_NEW_DEVICES[:] = [n for n in KB_NEW_DEVICES if n["key"] != key]
+            own = len(KB_DEVICES) - 1
+        for b in KEYBINDS:
+            mine = [x for x in _kb_sources(b) if x["d"] == place]
+            if mine and not any(x["d"] == own + 1 for x in _kb_sources(b)):
+                _kb_sources(b).append(dict(mine[0], d=own + 1))
+        if d.pop("asks", None):
+            d["on"] = False
+        if not copy:
+            _kb_delete_profile(i)
+    elif cmd == "deviceprofile.delete":
+        _kb_delete_profile(i)
+
+
+def _kb_delete_profile(i):
+    d = KB_DEVICES.pop(i)
+    if d.get("key"):
+        KB_NEW_DEVICES.append({"key": d["key"], "name": d["device"]})
+    for b in KEYBINDS:
+        if "joy" in b or "axis" in b:
+            _kb_set_sources(b, [dict(x, d=x["d"] - (x["d"] > i + 1)) for x in _kb_sources(b) if x["d"] != i + 1])
+
+
+KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "label": "", "binds": []}, "capturing": None, "capturingKind": None, "armed_at": 0.0, "bgInput": False,
             "rejected": {"seq": 0, "bind": "", "by": ""},
             "radarOnOnStart": True, "engineOnOnStart": True, "masterArmsOnOnStart": True,
             "powerOnOnStart": True, "hudFiltersOnCombatMode": False, "battleDamage": False,
@@ -1375,19 +1502,21 @@ def _keybinds_config():
     # simulate the plugin capturing a stick button/axis 1.5s after arming
     if KB_STATE["capturing"] and time.monotonic() - KB_STATE["armed_at"] > 1.5:
         if KB_STATE["capturing"] == "__search__":   # the KEY page's search-by-press probe
-            KB_STATE["lastPress"] = {"seq": KB_STATE["lastPress"]["seq"] + 1, "joy": 2, "button": 11}
+            KB_STATE["lastPress"] = {"seq": KB_STATE["lastPress"]["seq"] + 1, "label": "J2 B11",
+                                     "binds": [b["id"] for b in KEYBINDS if _kb_live(2) and _kb_uses(2, 11)(b)]}
         for b in KEYBINDS:
             if b["id"] == KB_STATE["capturing"]:
+                d = _kb_press_device()
                 if KB_STATE["capturingKind"] == "axis":
-                    b["axis"], b["axisNum"] = 3, 1
-                elif not _kb_taken(b, lambda o: o.get("joyButton") == 5):
-                    # the simulated stick always "presses" J1 B5, which Cycle Guns uses in the seeds
-                    others = [o for o in KEYBINDS if o is not b and o.get("joyButton") == 5 and o.get("joyNum") == 1]
+                    b["axis"] = [x for x in b["axis"] if x["d"] != d] + [{"d": d, "a": 3, "inv": False}]
+                elif not _kb_taken(b, _kb_uses(d, 5)):
+                    # it always presses button 5, which Cycle Guns uses on J1 in the seeds
+                    others = [o for o in KEYBINDS if o is not b and _kb_uses(d, 5)(o)]
                     if KB_STATE["ask"] and others:
                         KB_STATE["conflict"] = {"bind": b["id"], "label": b["label"], "kind": "joy", "key": "",
-                                                "joy": 1, "button": 5, "with": [o["label"] for o in others]}
+                                                "button": "J%d B5" % d, "d": d, "with": [o["label"] for o in others]}
                     else:
-                        b["joyButton"], b["joyNum"] = 5, 1
+                        b["joy"] = [x for x in b["joy"] if x["d"] != d] + [{"d": d, "b": 5}]
         KB_STATE["capturing"] = None
         KB_STATE["capturingKind"] = None
     return json.dumps({"binds": KEYBINDS, "notes": _KEYBIND_NOTES,
@@ -1403,6 +1532,7 @@ def _keybinds_config():
                        "powerOnOnStart": KB_STATE["powerOnOnStart"],
                        "hudFiltersOnCombatMode": KB_STATE["hudFiltersOnCombatMode"],
                        "battleDamage": KB_STATE["battleDamage"],
+                       "devices": KB_DEVICES, "newDevices": KB_NEW_DEVICES,
                        "layers": KB_STATE["layers"]}).encode("utf-8")
 
 
@@ -1419,24 +1549,23 @@ def _kb_taken(row, uses):
     return True
 
 
-# Mirrors KeybindFile.cs/Keybinds.Export: every bind's sources by id, unset ones left out.
+# Mirrors Keybinds.Export: every bind's key by id, plus the device profiles.
 def _keybinds_export():
-    binds = {}
-    for b in KEYBINDS:
-        e = {}
-        if b.get("key"):
-            e["key"] = b["key"]
-        if b.get("joyButton", -1) >= 0:
-            e.update(joy=b["joyButton"], joyNum=b.get("joyNum", 0), joyDev="|" + b.get("joyDevice", ""))
-        if b.get("axis", -1) >= 0:
-            e.update(axis=b["axis"], axisNum=b.get("axisNum", 0), axisDev="|" + b.get("axisDevice", ""))
-            if b.get("axisInvert"):
-                e["invert"] = True
-        binds[b["id"]] = e
-    return json.dumps({"format": "noxmfd-keybinds", "version": 1, "binds": binds}, indent=2).encode("utf-8")
+    profiles = []
+    for i, d in enumerate(KB_DEVICES):
+        binds = {}
+        for b in KEYBINDS:
+            for x in _kb_sources(b):
+                if x["d"] == i + 1:
+                    binds[b["id"]] = {"joy": x["b"]} if "b" in x else dict({"axis": x["a"]}, **({"invert": True} if x["inv"] else {}))
+        profiles.append({"name": d["name"], "device": {"guid": d["home"], "hw": "", "name": d["device"]}, "binds": binds})
+    return json.dumps({"format": "noxmfd-keybinds", "version": 2,
+                       "binds": {b["id"]: {"key": b["key"]} if b["key"] else {} for b in KEYBINDS if "key" in b},
+                       "profiles": profiles}, indent=2).encode("utf-8")
 
 
-# Mirrors Keybinds.Import: a named bind gets exactly the file's sources, an unnamed one keeps its own.
+# Mirrors Keybinds.Import for the keyboard keys: a named bind gets exactly the file's key. A version 1
+# file's joystick binds are not simulated (DeviceProfileStore.ImportLegacy, covered in tools/tests).
 def _keybinds_import(text):
     try:
         f = json.loads(text)
@@ -1446,14 +1575,8 @@ def _keybinds_import(text):
         return
     for b in KEYBINDS:
         e = f["binds"].get(b["id"])
-        if not isinstance(e, dict):
-            continue
-        if "key" in b:
+        if isinstance(e, dict) and "key" in b:
             b["key"] = e.get("key", "")
-        if "joyButton" in b:
-            b["joyButton"], b["joyNum"] = e.get("joy", -1), e.get("joyNum", 0)
-        if "axis" in b:
-            b["axis"], b["axisNum"], b["axisInvert"] = e.get("axis", -1), e.get("axisNum", 0), bool(e.get("invert"))
 
 
 # Mirrors KeyLayerStore's commands (docs/keyboard-layers.md), without its id/key validation.
@@ -1487,6 +1610,11 @@ def _keylayer_command(cmd, env):
                 layer["keys"].pop(bind, None)
 
 
+# Whether a source's device is the profile a command names, or with none named a connected one.
+def _kb_named(d, group):
+    return _kb_live(d) if not group else group == ("any" if d == 0 else KB_DEVICES[d - 1]["id"])
+
+
 def _keybinds_command(env):
     cmd, bind = env.get("cmd", ""), env.get("bind", "")
     row = next((b for b in KEYBINDS if b["id"] == bind), None)
@@ -1498,7 +1626,7 @@ def _keybinds_command(env):
             others = [o for o in KEYBINDS if o is not row and o.get("key") == key]
             if env.get("on") and others:
                 KB_STATE["conflict"] = {"bind": row["id"], "label": row["label"], "kind": "key", "key": key,
-                                        "joy": 0, "button": 0, "with": [o["label"] for o in others]}
+                                        "button": "", "with": [o["label"] for o in others]}
             else:
                 row["key"] = key
     elif cmd == "keybind.resolve" and KB_STATE["conflict"]:
@@ -1512,30 +1640,29 @@ def _keybinds_command(env):
                     if c["kind"] == "key":
                         o["key"] = ""
                     else:
-                        o["joyButton"], o["joyNum"] = -1, 0
+                        o["joy"] = [x for x in o.get("joy", []) if x["d"] != c["d"] or x["b"] != 5]
             if c["kind"] == "key":
                 target["key"] = c["key"]
             else:
-                target["joyButton"], target["joyNum"] = c["button"], c["joy"]
+                target["joy"] = [x for x in target["joy"] if x["d"] != c["d"]] + [{"d": c["d"], "b": 5}]
     elif cmd == "keybind.arm-joy" and (row is not None or bind == "__search__"):
         KB_STATE.update(capturing=bind, capturingKind="joy", armed_at=time.monotonic(), ask=bool(env.get("on")))
     elif cmd == "keybind.cancel-joy":
         KB_STATE["capturing"] = None
         KB_STATE["capturingKind"] = None
-    elif cmd == "keybind.clear-joy" and row is not None:
-        row["joyButton"] = -1
-        row["joyNum"] = 0
+    elif cmd in ("keybind.clear-joy", "keybind.clear-axis") and row is not None:
+        _kb_set_sources(row, [x for x in _kb_sources(row) if not _kb_named(x["d"], env.get("group"))])
     elif cmd == "keybind.arm-axis" and row is not None:
         KB_STATE.update(capturing=bind, capturingKind="axis", armed_at=time.monotonic())
     elif cmd == "keybind.cancel-axis":
         KB_STATE["capturing"] = None
         KB_STATE["capturingKind"] = None
-    elif cmd == "keybind.clear-axis" and row is not None:
-        row["axis"] = -1
-        row["axisNum"] = 0
-        row["axisInvert"] = False
     elif cmd == "keybind.set-axis-invert" and row is not None:
-        row["axisInvert"] = bool(env.get("on", False))
+        for x in row["axis"]:
+            if _kb_named(x["d"], env.get("group")):
+                x["inv"] = bool(env.get("on", False))
+    elif cmd.startswith("deviceprofile."):
+        _deviceprofile_command(cmd, env)
     elif cmd == "keybind.import":
         _keybinds_import(env.get("text", ""))
     elif cmd.startswith("keylayer."):
@@ -1630,6 +1757,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(_keybinds_config(), 'application/json; charset=utf-8')
         if path == '/keybinds-export':
             return self._send(_keybinds_export(), 'application/json; charset=utf-8')
+        if path == '/__devices':
+            return self._send(_kb_devices(parsed.query), 'application/json; charset=utf-8')
         if path == '/__sysdmg':
             return self._send(_sysdmg(parsed.query), 'application/json; charset=utf-8')
         if path == '/rates-config':

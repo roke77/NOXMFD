@@ -21,17 +21,23 @@
   const SLOT_COUNT = 5;   // KeybindConflict.LayoutSlotCount
 
   // Unity KeyCode names, or null = unbound. slots[i] is slot i+1's whole bind row
-  // ({id, key, joyButton, joyNum}) so its box can show the joystick button too.
+  // ({id, key, joy}) so its box can show the joystick buttons too.
   let saveKey = null, loadKey = null;
   let slots = [];
   let rejectSeq = null;   // last seen /keybinds-config rejected.seq
+
+  // The buttons of connected devices: {d, b} entries, d = 1-based place in `devices`, 0 = any device
+  // (docs/keybind-device-profiles.md).
+  function liveJoy(joy, devices) {
+    return (joy || []).filter(function (s) { return s.d === 0 || !!(devices[s.d - 1] && devices[s.d - 1].on); });
+  }
 
   function applyConfig(data) {
     const next = [];
     (data.binds || []).forEach(function (b) {
       if (b.id === 'layout-save') saveKey = b.key || null;
       if (b.id === 'layout-load') loadKey = b.key || null;
-      if (b.id.indexOf(SLOT_PREFIX) === 0) next[+b.id.slice(SLOT_PREFIX.length) - 1] = b;
+      if (b.id.indexOf(SLOT_PREFIX) === 0) next[+b.id.slice(SLOT_PREFIX.length) - 1] = { id: b.id, key: b.key, joy: liveJoy(b.joy, data.devices || []) };
     });
     slots = next;
     onConfig(data);
@@ -81,7 +87,7 @@
   let armSeen = false;     // the config has shown this slot's joystick capture armed
   let flash = null;        // {n, text} shown instead of the value until it times out
   let pending = null;      // modifiers held so far during capture ("ALT+…"), or null
-  // A slot holds a keyboard key or a joystick button, never both. justSet is the half a capture
+  // A slot holds a keyboard key or joystick buttons (one per device), never both. justSet is the half a capture
   // here just wrote ({n, kind: 'key'|'joy'}); the config push that shows both halves set is when
   // the other one is cleared — the write itself is only known to have landed once it shows up.
   let justSet = null;
@@ -100,7 +106,7 @@
     if (!b) return '—';
     const parts = [];
     if (b.key) parts.push(Keymap.displayName(b.key));
-    if (b.joyButton >= 0) parts.push(b.joyNum > 0 ? 'J' + b.joyNum + ' B' + b.joyButton : 'JOY ' + b.joyButton);
+    (b.joy || []).forEach(function (s) { parts.push(s.d > 0 ? 'J' + s.d + ' B' + s.b : 'JOY ' + s.b); });
     return parts.join(' · ') || '—';
   }
 
@@ -168,7 +174,7 @@
 
   function reconcile() {
     const b = justSet && slots[justSet.n - 1];
-    if (!b || !b.key || !(b.joyButton >= 0)) return;
+    if (!b || !b.key || !b.joy.length) return;
     if (justSet.kind === 'key') sendCommand('keybind.clear-joy', { bind: slotId(justSet.n) }).catch(function () {});
     else sendCommand('keybind.set-key', { bind: slotId(justSet.n), key: '' }).catch(function () {});
     justSet = null;

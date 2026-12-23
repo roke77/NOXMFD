@@ -131,13 +131,21 @@ html, body { overflow: hidden; }
 .kb-find-press.kb-io[hidden] { display: none; }
 .kb-layer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px 0 32px; }
 .kb-layer-l { font-size: 11px; letter-spacing: 2px; color: var(--no-green-mid); }
-.kb-layer select {
+.kb-layer[hidden] { display: none; }
+.kb-layer select, .kb-dlg-select {
   height: 34px; min-width: 140px; padding: 0 8px;
   background: var(--no-ink); border: 1px solid var(--no-green-dark); color: var(--no-green);
   font-family: var(--no-font); font-size: 12px; letter-spacing: 1px;
 }
 .kb-layer select:focus { outline: 1px solid var(--no-amber); outline-offset: -1px; }
 .kb-layer.on select { color: var(--no-amber); border-color: var(--no-amber); }
+#kb-dev-pick { max-width: 420px; }
+.kb-dlg-select { width: 100%; }
+/* A device the plugin isn't sure of, or one with no binds yet: a line of text and its answers. */
+.kb-dev-notes { flex: none; padding: 0 18px 0 32px; }
+.kb-dev-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; }
+.kb-dev-note span { flex: 1 1 300px; font-size: 12px; line-height: 1.45; color: var(--no-white); }
+.kb-dev-note.ask span { color: var(--no-amber); }
 .kb-find-press.capturing { color: var(--no-amber); border-color: var(--no-amber); animation: kb-blink 1s step-end infinite; }
 .kb-find input::placeholder { color: var(--no-green-mid); }
 .kb-find input:focus { outline: 1px solid var(--no-amber); outline-offset: -1px; }
@@ -210,6 +218,8 @@ html, body { overflow: hidden; }
 
 /* a bind cell: the clickable current-value box + its clear button */
 .kb-cell { display: flex; align-items: center; gap: 5px; }
+/* One line per device that has the function bound. */
+.kb-cells { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .kb-val {
   flex: 1;
   min-width: 48px;
