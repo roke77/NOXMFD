@@ -165,7 +165,7 @@ Capture is split by source, because each side can only see its own input:
 
 ## Pressed highlight
 
-A cell is amber while its key or button is down. Each cell with a value carries a `data-src`
+A cell and its function's name are amber while its key or button is down. Each cell with a value carries a `data-src`
 (`key:<key name>` or `<device id>:B<button>`), and a press is a string in the same form.
 
 - **Keys** come from the page's own `keydown`, and from the shell's document when the page is embedded,

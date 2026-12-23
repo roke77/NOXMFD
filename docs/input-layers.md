@@ -217,7 +217,10 @@ Results so far:
 - **2:** a stick disconnected during a mission took only its own binds with it, and they returned with it.
 - **6:** a throttle button pressed during a capture for the stick was ignored.
 
-The others are not checked in game, and neither is a restart with the new layers file.
+- **Restart with the new layers file:** all three devices came back with their binds (45, 16 and 17), and
+  both connected ones were recognized.
+
+The others are not checked in game.
 
 ## Not in this
 

@@ -314,7 +314,7 @@ html, body { overflow: hidden; }
 .kb-row:hover > * { background-image: linear-gradient(rgba(var(--no-green-rgb), 0.045), rgba(var(--no-green-rgb), 0.045)); }
 
 .kb-row > .kb-fn { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
-.kb-name { font-size: 14px; letter-spacing: 1px; color: var(--no-green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb-name { font-size: 14px; letter-spacing: 1px; color: var(--no-green); transition: color 0.3s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kb-desc {
   font-size: 11px;
   color: var(--no-white-dim);
@@ -351,7 +351,8 @@ html, body { overflow: hidden; }
   animation: kb-blink 1s step-end infinite;
 }
 .kb-val.rejected { color: var(--no-red); border-color: var(--no-red); }
-/* Its key or button is down right now. */
+/* Its key or button is down right now. The function's name goes with it. */
+.kb-row:has(.kb-cell.pressed) .kb-name { color: var(--no-amber); transition: none; }
 .kb-cell.pressed .kb-val:not(.rejected):not(.capturing) {
   border: 1px solid var(--no-amber);
   background: var(--no-amber);
