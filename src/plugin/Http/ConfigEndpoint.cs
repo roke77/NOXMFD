@@ -40,6 +40,14 @@ namespace NOXMFD
             finally { try { ctx.Response.Close(); } catch { } }
         }
 
+        // What is pressed right now, for the KEY page's highlight. Asked for about ten times a second.
+        internal static void ServeKeybindsPressed(HttpListenerContext ctx)
+        {
+            try { TelemetryServer.WriteJson(ctx, Keybinds.Pressed(), "/keybinds-pressed"); }
+            catch (Exception ex) { TelemetryServer.LogHttpFailure(ctx, "/keybinds-pressed", ex); }
+            finally { try { ctx.Response.Close(); } catch { } }
+        }
+
         // The KEY page's EXPORT file (KeybindFile): the input layer named by ?layer=, or the game's. The
         // page's link names the download.
         internal static void ServeKeybindsExport(HttpListenerContext ctx)

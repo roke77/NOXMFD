@@ -89,6 +89,7 @@
     <Compile Include="..\..\src\plugin\Input\KeybindFile.cs" Link="Source\KeybindFile.cs" />
     <Compile Include="..\..\src\plugin\Input\DeviceId.cs" Link="Source\DeviceId.cs" />
     <Compile Include="..\..\src\plugin\Input\InputDevices.cs" Link="Source\InputDevices.cs" />
+    <Compile Include="..\..\src\plugin\Input\PressedInputs.cs" Link="Source\PressedInputs.cs" />
     <Compile Include="..\..\src\plugin\Stores\InputLayerJson.cs" Link="Source\InputLayerJson.cs" />
     <Compile Include="..\..\src\plugin\Stores\InputLayerStore.cs" Link="Source\InputLayerStore.cs" />
     <!-- RemoteInputState.cs (issue #77) — pure BCL (System.Collections.Generic + DateTime.UtcNow),

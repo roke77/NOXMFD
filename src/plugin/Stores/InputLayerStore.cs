@@ -201,6 +201,10 @@ namespace NOXMFD
             foreach (int k in _assigned.Legacy[joy]) yield return _known[k];
         }
 
+        // The device columns a press on the connected device at `joy` belongs to.
+        internal static IEnumerable<string> ColumnsOf(int joy) =>
+            joy < _connected.Count ? DevicesAt(joy).Select(k => k.Id).Append(InputDevice.AnyId) : Enumerable.Empty<string>();
+
         internal static bool Rename(string? id, string? name)
         {
             InputDevice? p = Device(id);

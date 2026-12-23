@@ -241,6 +241,9 @@ namespace NOXMFD.Tests
             Assert.Contains("\"asks\":{\"key\":\"o\"", InputLayerStore.Current.Devices);
             Button("", "jammer", 0, 2);                     // binding something doesn't end it
             Assert.Equal(("0:b1", "0:b2"), (Live("gear"), Live("jammer")));
+            // A press on the new controller shows in both columns, its own first.
+            Assert.Equal(new[] { Named("Other").Id, stick, InputDevice.AnyId }, InputLayerStore.ColumnsOf(0));
+            Assert.Empty(InputLayerStore.ColumnsOf(1));
 
             Assert.True(InputLayerStore.Release(stick));    // NOT THIS DEVICE
             Assert.Equal(("", "0:b2", -1), (Live("gear"), Live("jammer"), InputLayerStore.JoyOf(stick)));

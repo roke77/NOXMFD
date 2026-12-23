@@ -163,6 +163,29 @@ Capture is split by source, because each side can only see its own input:
   `enabled` on refocus. It works on the controller, not the maps, so it never fights the game's
   own chat-time map disabling.
 
+## Pressed highlight
+
+A cell is amber while its key or button is down. Each cell with a value carries a `data-src`
+(`key:<key name>` or `<device id>:B<button>`), and a press is a string in the same form.
+
+- **Keys** come from the page's own `keydown`, and from the shell's document when the page is embedded,
+  because the focus often stays there. A chord's cell takes the press from the bare key's, as in game.
+- **Joystick buttons**, and the bound keys while the game has focus, come from the plugin.
+  `Keybinds.TrackPresses` reads them each frame into `PressedInputs`, but only within a second of the
+  last `GET /keybinds-pressed`, so a closed KEY page costs nothing. The page asks every 100 ms and stops
+  while hidden. A press stays in the answer for 300 ms so a quick tap isn't missed between two requests.
+- **The answer** is `{"on":[…]}`, or `{}` until the first frame after a pause. What the first real answer
+  holds is a switch left on, not a new press, so the page lights it without scrolling to it. `"deaf":true`
+  means Rewired is ignoring the joysticks because the game is unfocused with **UNFOCUSED INPUT** off.
+- The page scrolls to a new press only when none of its cells is in view, and not during a capture, a
+  prompt, an open menu or a search being typed.
+- In the harness, `GET /__pressed?on=p1:B4,key:G` holds those down until the next call; `&deaf=1` adds
+  that state.
+
+To check in game: a button on each device lights its own column with the browser focused, a quick tap
+shows, a key pressed with the game focused shows on another device's browser, and the note appears with
+**UNFOCUSED INPUT** off.
+
 ## Remote keybind listener
 
 The page also owns the opt-in **LISTEN FOR KEYBINDS (REMOTE)** setting. Unlike the bind registry

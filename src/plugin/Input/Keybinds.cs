@@ -1141,6 +1141,7 @@ namespace NOXMFD
             ApplyBackgroundInput();
             MuteBackgroundKeyboard();
             TrackJoysticks();
+            TrackPresses();
             ReconcileCountermeasure(Time.unscaledTime);
 
             // While a joy/axis entry is armed for capture, swallow the next button/deflection into it
@@ -1510,15 +1511,37 @@ namespace NOXMFD
         {
             if (!bind.HasKey) return false;
             bool edge = edgeOverride ?? bind.Edge;
-            KeyboardShortcut sc = bind.Key;
-            KeyCode k = sc.MainKey;
-            bool kbd = k != KeyCode.None && k < KeyCode.JoystickButton0 && !Typing() &&
-                       (edge ? Input.GetKeyDown(k) : Input.GetKey(k)) && ModifiersHeld(sc) && !Shadowed(bind, sc);
-            if (kbd) return true;
+            if (KeyActive(bind, edge)) return true;
             for (int i = 0; i < bind.Live.Count; i++)
                 if (JoyBtn(bind.Live[i].Joy, bind.Live[i].Button, edge)) return true;
             return false;
         }
+
+        private static bool KeyActive(BindDef bind, bool edge)
+        {
+            KeyboardShortcut sc = bind.Key;
+            KeyCode k = sc.MainKey;
+            return k != KeyCode.None && k < KeyCode.JoystickButton0 && !Typing() &&
+                   (edge ? Input.GetKeyDown(k) : Input.GetKey(k)) && ModifiersHeld(sc) && !Shadowed(bind, sc);
+        }
+
+        // Tells an open KEY page which bound keys and which joystick buttons are down. Its browser reads
+        // the keyboard itself while it has focus; the keys here cover the game having it.
+        private static void TrackPresses()
+        {
+            long now = NowMs();
+            if (!PressedInputs.Watched(now) || !ReInput.isReady) return;
+            foreach (BindDef b in _binds)
+                if (b.HasKey && KeyActive(b, edge: false)) PressedInputs.Down("key:" + InputLayerStore.KeyOf(null, b.Id), now);
+            IList<Joystick> joys = ReInput.controllers.Joysticks;
+            for (int j = 0; j < joys.Count; j++)
+                for (int i = 0; i < joys[j].buttonCount; i++)
+                    if (joys[j].GetButton(i))
+                        foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Down(column + ":B" + i, now);
+            PressedInputs.Publish(now, !Application.isFocused && ReInput.configuration.ignoreInputWhenAppNotInFocus);
+        }
+
+        internal static string Pressed() => PressedInputs.Ask(NowMs());   // any thread
 
         // The pilot is typing — chat open, or a text field focused (mission editor). The game disables
         // its own keyboard/mouse Rewired maps while chat is open (ChatBox.OnEnable), but these binds

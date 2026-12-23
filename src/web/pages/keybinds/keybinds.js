@@ -236,6 +236,7 @@ var displayName = KeybindsKeymap.displayName;
 function keyCell(bind) {
   var wrap = document.createElement('div');
   wrap.className = 'kb-cell';
+  if (bind.key) wrap.dataset.src = 'key:' + bind.key;
 
   var val = document.createElement('button');
   val.className = 'kb-val';
@@ -272,6 +273,7 @@ function deviceCell(bind, col) {
   var wrap = document.createElement('div');
   wrap.className = 'kb-cell' + (col.on ? '' : ' off');
   wrap.dataset.col = col.id;
+  if (src && kind === 'joy') wrap.dataset.src = col.id + ':B' + src.b;
 
   var val = document.createElement('button');
   val.className = 'kb-val';
@@ -425,6 +427,7 @@ function render() {
   });
   if (shown) rowsEl.prepend(tableHead());
   document.getElementById('kb-none').classList.toggle('shown', !!query && !shown);
+  paintPressed();
   renderFindPress();
 }
 
@@ -844,6 +847,8 @@ function renderDeviceNotes() {
   hiddenBtn.hidden = !hidden;
   hiddenBtn.textContent = 'HIDDEN (' + hidden + ')';
   if (!cols.length && !hidden) notesEl.appendChild(deviceNote('', 'CONNECT A JOYSTICK, THROTTLE OR GAMEPAD TO GIVE IT A COLUMN.', []));
+  if (deaf && cols.some(function (c) { return c.on; }))
+    notesEl.appendChild(deviceNote('', 'WITH UNFOCUSED INPUT OFF, JOYSTICK BUTTONS LIGHT UP HERE ONLY WHILE THE GAME HAS FOCUS.', []));
   devices.forEach(function (d) {
     if (!d.asks) return;
     notesEl.appendChild(deviceNote('ask', d.name.toUpperCase() + "'S BINDS ARE RUNNING ON " + d.asks.name.toUpperCase() + '. Is that the same device?', [
@@ -863,6 +868,89 @@ function deviceNote(cls, text, actions) {
     note.appendChild(b);
   });
   return note;
+}
+
+// ── Pressed highlight ────────────────────────────────────────────────────────────────────────
+// The cell of a key or joystick button is amber while it is down. Keys come from this browser while it
+// has focus. The plugin reports the joystick buttons, and the keys while the game has focus
+// (PressedInputs.cs). Both name a press the way a cell's data-src does.
+var PRESSED_MS = 100;
+var keysDown = {};        // e.code → source
+var gameDown = null;      // the plugin's sources, null until it has answered
+var deaf = false;         // joystick input doesn't reach the game now
+
+function paintPressed() {
+  var on = (gameDown || []).concat(Object.keys(keysDown).map(function (c) { return keysDown[c]; }));
+  cellsOf(null).forEach(function (c) { c.classList.toggle('pressed', on.indexOf(c.dataset.src) >= 0); });
+}
+
+function cellsOf(sources) {
+  return [].filter.call(rowsEl.querySelectorAll('.kb-cell[data-src]'), function (c) { return !sources || sources.indexOf(c.dataset.src) >= 0; });
+}
+
+// Brings a new press's cell into view, unless one of its cells is or something else is going on.
+function showPress(sources) {
+  paintPressed();
+  if (kbCapture || capturing || conflict || !dlgEl.hidden || !menuEl.hidden || document.activeElement === findEl) return;
+  var moves = cellsOf(sources).map(outOfView);
+  if (moves.length && moves.every(function (m) { return m.x || m.y; })) mainEl.scrollBy(moves[0].x, moves[0].y);
+}
+
+// How far to scroll to see a cell: to the middle of the column, and clear of the frozen columns.
+function outOfView(cell) {
+  var main = mainEl.getBoundingClientRect(), r = cell.getBoundingClientRect();
+  var bottom = main.top + mainEl.clientHeight, right = main.left + mainEl.clientWidth, left = main.left;
+  var frozen = function (el) { return getComputedStyle(el).position === 'sticky'; };
+  [].forEach.call(cell.parentNode.children, function (el) { if (frozen(el)) left = Math.max(left, el.getBoundingClientRect().right); });
+  var seen = r.top >= rowsEl.firstChild.getBoundingClientRect().bottom && r.bottom <= bottom;
+  return {
+    x: frozen(cell) ? 0 : r.left < left ? r.left - left : Math.max(0, r.right - right),
+    y: seen ? 0 : r.top - (main.top + bottom) / 2
+  };
+}
+
+function onPressKey(e) {
+  if (e.type === 'keyup') { delete keysDown[e.code]; paintPressed(); return; }
+  if (kbCapture || (e.target.closest && e.target.closest('input, select, textarea'))) return;
+  // A chord's cell takes the press from the bare key's, as in game (KeybindsKeymap.eventKeys).
+  var src = KeybindsKeymap.eventKeys(e).map(function (k) { return 'key:' + k; })
+    .filter(function (s) { return cellsOf([s]).length; })[0];
+  if (!src) return;
+  // Space and the arrows would scroll the cell away. Tab, and a focused button's own keys, keep working.
+  if (e.code !== 'Tab' && !(e.target.closest && e.target.closest('button, a'))) e.preventDefault();
+  if (e.repeat) return;
+  keysDown[e.code] = src;
+  showPress([src]);
+}
+
+// In a shell the focus is often still on the shell's own document, so its keys count too.
+[window].concat(window.parent !== window ? [window.parent] : []).forEach(function (w) {
+  var clear = function () { keysDown = {}; paintPressed(); };
+  w.document.addEventListener('keydown', onPressKey);
+  w.document.addEventListener('keyup', onPressKey);
+  w.addEventListener('blur', clear);
+  window.addEventListener('pagehide', function () {
+    w.document.removeEventListener('keydown', onPressKey);
+    w.document.removeEventListener('keyup', onPressKey);
+    w.removeEventListener('blur', clear);
+  });
+});
+
+function askPressed() {
+  // A shell can keep this page loaded but hidden; then it has no width.
+  if (document.hidden || !mainEl.offsetWidth) { gameDown = null; setTimeout(askPressed, 500); return; }
+  fetch('/keybinds-pressed', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
+    var before = gameDown, isDeaf = !!p.deaf;
+    gameDown = p.on || null;
+    if (isDeaf !== deaf) { deaf = isDeaf; renderDeviceNotes(); }
+    // What is already down in the first answer, such as a switch left on, is no new press.
+    var fresh = before && gameDown ? gameDown.filter(function (s) { return before.indexOf(s) < 0; }) : [];
+    if (fresh.length) showPress(fresh); else paintPressed();
+  }).then(function () { setTimeout(askPressed, PRESSED_MS); }, function () {
+    gameDown = null;
+    paintPressed();
+    setTimeout(askPressed, 2000);
+  });
 }
 
 // ── Keyboard capture (browser-side) ──────────────────────────────────────────────────────────
@@ -1011,5 +1099,6 @@ window.addEventListener('message', function (e) {
 
 remoteKeybinds = readRemoteKeybinds();
 render();   // settings tiles at their defaults until the first fetch resolves
+askPressed();
 if (window.parent === window) refresh();
 else window.parent.postMessage({ mfd: true, type: 'keybinds-config-request' }, '*');

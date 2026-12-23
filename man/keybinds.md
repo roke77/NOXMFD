@@ -64,6 +64,20 @@ name, and `SHIFT+G` is a different key from `G`.
 - **Cancelling** — `Esc`, or click the button again, stops listening and leaves the box as it was.
   Typing in the box switches back to the ordinary text search.
 
+### See what a button does
+
+Press any bound key or joystick/HOTAS button while KEY is open, with nothing to click first: every cell
+it is bound in turns amber for as long as you hold it. If none of them is on screen, the list scrolls to
+one. A switch that stays on keeps its cell lit.
+
+- **Nothing lights up** — that key or button isn't bound in the layer shown, or your search is hiding
+  its function.
+- **It still works in the game** — the press does what it is bound to, so don't try Weapon Release in
+  flight unless you mean it.
+- **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons light up only while the
+  game has focus. The page says so when that is the case.
+- **Axes** don't light up, only buttons and keys.
+
 ### Input layers
 
 An input layer is a complete set of binds: the keyboard keys plus the buttons and axes of every
