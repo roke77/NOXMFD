@@ -208,6 +208,17 @@ In game:
    work, also after a restart.
 10. Reinstall the previous version: the keybinds from before the update are there.
 
+Results so far:
+
+- **1, with a changed device:** 44 keys and 61 joystick binds carried over and the `.cfg` binds were
+  unchanged. The throttle was recognized. A new stick had replaced the old one and the two devices had
+  traded numbers, so the old stick's binds ran on the throttle until **NOT THIS DEVICE** was answered. An
+  update with both saved devices connected is not checked.
+- **2:** a stick disconnected during a mission took only its own binds with it, and they returned with it.
+- **6:** a throttle button pressed during a capture for the stick was ignored.
+
+The others are not checked in game, and neither is a restart with the new layers file.
+
 ## Not in this
 
 - The game's own control mappings. Rewired saves those per device in the registry.
