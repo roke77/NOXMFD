@@ -46,15 +46,5 @@ namespace NOXMFD.Tests
             Assert.Empty(KeybindConflict.FindAll(Ids.Length, 4, i => keys[i] == "Y"));
             Assert.DoesNotContain(2, KeybindConflict.FindAll(Ids.Length, 2, i => keys[i] == "G"));   // never itself
         }
-
-        [Fact]
-        public void Joystick_any_device_overlaps_pinned_devices()
-        {
-            Assert.True(KeybindConflict.JoyMatches(5, 0, 5, 2));
-            Assert.True(KeybindConflict.JoyMatches(5, 2, 5, 2));
-            Assert.False(KeybindConflict.JoyMatches(5, 1, 5, 2));
-            Assert.False(KeybindConflict.JoyMatches(5, 1, 6, 1));
-            Assert.False(KeybindConflict.JoyMatches(-1, 0, -1, 0));   // two unbound slots never clash
-        }
     }
 }

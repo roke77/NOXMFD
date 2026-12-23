@@ -2,7 +2,8 @@
 
 An MFD page for binding the mod's *extended keybinds*: cockpit functions the game has no native
 keybind for. It is the only keybind UI — the F1 (ConfigurationManager) menu shows none of these
-entries, though the values still persist in the plugin `.cfg`.
+entries. The binds are kept in input layers ([input-layers.md](input-layers.md)); the `.cfg` entries
+are read once, to create the first one.
 
 Reached from **KEY** on MAIN in both layouts. It is a frame-hosted page exactly like HUD — it
 requests the shell's cached configuration, receives later changes through the shell's SSE relay, and
@@ -26,18 +27,21 @@ button and filters to exactly the binds using it: the key is read in the browser
 button by the plugin's search probe (`keybind.arm-joy` with the reserved id `__search__`), which
 publishes it as `lastPress` in `/keybinds-config` instead of writing it into a bind. The column opens with **00 SETTINGS** — one
 tile per plain on/off setting — then the binds in six numbered groups in flight order: 01 Systems,
-02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. Each group has one
-table (one row per function); a section header inside it can carry a note for behaviour shared by
-its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds.js` maps the
+02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. The groups are one
+table (one row per function) under a single header that stays at the top while they scroll; a section header inside it can carry a note for behaviour shared by
+its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds-groups.js` maps the
 registry's sections (and a few bind ids, for the Power/Engine/Radar, Master Arm and combat-mode
 pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER group. Axis rows show `AXIS ONLY` in the keyboard column and the axis cell with an
-`INV` toggle in the joystick column; key-only rows show `KEYBOARD ONLY` in the joystick column.
+`INV` toggle in the device columns; key-only rows show `KEYBOARD ONLY` there.
 
 | column | content |
 |---|---|
 | **Function** | the function name with a one-line description beneath it |
 | **Keyboard** | current key; click to capture, `Esc` cancels, `×` clears |
-| **Joystick / HOTAS** | current button as `J<stick> B<button>`; click to arm capture, `×` clears |
+| **One per device** | that device's button as `B<button>`; click to arm capture on that device only, `×` clears |
+
+Every known device has a column, connected or not. The table scrolls sideways; the function, keyboard
+and first device columns are sticky. A header's menu renames, fills, hides or resets its device.
 
 ## The binds
 
@@ -149,14 +153,39 @@ Capture is split by source, because each side can only see its own input:
   `ignoreInputWhenAppNotInFocus` so the stick stays live with the browser focused, and
   restores both on disarm. Buttons already held at arm time are excluded — a latched
   toggle switch (VPC mode selectors etc.) would otherwise be "captured" instantly; flip it
-  off and on again while armed to bind it deliberately. Each bind pins its own joystick
-  number (`0` = any), so a multi-device HOTAS can spread binds across sticks.
+  off and on again while armed to bind it deliberately. The button is
+  saved on the device whose column was clicked, in the layer shown, so each controller keeps its own
+  ([input-layers.md](input-layers.md)).
 - **Unfocused Input is HOTAS-only.** `ignoreInputWhenAppNotInFocus` is global, so with it off
   Rewired would also read the keyboard from the background and fire the game's key binds while
   the pilot types elsewhere. `Keybinds.MuteBackgroundKeyboard` disables the Rewired keyboard
   controller while the game is unfocused (setting on, or a capture armed) and restores its prior
   `enabled` on refocus. It works on the controller, not the maps, so it never fights the game's
   own chat-time map disabling.
+
+## Pressed highlight
+
+A press turns its cell and the function's name amber for a second, then they fade. Only the press counts:
+a HOTAS switch can stay on for good, and its cell would stay amber with it. Each cell with a value
+carries a `data-src` (`key:<key name>` or `<device id>:B<button>`), and a press is a string in the same form.
+
+- **Keys** come from the page's own `keydown`, and from the shell's document when the page is embedded,
+  because the focus often stays there. A chord's cell takes the press from the bare key's, as in game.
+- **Joystick buttons**, and the bound keys while the game has focus, come from the plugin.
+  `Keybinds.TrackPresses` reads them each frame into `PressedInputs`, but only within a second of the
+  last `GET /keybinds-pressed`, so a closed KEY page costs nothing. The page asks every 100 ms and stops
+  while hidden.
+- **The answer** is `{"seq":N,"on":{"<press>":n}}`: the presses of the last second, each with its own
+  number, and the latest number. The page shows the ones above the last `seq` it saw, so each shows once;
+  the first answer only gives it that number. `"deaf":true` means Rewired is ignoring the joysticks
+  because the game is unfocused with **UNFOCUSED INPUT** off.
+- The page scrolls to a new press only when none of its cells is in view, and not during a capture, a
+  prompt or an open menu. Keys typed in the search box are no presses.
+- In the harness, `GET /__pressed?on=p1:B4,key:G` presses those once; `&deaf=1` adds that state.
+
+To check in game: a button on each device lights its own column with the browser focused, a switch
+left on lights only when it is switched on, a key pressed with the game focused shows on another device's
+browser, and the note appears with **UNFOCUSED INPUT** off.
 
 ## Remote keybind listener
 
@@ -180,30 +209,31 @@ same machine can send the same keypress twice.
 
 ## Export and import
 
-Moves a keybind setup between installs and PCs (a WSO bringing their binds to the game PC) and
-backs one up. **EXPORT** is a plain download link to
-`GET /keybinds-export` (`Keybinds.Export`, format in `KeybindFile.cs`): every bind id with its
-key, joystick button and axis, each with its full `JoystickIdentity`, unset sources left out.
-**IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format, version,
-the 16 KB command limit, how many ids this version knows) and asks before sending it as
-`keybind.import`. `Keybinds.Import` is all or nothing: a bad file or an unknown key name refuses
-it before any value changes. Otherwise each listed bind gets exactly the file's sources, unlisted
-binds keep theirs, the `.cfg` is backed up and saved once (`WriteBatch`), and `RepinJoysticks`
-runs again to move the imported stick numbers to their devices on this PC.
+Moves an input layer between installs and PCs (a WSO bringing their binds to the game PC) and
+backs one up. **EXPORT** is a plain download of `GET /keybinds-export?layer=<id>` (`Keybinds.Export`,
+format in `KeybindFile.cs`, version 2): the layer's name, every bind id with its keyboard key, and every
+device's binds. **IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format,
+version, the 16 KB command limit, how many ids this version knows) and asks whether to load it as a new
+layer or over the one shown. It then sends `keybind.import`. `Keybinds.Import` is all or nothing: a bad
+file or an unknown key name refuses it before any value changes. Otherwise each listed bind gets exactly
+the file's key and unlisted binds keep theirs. The devices follow as `inputdevice.import` commands, as
+many in each as the command limit allows; each replaces that device's binds in the layer. A version 1 file
+carries one joystick source per bind instead, which `InputLayerStore.Import` puts on the devices it names.
 
 The import does not apply the Layout Preset duplicate rule (`KeybindConflict`): a file exported
 from a valid setup can't break it, and a hand-edited one only makes two binds share a key.
 
-A remote browser's own keyboard keys (the WSO keeping theirs while the pilot keeps the game PC's)
-are keyboard layers, a separate store: [keyboard-layers.md](keyboard-layers.md). In a layer,
-EXPORT and IMPORT act on that layer, as that doc describes.
+A remote browser can use its own layer (the WSO keeping their keys while the pilot keeps the game's):
+[input-layers.md](input-layers.md).
 
 ## Plumbing
 
 - `GET /keybinds-config` — the bind registry (id, section title, label, description,
-  current key + joy button/stick), the per-section `notes`, which bind is armed for capture, and
-  `remoteKeybindsSamePc` for the remote-listener warning, and the keyboard `layers`
-  ([keyboard-layers.md](keyboard-layers.md)). A standalone page makes one bootstrap
+  current key, and `joy` / `axis`: one entry per device that has it, all from the layer the game uses),
+  that layer's id (`layer`) and every layer with its binds (`layers`), the known devices (`devices`) and the
+  connected ones not known yet (`newDevices`), the per-section `notes`, which bind is armed for capture and
+  on which device (`capturingDevice`), and `remoteKeybindsSamePc` for the remote-listener warning
+  ([input-layers.md](input-layers.md)). A standalone page makes one bootstrap
   request; an embedded page asks its shell for the SSE cache. `SseHub` emits a version-gated
   `keybinds-config` event after any bind,
   capture-state, or immersion-setting change. While joystick/axis capture is armed, the KEY page
@@ -214,11 +244,14 @@ EXPORT and IMPORT act on that layer, as that doc describes.
   the plugin to check whether another bind already uses the value. A clash that doesn't involve a
   Layout Preset (those are refused outright) is held in `Keybinds.PendingConflict` instead of being
   applied, and `/keybinds-config` reports it as `conflict` (`bind`, `label`, `kind`, `key` or
-  `joy`/`button`, `with`: the labels already using it). The page shows a keep both / replace /
+  `button`, `with`: the labels already using it). The page shows a keep both / replace /
   cancel prompt (the shared preset dialog's box and buttons, as the LYT dialogs use) and answers with `keybind.resolve { group }`; a clash nobody answers is dropped after two minutes. Callers that don't send `on` (the LYT
   page's key boxes) keep the old behavior of silently sharing the key.
-- `POST /command`: `keybind.set-key { bind, key }` (`""`/`"None"` clears),
-  `keybind.arm-joy { bind }`, `keybind.cancel-joy`, `keybind.clear-joy { bind }`. Commands
+- `POST /command`: `keybind.set-key { layer, bind, key }` (`""`/`"None"` clears),
+  `keybind.arm-joy { layer, bind, group }`, `keybind.cancel-joy`, `keybind.clear-joy { layer, bind, group }`
+  (`layer` = a layer id, without it the game's; `group` = a device id, without it any connected device),
+  `inputlayer.create` / `.rename` / `.delete` / `.select`, and `inputdevice.rename` / `.hide` / `.reset` /
+  `.assign` / `.release` / `.import`. Commands
   drain on the main thread from `MissionLifecycle.Update` (persistent), so the page works
   at the main menu too.
 - The registry lives in `Keybinds.cs`: one `BindDef` row per function (config entries,
@@ -226,6 +259,7 @@ EXPORT and IMPORT act on that layer, as that doc describes.
   JSON and the change notification all pick it up from the registry.
 - `tools/serve_web.py` carries a stateful mock of the endpoint and commands (including a
   simulated stick capture), so the whole page is drivable in the harness without the game.
+  `GET /__devices?set=normal|all|many|new|asks|none` changes which controllers are connected.
 - Every `config.Bind(section, key, KeyboardShortcut.Empty, ...)` in `Keybinds.cs` uses
   `KeyboardShortcut.Empty`, never a bare `new KeyboardShortcut()` — the latter compiles to an
   `initobj`, which Mono doesn't reliably run the struct's static constructor for (the constructor

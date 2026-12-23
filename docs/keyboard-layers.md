@@ -1,5 +1,8 @@
 # Keyboard layers for remote browsers
 
+**Replaced by input layers** ([input-layers.md](input-layers.md)), which also hold every controller's
+binds. Layers made with this feature are converted.
+
 ## Goal
 
 A second device that sends keybinds to the game (the remote keybind listener,

@@ -1,5 +1,8 @@
 // Self-check for remote-keybinds' pure bind-id mapping. Run: `node remote-keybinds.test.js`.
 const assert = require('assert');
+// The module's root, read once at load: only its storage is used here.
+const stored = {};
+global.self = { localStorage: { getItem: (k) => stored[k] || null } };
 const {
   commandForBind,
   cursorRoleForBind,
@@ -129,29 +132,27 @@ assert.deepStrictEqual(fireGroupsFromActive({ gun: true, 'jammer-pod': true }), 
   'zoom-out': false
 });
 
-// Keyboard layers (docs/keyboard-layers.md): a layer replaces the game PC's keys for remote binds
-// only, and a remote bind it doesn't list is unbound rather than falling back.
-assert.strictEqual(remote.isRemoteBind('flares'), true);
-assert.strictEqual(remote.isRemoteBind('gun-trigger'), true);
-assert.strictEqual(remote.isRemoteBind('cursor-up'), true);
-assert.strictEqual(remote.isRemoteBind('layout-save'), false);
-const pcBinds = [
-  { id: 'flares', key: 'F', joyButton: 3 },
+// A browser's own input layer (docs/input-layers.md) replaces the game's keys whole: a bind it doesn't
+// list is unbound rather than falling back.
+const gameBinds = [
+  { id: 'flares', key: 'F', joy: [{ d: 1, b: 3 }] },
   { id: 'gear-up', key: 'G' },
-  { id: 'layout-save', key: 'LeftControl+S' },
   { id: 'cursor-axis-h', axis: 2 },
 ];
-const wso = { id: 'wso1', name: 'WSO', keys: { flares: 'Keypad1', 'layout-save': 'X' } };
-assert.strictEqual(remote.layerBinds(pcBinds, null), pcBinds, 'no layer = the game PC binds as they are');
-assert.deepStrictEqual(remote.layerBinds(pcBinds, wso), [
-  { id: 'flares', key: 'Keypad1', joyButton: 3 },
+const wso = { id: 'wso1', name: 'WSO', keys: { flares: 'Keypad1' } };
+assert.strictEqual(remote.layerBinds(gameBinds, null), gameBinds, "no layer of its own = the game's binds as they are");
+assert.deepStrictEqual(remote.layerBinds(gameBinds, wso), [
+  { id: 'flares', key: 'Keypad1', joy: [{ d: 1, b: 3 }] },
   { id: 'gear-up', key: '' },
-  { id: 'layout-save', key: 'LeftControl+S' },
   { id: 'cursor-axis-h', axis: 2 },
 ]);
-assert.strictEqual(pcBinds[0].key, 'F', 'the server binds are not mutated');
+assert.strictEqual(gameBinds[0].key, 'F', 'the server binds are not mutated');
 assert.strictEqual(remote.findLayer([wso], 'wso1'), wso);
-assert.strictEqual(remote.findLayer([wso], 'gone'), null, 'a deleted layer falls back to the game PC keys');
-assert.deepStrictEqual(Object.keys(buildKeyMap(remote.layerBinds(pcBinds, wso))), ['Keypad1']);
+assert.strictEqual(remote.findLayer([wso], 'gone'), null, "a deleted layer falls back to the game's");
+assert.deepStrictEqual(Object.keys(buildKeyMap(remote.layerBinds(gameBinds, wso))), ['Keypad1']);
+stored['noxmfd.remoteKeybinds.layer'] = 'wso1';
+assert.strictEqual(remote.ownLayer({ layers: [wso] }), null, 'only a browser that listens has its own layer');
+stored['noxmfd.remoteKeybinds.enabled'] = '1';
+assert.strictEqual(remote.ownLayer({ layers: [wso] }), wso);
 
 console.log('remote-keybinds.test.js: OK');

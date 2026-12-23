@@ -257,3 +257,28 @@ Issues 2 to 4 touch code only a running game exercises:
    is logged from `ScanWorld`.
 4. MAP, TGT, RDR, HSD and the PITBULL cue show the same contacts as the game's own map, in
    single-player and on a multiplayer client. A repaired building comes back once.
+
+### Results
+
+One single-player mission in a VT-7 Vagrant: 21 minutes, 1283 scans, about 140 units, one spawn. A test
+build ran the old search next to the new code. Times are per scan, in ms:
+
+| | Average | Maximum |
+|---|---|---|
+| Listing the units from the registry | 0.053 | 0.331 |
+| The scene search it replaces | 1.762 | 2.538 |
+| Removing destroyed units | 0.004 | 0.926 |
+| The whole scan | 0.678 | 22.778 (in the first 30 scans; 4.0 after) |
+
+- **Contacts:** no live unit was missing from the registry list. The one difference was the preview
+  aircraft on the selection screen, which the scene search returned and the game never registers.
+- **Caches:** 16 entries of destroyed units were removed.
+- **Cockpit display:** found on the first attempt, in 0.15 ms against 3.9 ms for the search.
+
+Not checked in game yet:
+
+- Failure messages, on the first life and after a respawn in the same type.
+- The silhouette after switching to another aircraft type.
+- Jammer attribution.
+- A second mission on another map.
+- A multiplayer client, including repaired buildings.

@@ -39,10 +39,5 @@ namespace NOXMFD
                 if (i != target && uses(i)) hits.Add(i);
             return hits;
         }
-
-        // Same Rewired button on an overlapping device. Joystick number 0 = "any device", so it
-        // overlaps every pinned device too.
-        internal static bool JoyMatches(int button, int joyNum, int otherButton, int otherJoyNum) =>
-            button >= 0 && button == otherButton && (joyNum == 0 || otherJoyNum == 0 || joyNum == otherJoyNum);
     }
 }

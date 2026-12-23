@@ -93,7 +93,11 @@ namespace NOXMFD
             // which messages are currently firing.
             var failureGOs = new List<GameObject>();
             System.Collections.IList? failureList = null;
-            try { failureList = _sdFailureIndicatorsField?.GetValue(sd) as System.Collections.IList; }
+            try
+            {
+                if (_sdFailureIndicatorsField == null) throw new MissingFieldException(nameof(StatusDisplay), "failureIndicators");
+                failureList = _sdFailureIndicatorsField.GetValue(sd) as System.Collections.IList;
+            }
             catch (Exception ex)
             {
                 if (!_failureIndicatorReadFailureLogged)

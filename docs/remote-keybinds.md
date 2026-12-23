@@ -2,8 +2,8 @@
 
 ## Status
 
-**Keyboard layers:** a remote browser can listen with its own keyboard keys instead of the game
-PC's — see [keyboard-layers.md](keyboard-layers.md).
+**Input layers:** a remote browser can listen with its own layer's keyboard keys instead of the
+game's — see [input-layers.md](input-layers.md).
 
 **V1 built and merged to `main`.** Requested after a player asked about a two-person cockpit setup —
 one person flying, a second person ("WSO," weapons systems officer) connected to NOXMFD from a
@@ -122,7 +122,7 @@ it.
 ## What already exists (recap — full detail in the investigation this doc is based on)
 
 - **`/keybinds-config`** already exposes NOXMFD's own bind registry as JSON: `{binds: [{id,
-  section, label, description, key, joyButton, joyNum, ...}], ...}` — `key` is a Unity `KeyCode`
+  section, label, description, key, joy, ...}], ...}` — `key` is a Unity `KeyCode`
   name, `id` is the stable action id (`"flares"`, `"cycle-guns"`, `"tgt-next"`, ...). This is the
   same registry the KEY page renders and the same data `src/web/shell/shared/layout-keybinds.js` already
   fetches to match a raw browser `KeyboardEvent` against one configured key (for SAVE/LOAD LAYOUT,

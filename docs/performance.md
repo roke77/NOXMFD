@@ -106,7 +106,9 @@ runs on Unity's main thread.
   for every visible unit, 10×/sec (`:935`). Units don't move far in
   100 ms at map scale, so this rate is overkill.
 - **`ScanWorld`'s `FindObjectsByType<Unit>`** (`:150`) — the classic
-  expensive call, but gated to 1 Hz, so it's a secondary target.
+  expensive call, but gated to 1 Hz, so it's a secondary target. The scan
+  now copies the game's unit registry instead
+  ([plugin-scan-capture-cost.md](plugin-scan-capture-cost.md)).
 
 ### Browser → RWR & MAP lag
 

@@ -4,24 +4,35 @@ namespace NOXMFD.Tests;
 
 public sealed class KeybindFileTests
 {
-    private static KeyValuePair<string, KeybindFile.Entry> Row(string id, KeybindFile.Entry e) => new(id, e);
-
     [Fact]
-    public void Build_ThenParse_RoundTripsEverySourceAndOmitsUnsetOnes()
+    public void Build_ThenParse_RoundTripsKeysAndCarriesTheDevices()
     {
-        string json = KeybindFile.Build(new[]
+        const string devices = "[{\"name\":\"Stick\",\"device\":{},\"binds\":{\"flares\":{\"joy\":3}}}]";
+        string json = KeybindFile.Build("Heli \"1\"", new[]
         {
-            Row("flares", new KeybindFile.Entry { Key = "LeftAlt+F", Joy = 3, JoyNum = 2, JoyDev = "g-1|VPC \"Stick\"" }),
-            Row("cursor-axis-h", new KeybindFile.Entry { Axis = 1, AxisNum = 1, AxisDev = "|Throttle", Invert = true }),
-            Row("gear-up", new KeybindFile.Entry()),
-        });
-        Assert.DoesNotContain("\"gear-up\": {\"", json);   // an unset bind is an empty object
+            new KeyValuePair<string, string>("flares", "LeftAlt+F"),
+            new KeyValuePair<string, string>("gear-up", ""),
+        }, devices);
+        Assert.Contains("\"gear-up\": {}", json);
+        Assert.Contains(devices, json);
+        Assert.Contains("\"layer\": \"Heli \\\"1\\\"\"", json);
 
-        var file = KeybindFile.Parse(json, out string error);
+        var file = KeybindFile.Parse(json, out int version, out string error);
         Assert.NotNull(file);
-        Assert.Equal("", error);
-        Assert.Equal(3, file!.Count);
-        var f = file["flares"];
+        Assert.Equal((2, ""), (version, error));
+        Assert.Equal(("LeftAlt+F", ""), (file!["flares"].Key, file["gear-up"].Key));
+    }
+
+    // A file as the versions before input layers export it.
+    [Fact]
+    public void Parse_ReadsAVersion1File()
+    {
+        var file = KeybindFile.Parse("{\"format\":\"noxmfd-keybinds\",\"version\":1,\"binds\":{" +
+            "\"flares\": {\"key\": \"LeftAlt+F\", \"joy\": 3, \"joyNum\": 2, \"joyDev\": \"g-1|VPC \\\"Stick\\\"\"}," +
+            "\"cursor-axis-h\": {\"axis\": 1, \"axisNum\": 1, \"axisDev\": \"|Throttle\", \"invert\": true}," +
+            "\"gear-up\": {}}}", out int version, out _);
+        Assert.Equal(1, version);
+        var f = file!["flares"];
         Assert.Equal(("LeftAlt+F", 3, 2, "g-1|VPC \"Stick\""), (f.Key, f.Joy, f.JoyNum, f.JoyDev));
         Assert.Equal(-1, f.Axis);
         var a = file["cursor-axis-h"];
@@ -33,7 +44,7 @@ public sealed class KeybindFileTests
     [Theory]
     [InlineData("", "not a keybinds file")]
     [InlineData("{\"format\":\"noxmfd-theme\",\"version\":1,\"binds\":{}}", "not a keybinds file")]
-    [InlineData("{\"format\":\"noxmfd-keybinds\",\"version\":2,\"binds\":{}}", "unsupported version")]
+    [InlineData("{\"format\":\"noxmfd-keybinds\",\"version\":3,\"binds\":{}}", "unsupported version")]
     [InlineData("{\"format\":\"noxmfd-keybinds\",\"version\":1}", "no binds")]
     [InlineData("{\"format\":\"noxmfd-keybinds\",\"version\":1,\"binds\":{\"flares\":{\"joy\":\"3\"}}}", "bad entry 'flares'")]
     [InlineData("{\"format\":\"noxmfd-keybinds\",\"version\":1,\"binds\":{\"flares\":{\"joy\":-2}}}", "bad entry 'flares'")]
@@ -41,7 +52,7 @@ public sealed class KeybindFileTests
     [InlineData("{\"format\":\"noxmfd-keybinds\",\"version\":1,\"binds\":{\"flares\":\"F\"}}", "bad entry 'flares'")]
     public void Parse_RefusesWrongFiles(string text, string expected)
     {
-        Assert.Null(KeybindFile.Parse(text, out string error));
+        Assert.Null(KeybindFile.Parse(text, out _, out string error));
         Assert.Equal(expected, error);
     }
 }
