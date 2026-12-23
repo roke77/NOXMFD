@@ -5,8 +5,8 @@ using System.IO;
 namespace NOXMFD
 {
     // Keeps one rolling copy of a config/data file next to itself. Callers are expected to back up
-    // BEFORE overwriting — Keybinds.cs's mutators call this right before each ConfigEntry.Value
-    // write, and RouteStore/LayoutStore/HudPresetStore.Save|Persist call it right before their
+    // BEFORE overwriting — Keybinds.cs calls this right before its ConfigEntry.Value write, and
+    // RouteStore/LayoutStore/HudPresetStore/InputLayerStore.Save|Persist right before their
     // File.WriteAllText — so .bak always holds the prior state, not a copy of what just replaced
     // it. Recovers a blank/corrupted file (a bad BepInEx reinstall, antivirus quarantine, a future
     // regression like the KeyboardShortcut lazy-cctor bug) by copying the .bak back over the live

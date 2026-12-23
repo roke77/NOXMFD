@@ -60,7 +60,8 @@ namespace NOXMFD
         private const byte Flare  = 1;   // same category mapping as TelemetryReader.GetSelectedCmCategory
         private const byte Jammer = 2;
 
-        // One functionality row: its current sources, how it's driven, and what it does. Label/Description are the user-facing strings the /keybinds page renders.
+        // One functionality row: its current sources, how it's driven, and what it does.
+        // Label/Description are the user-facing strings the /keybinds page renders.
         internal sealed class BindDef
         {
             public string Id = string.Empty;                   // stable id for the web API ("flares", "gear-up", ...)

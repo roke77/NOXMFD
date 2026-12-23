@@ -1,4 +1,4 @@
-// Extended-keybinds page. Renders the plugin's bind registry (/keybinds-config) as grouped tables
+// Extended-keybinds page. Renders the plugin's bind registry (/keybinds-config) as one grouped table
 // beside a section rail, with the plain on/off settings as tiles above them, and writes changes
 // back over keybind.* commands. Keyboard capture happens here in the browser (KeyboardEvent.code →
 // Unity KeyCode name); joystick capture is armed plugin-side and the result arrives via the shell's
@@ -59,17 +59,17 @@ var commandResyncTimer = null;
 
 // A push follows every accepted server mutation. The delayed one-shot GET also repairs optimistic
 // UI if a command is rejected or this page is standalone; rapid edits share one timer.
-// Every edit names the input layer it belongs to, which on a remote browser isn't the game's.
-function sendEdit(cmd, args) {
-  var layer = shownLayer();
-  return sendConfigCommand(cmd, Object.assign({ layer: layer ? layer.id : '' }, args));
-}
-
 function sendConfigCommand(cmd, args) {
   var request = sendCommand(cmd, args);
   clearTimeout(commandResyncTimer);
   commandResyncTimer = setTimeout(refresh, 1200);
   return request;
+}
+
+// A bind edit names the input layer it belongs to, which on a remote browser isn't the game's.
+function sendEdit(cmd, args) {
+  var layer = shownLayer();
+  return sendConfigCommand(cmd, Object.assign({ layer: layer ? layer.id : '' }, args));
 }
 
 // ── Settings tiles ───────────────────────────────────────────────────────────────────────────
@@ -608,7 +608,7 @@ document.addEventListener('keydown', function (e) {
 // A layer is a whole set of binds: the keyboard's and every device's. The picker chooses the one the
 // game uses, and that is the one the page shows and edits. A browser with REMOTE KEYBINDS on picks its
 // own instead, for the keys it sends, and leaves the game's alone.
-var MAX_LAYERS = 8;
+var MAX_LAYERS = 8;   // InputLayerStore.MaxLayers
 var layerPick = document.getElementById('kb-layer-pick');
 
 function shownLayer() {
@@ -638,11 +638,12 @@ function selectLayer(id) {
 }
 layerPick.onchange = function () { selectLayer(layerPick.value); };
 
-function layerNameProblem(name, exceptId) {
+// `list` is the layers or the devices.
+function nameProblem(list, name, exceptId) {
   if (!name) return 'ENTER A NAME';
-  return layers.some(function (l) { return l.id !== exceptId && l.name.toUpperCase() === name.toUpperCase(); }) ? 'NAME IN USE' : '';
+  return list.some(function (o) { return o.id !== exceptId && o.name.toUpperCase() === name.toUpperCase(); }) ? 'NAME IN USE' : '';
 }
-function newLayerProblem(name) { return layers.length >= MAX_LAYERS ? MAX_LAYERS + ' LAYERS IS THE LIMIT' : layerNameProblem(name); }
+function newLayerProblem(name) { return layers.length >= MAX_LAYERS ? MAX_LAYERS + ' LAYERS IS THE LIMIT' : nameProblem(layers, name); }
 
 // Makes a layer, a copy of `from` or empty, and resolves to its id. The browser picks the id because
 // POST /command returns nothing.
@@ -665,7 +666,7 @@ document.getElementById('kb-layer-rename').onclick = function () {
   var layer = shownLayer(); if (!layer) return;
   openDlg({
     title: 'RENAME ' + layer.name.toUpperCase(), input: { value: layer.name }, ok: 'SAVE',
-    validate: function (name) { return layerNameProblem(name, layer.id); },
+    validate: function (name) { return nameProblem(layers, name, layer.id); },
     onOk: function (name) { sendConfigCommand('inputlayer.rename', { group: layer.id, wname: name }).then(refresh, function () {}); }
   });
 };
@@ -802,10 +803,7 @@ function renameDevice(col) {
   openDlg({
     title: 'RENAME ' + col.name.toUpperCase(), input: { value: col.name }, ok: 'SAVE',
     lines: ['Device: ' + col.device],
-    validate: function (name) {
-      if (!name) return 'ENTER A NAME';
-      return devices.some(function (d) { return d.id !== col.id && d.name.toUpperCase() === name.toUpperCase(); }) ? 'NAME IN USE' : '';
-    },
+    validate: function (name) { return nameProblem(devices, name, col.id); },
     onOk: function (name) { sendConfigCommand('inputdevice.rename', { group: col.id, wname: name }).then(refresh, function () {}); }
   });
 }

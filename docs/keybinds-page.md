@@ -29,7 +29,7 @@ publishes it as `lastPress` in `/keybinds-config` instead of writing it into a b
 tile per plain on/off setting — then the binds in six numbered groups in flight order: 01 Systems,
 02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. The groups are one
 table (one row per function) under a single header that stays at the top while they scroll; a section header inside it can carry a note for behaviour shared by
-its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds.js` maps the
+its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds-groups.js` maps the
 registry's sections (and a few bind ids, for the Power/Engine/Radar, Master Arm and combat-mode
 pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER group. Axis rows show `AXIS ONLY` in the keyboard column and the axis cell with an
 `INV` toggle in the device columns; key-only rows show `KEYBOARD ONLY` there.
@@ -235,7 +235,7 @@ A remote browser can use its own layer (the WSO keeping their keys while the pil
   JSON and the change notification all pick it up from the registry.
 - `tools/serve_web.py` carries a stateful mock of the endpoint and commands (including a
   simulated stick capture), so the whole page is drivable in the harness without the game.
-  `GET /__devices?set=normal|all|new|asks|none` changes which controllers are connected.
+  `GET /__devices?set=normal|all|many|new|asks|none` changes which controllers are connected.
 - Every `config.Bind(section, key, KeyboardShortcut.Empty, ...)` in `Keybinds.cs` uses
   `KeyboardShortcut.Empty`, never a bare `new KeyboardShortcut()` — the latter compiles to an
   `initobj`, which Mono doesn't reliably run the struct's static constructor for (the constructor

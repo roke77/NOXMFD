@@ -89,7 +89,7 @@ they always follow the game's layer. A browser whose layer is deleted uses the g
 
 ### Matching
 
-Runs when Rewired is ready and whenever the joystick count changes, as `RepinJoysticks` does. Each
+Runs when Rewired is ready and whenever the connected joysticks change. Each
 step runs over all devices before the next one starts, so a certain match is never taken by a weaker
 one:
 

@@ -11,11 +11,11 @@ namespace NOXMFD
         internal DeviceBind Copy() => new DeviceBind { Button = Button, Axis = Axis, Invert = Invert };
     }
 
-    // A controller the mod knows (docs/input-layers.md). It is the same one in every input layer; its
-    // binds are the layer's.
     // Whether the KEY page leaves out a device's column. Its binds work either way.
     internal enum Hidden { No, UntilConnected, Yes }
 
+    // A controller the mod knows (docs/input-layers.md). It is the same one in every input layer; its
+    // binds are the layer's.
     internal sealed class InputDevice
     {
         internal const string AnyId = "any";   // stands for every device

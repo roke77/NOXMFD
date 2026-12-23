@@ -29,7 +29,7 @@ namespace NOXMFD.Tests
         public void ParseSplitsAtTheFirstBar()
         {
             Assert.Equal(("g", "Odd|Name"), (DeviceId.Parse("g|Odd|Name").Guid, DeviceId.Parse("g|Odd|Name").Name));
-            Assert.True(DeviceId.Parse("").IsEmpty);
+            Assert.Equal(default, DeviceId.Parse(""));
         }
 
         // ── matching ─────────────────────────────────────────────────────────────────────────

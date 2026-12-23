@@ -30,7 +30,6 @@ namespace NOXMFD
             return bar < 0 ? default : new DeviceId(s.Substring(0, bar), string.Empty, s.Substring(bar + 1));
         }
 
-        internal bool IsEmpty => string.IsNullOrEmpty(Guid) && string.IsNullOrEmpty(Hw) && string.IsNullOrEmpty(Name);
         internal bool IsXInput => Name != null && Name.StartsWith("XInput ", StringComparison.Ordinal);
 
         // How the KEY page refers to a connected device in a command.
