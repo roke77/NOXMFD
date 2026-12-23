@@ -67,8 +67,8 @@ name, and `SHIFT+G` is a different key from `G`.
 
 Press any bound key or joystick/HOTAS button, or move a bound axis, while KEY is open, with nothing to
 click first: every cell it is bound in turns amber for a moment, with the function's name, and then
-fades. If none of them is on screen, the list scrolls to one. A toggle switch lights up when you switch it on, not for as long as it
-stays on. An axis stays lit while you move it.
+fades. If none of them is on screen, the list scrolls to one. A toggle switch lights up when you switch
+it on, not for as long as it stays on.
 
 - **Nothing lights up** — that key, button or axis isn't bound in the layer shown, or your search is hiding
   its function.
@@ -76,6 +76,17 @@ stays on. An axis stays lit while you move it.
   flight unless you mean it.
 - **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons and axes light up only
   while the game has focus. The page says so when that is the case.
+
+An axis shows a bar that follows it while you move it, with its value beside the axis number:
+
+![Moving two axes](images/KEY_AXIS.png)
+
+- **Cursor Horizontal** and **Cursor Vertical** fill from the middle, where the axis is centered. Plus is
+  right, or down.
+- **Cursor Zoom Axis** fills from the left: 0% is zoomed out, 100% zoomed in.
+- The bar already counts **INV**, so switching it flips the bar. Use it to check that an axis goes the way
+  you want, centers at 0% and reaches 100%.
+- A narrow display shows the bar without the number.
 
 ### Input layers
 

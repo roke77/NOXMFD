@@ -113,6 +113,7 @@ function deviceCell(bind, col) {
   wrap.className = 'kb-cell' + (col.on ? '' : ' off');
   wrap.dataset.col = col.id;
   if (src) wrap.dataset.src = col.id + (kind === 'joy' ? ':B' + src.b : ':A' + src.a);
+  if (src && kind === 'axis') wrap.className += ' axis' + (src.inv ? ' inverted' : '') + (bind.id === 'cursor-zoom-axis' ? ' slider' : '');
 
   var val = document.createElement('button');
   val.className = 'kb-val';
@@ -709,17 +710,35 @@ function deviceNote(cls, text, actions) {
 
 // ── Pressed highlight ────────────────────────────────────────────────────────────────────────
 // A press lights its cells for a moment, however long it lasts: some HOTAS switches stay on for good.
-// An axis stays lit while it moves, as each small step is a press of its own.
+// An axis stays lit while it moves, as each small step is a press of its own, and shows its value.
 // Keys come from this browser while it has focus. The plugin reports the joysticks, and the keys
 // while the game has focus (PressedInputs.cs). Both name a press the way a cell's data-src does.
 var PRESSED_MS = 100;
+var AXIS_MS = 50;         // while an axis moves, for a smooth bar
 var LIT_MS = 1000;
 var lit = {};             // source → the timer that ends its highlight
+var axisAt = {};          // axis source → its latest value, -1 to 1
 var pressedSeq = null;    // the plugin's latest press seen, null until it has answered
 var deaf = false;         // joystick input doesn't reach the game now
 
 function paintPressed() {
-  cellsOf(null).forEach(function (c) { c.classList.toggle('pressed', c.dataset.src in lit); });
+  cellsOf(null).forEach(function (c) {
+    c.classList.toggle('pressed', c.dataset.src in lit);
+    if (c.dataset.src in axisAt) paintAxis(c, axisAt[c.dataset.src]);
+  });
+}
+
+// The bar runs from the middle, or from the left end for the zoom axis, whose position is the zoom level
+// (TgpManualControl.SetZoomAxis). The game reports sliders and sticks alike, so the function decides.
+function paintAxis(cell, value) {
+  var slider = cell.classList.contains('slider');
+  var at = 50 + 50 * (cell.classList.contains('inverted') ? -value : value);
+  var from = slider ? 0 : 50;
+  var n = Math.round(slider ? at : (at - 50) * 2);
+  var val = cell.querySelector('.kb-val');
+  val.dataset.value = (n > 0 && !slider ? '+' : '') + n + '%';
+  val.style.setProperty('--bar-l', Math.min(from, at) + '%');
+  val.style.setProperty('--bar-w', Math.abs(at - from) + '%');
 }
 
 function cellsOf(sources) {
@@ -776,8 +795,10 @@ function askPressed() {
     var fresh = pressedSeq === null ? [] : Object.keys(p.on).filter(function (s) { return p.on[s] > pressedSeq; });
     pressedSeq = p.seq;
     if (!!p.deaf !== deaf) { deaf = !!p.deaf; renderDeviceNotes(); }
+    Object.assign(axisAt, p.ax);
     if (fresh.length) showPress(fresh);
-  }).then(function () { setTimeout(askPressed, PRESSED_MS); }, function () {
+    return p.ax ? AXIS_MS : PRESSED_MS;
+  }).then(function (ms) { setTimeout(askPressed, ms); }, function () {
     pressedSeq = null;
     setTimeout(askPressed, 2000);
   });

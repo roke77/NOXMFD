@@ -359,6 +359,37 @@ html, body { overflow: hidden; }
   transition: none;
 }
 @keyframes kb-blink { 50% { opacity: 0.45; } }
+/* An axis shows a bar and its value instead, set by keybinds.js. Both are always there, so they can fade
+   out, and the value takes its room from the label, which slides back to the middle. */
+.kb-cell.axis .kb-val { position: relative; isolation: isolate; }
+.kb-cell.axis .kb-val::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0; bottom: 0;
+  left: var(--bar-l, 50%);
+  width: var(--bar-w, 0);
+  background: rgba(var(--no-amber-rgb), 0.5);
+  opacity: 0;
+  transition: left 0.1s linear, width 0.1s linear, opacity 0.3s;
+}
+.kb-cell.axis .kb-val::after {
+  content: attr(data-value);
+  display: inline-block;
+  vertical-align: bottom;
+  width: 0;
+  overflow: hidden;
+  letter-spacing: 0;
+  text-align: right;
+  opacity: 0;
+  transition: width 0.3s, opacity 0.3s;
+}
+.kb-cell.axis.pressed .kb-val:not(.rejected):not(.capturing) { background: none; color: var(--no-white); }
+.kb-cell.axis:not(.slider).pressed .kb-val:not(.rejected):not(.capturing) {   /* a line in the middle */
+  background: linear-gradient(var(--no-amber), var(--no-amber)) center / 1px 100% no-repeat;
+}
+.kb-cell.axis.pressed .kb-val:not(.rejected):not(.capturing)::before { opacity: 1; }
+.kb-cell.axis.pressed .kb-val:not(.rejected):not(.capturing)::after { width: 7.2ch; opacity: 1; transition: opacity 0.1s; }   /* keeps a minus sign off the line */
 
 .kb-clear {
   border: none;
@@ -415,6 +446,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--no-amber); outl
 @media (max-width: 860px) {
   .kb-main { --kb-fn-w: 190px; --kb-key-w: 130px; --kb-dev-w: 130px; }
   .kb-desc { display: none; }
+  .kb-cell.axis .kb-val::after { display: none; }
   .kb-top { gap: 10px; }
 }
 @media (max-width: 640px) {

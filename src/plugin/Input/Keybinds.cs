@@ -1543,8 +1543,11 @@ namespace NOXMFD
                     if (joy.GetButtonDown(i))
                         foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Press(column + ":B" + i, now);
                 for (int a = 0; !deaf && a < joy.axisCount; a++)
-                    if (PressedInputs.AxisMoved(joy.id, a, joy.GetAxis(a)))
-                        foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Press(column + ":A" + a, now);
+                {
+                    float value = joy.GetAxis(a);
+                    if (PressedInputs.AxisMoved(joy.id, a, value, now))
+                        foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Press(column + ":A" + a, now, value);
+                }
             }
             PressedInputs.Publish(now, deaf);
         }
