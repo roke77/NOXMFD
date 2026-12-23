@@ -1,6 +1,6 @@
 // Self-check for the KEY page's grouping. Run: `node keybinds-groups.test.js`.
 const assert = require('assert');
-const { GROUPS, build, isBound, sourceText, sourceTitle, viewBinds, searchText, usesKey, keyClash } = require('./keybinds-groups.js');
+const { GROUPS, build, isBound, sourceText, sourceOn, columns, layerView, searchText, usesKey, keyClash } = require('./keybinds-groups.js');
 
 const bind = (id, section, extra) => Object.assign({ id, section, label: id, description: '', key: '', joy: [] }, extra);
 
@@ -85,25 +85,32 @@ assert.deepStrictEqual(bs.filter(usesKey('LeftShift+G')).map(b => b.id), ['flare
 assert.deepStrictEqual(bs.filter(usesKey('')).map(b => b.id), [], 'an empty key matches nothing');
 assert.ok(keyClash(bs, 'flares', 'G') && !keyClash(bs, 'gear-down', 'G'), 'a bind never clashes with itself');
 
-// Which joystick sources a row shows: connected devices and "any", or one profile when picked.
+// Columns: connected devices, new ones, unplugged ones, then ANY DEVICE only when a bind uses it.
 const devices = [
   { id: 'p1', name: 'Stick', device: 'VPC Stick', on: true, key: 'k1' },
   { id: 'p2', name: 'Pad', device: 'Pad', on: false },
-  { id: 'p3', name: 'Old', device: 'Old', on: true, asks: { key: 'k1', name: 'VPC Stick' } },
 ];
 const cfgBinds = [
-  { id: 'all', joy: [{ d: 1, b: 1 }, { d: 2, b: 2 }, { d: 3, b: 3 }, { d: 0, b: 4 }] },
-  { id: 'old-only', joy: [{ d: 3, b: 5 }] },
-  { id: 'zoom', axis: [{ d: 2, a: 0 }] },
+  { id: 'all', key: 'A', joy: [{ d: 1, b: 1 }, { d: 2, b: 0 }] },
+  { id: 'zoom', axis: [{ d: 2, a: 0, inv: true }] },
   { id: 'layout-save', key: 'S' },
 ];
-const view = (only) => viewBinds(cfgBinds, devices, only).map(b => (b.joy || b.axis || []).map(sourceText).join(' '));
-assert.deepStrictEqual(view(''), ['J1 B1 JOY 4', 'J3 B5', '', ''], "the device's own bind hides the carried-over one");
-assert.deepStrictEqual(view('p2'), ['J2 B2', '', 'J2 A0', ''], 'a disconnected profile can be viewed');
-assert.strictEqual(cfgBinds[0].joy.length, 4, 'the received config is left alone');
-assert.ok(!('joy' in viewBinds(cfgBinds, devices, '')[3]), 'a key-only row stays key-only');
-assert.strictEqual(sourceTitle({ d: 1 }, devices), 'Stick (VPC Stick)');
-assert.strictEqual(sourceTitle({ d: 2 }, devices), 'Pad · not connected');
-assert.strictEqual(sourceTitle({ d: 0 }, devices), 'Any device');
+const ids = (list) => list.map(c => [c.n, c.id, c.on]);
+assert.deepStrictEqual(ids(columns(cfgBinds, devices, [{ key: 'k9', name: 'New' }])), [[1, 'p1', true], [-1, 'k9', true], [2, 'p2', false]]);
+assert.deepStrictEqual(ids(columns([{ id: 'x', joy: [{ d: 0, b: 4 }] }], [], [])), [[0, 'any', true]]);
+assert.deepStrictEqual(columns(cfgBinds, [], []), []);
+assert.strictEqual(sourceOn(cfgBinds[0], 2).b, 0, 'button 0 is found');
+assert.strictEqual(sourceOn(cfgBinds[0], 3), null);
+assert.strictEqual(sourceOn(cfgBinds[2], 1), null, 'a key-only row has no source');
+
+// A layer replaces every value, and a function it doesn't list is unbound, never the game's.
+const layer = { id: 'l', keys: { all: 'Z' }, joy: { all: [{ d: 2, b: 7 }] }, axis: {} };
+const seen = layerView(cfgBinds, layer);
+assert.deepStrictEqual(seen, [{ id: 'all', key: 'Z', joy: [{ d: 2, b: 7 }] }, { id: 'zoom', axis: [] }, { id: 'layout-save', key: '' }]);
+seen[0].joy[0].b = 99;
+assert.strictEqual(layer.joy.all[0].b, 7, 'the received config is left alone');
+const own = layerView(cfgBinds, null);
+own[1].axis[0].inv = false;
+assert.ok(cfgBinds[1].axis[0].inv && !('joy' in own[2]), 'copies, and a key-only row stays key-only');
 
 console.log('keybinds-groups.test.js: OK');

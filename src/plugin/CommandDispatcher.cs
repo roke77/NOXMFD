@@ -35,6 +35,7 @@ namespace NOXMFD
         public string? group;  // tgt.set / tgt.only : "faction" | "category" | "vehicle"
                                 // combat-mode.set : "all" | "aa" | "ag"
                                 // keybind.resolve : "keep" | "replace" | "cancel"
+                                // keybind.arm-* / clear-* / set-axis-invert : device id ("" = any)
                                 // avn.toggle : "gear" | "radar" | "guns" | "eng" | "assist" | "nvg" |
                                 //              "lights" | "turret"
         public int    index;   // tgt.set / tgt.only : toggle index within the group
@@ -64,6 +65,7 @@ namespace NOXMFD
                                 // sqd.favorite-callsign : true = pin, false = unpin
         public string? bind;   // keybind.* : BindDef id ("flares", "gear-up", ...)
                                 // wpt.* : route or steer-point id ("" = clear selection)
+        public string? layer;  // keybind.* / inputdevice.* : the input layer an edit belongs to ("" = the game's)
         public string? key;    // keybind.set-key : Unity KeyCode name ("" or "None" clears)
                                 // tgt.sort : "" (lock order) | "n" | "src" | "r"
         public string? cid;    // soi.panes / soi.page / soi.include : which instance is reporting
@@ -239,32 +241,31 @@ namespace NOXMFD
                         "ag" => CombatMode.AirToGround,
                         _    => CombatMode.All,
                     }) },
-                { "keybind.set-key",    e => Log("set-key",    e.bind, Keybinds.SetKeyBind(e.bind ?? string.Empty, e.key ?? string.Empty, e.on)) },
-                { "keybind.arm-joy",    e => Log("arm-joy",    e.bind, Keybinds.ArmJoyCapture(e.bind ?? string.Empty, e.on)) },
+                // `layer` is the input layer an edit belongs to ("" = the game's), `group` the device.
+                { "keybind.set-key",    e => Log("set-key",    e.bind, Keybinds.SetKeyBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.key ?? string.Empty, e.on)) },
+                { "keybind.arm-joy",    e => Log("arm-joy",    e.bind, Keybinds.ArmJoyCapture(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group ?? string.Empty, e.on)) },
                 { "keybind.resolve",    e => Log("resolve",    e.bind, Keybinds.ResolveConflict(e.group ?? string.Empty)) },
                 { "keybind.cancel-joy", e => Keybinds.CancelJoyCapture() },
-                { "keybind.clear-joy",  e => Log("clear-joy",  e.bind, Keybinds.ClearJoyBind(e.bind ?? string.Empty, e.group)) },
+                { "keybind.clear-joy",  e => Log("clear-joy",  e.bind, Keybinds.ClearJoyBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group)) },
                 // Analog axis capture/clear/invert — the MAP cursor's Horizontal/Vertical rows only;
                 // same arm/cancel/clear shape as the joystick-button commands above.
-                { "keybind.arm-axis",       e => Log("arm-axis",       e.bind, Keybinds.ArmAxisCapture(e.bind ?? string.Empty)) },
+                { "keybind.arm-axis",       e => Log("arm-axis",       e.bind, Keybinds.ArmAxisCapture(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group ?? string.Empty)) },
                 { "keybind.cancel-axis",    e => Keybinds.CancelAxisCapture() },
-                { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.bind ?? string.Empty, e.group)) },
-                { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.bind ?? string.Empty, e.group, e.on)) },
-                { "keybind.import",          e => Keybinds.Import(e.text) },   // logs its own refusal reason
-                // Per-device keybind profiles (docs/keybind-device-profiles.md, DeviceProfileStore):
-                // `group` is the profile id, `text` a connected device's key; assign's `on` = copy.
-                { "deviceprofile.rename",  e => Log("profile-rename",  e.group, DeviceProfileStore.Rename(e.group, e.wname)) },
-                { "deviceprofile.delete",  e => Log("profile-delete",  e.group, DeviceProfileStore.Delete(e.group)) },
-                { "deviceprofile.assign",  e => Log("profile-assign",  e.group, DeviceProfileStore.Assign(e.group, e.text, e.on)) },
-                { "deviceprofile.release", e => Log("profile-release", e.group, DeviceProfileStore.Release(e.group)) },
-                { "deviceprofile.import",  e => { if (!DeviceProfileStore.ImportProfiles(e.text, out string error)) Plugin.Log?.LogWarning($"[NOXMFD] device profile import refused: {error}."); } },
-                // Keyboard layers for remote browsers (docs/keyboard-layers.md, KeyLayerStore): `group`
-                // is the layer id, which the browser picks on create.
-                { "keylayer.create",  e => Log("layer-create",  e.group, KeyLayerStore.Create(e.group, e.wname, e.text)) },
-                { "keylayer.rename",  e => Log("layer-rename",  e.group, KeyLayerStore.Rename(e.group, e.wname)) },
-                { "keylayer.delete",  e => Log("layer-delete",  e.group, KeyLayerStore.Delete(e.group)) },
-                { "keylayer.set-key", e => Log("layer-set-key", e.bind,  KeyLayerStore.SetKey(e.group, e.bind, e.key)) },
-                { "keylayer.import",  e => Log("layer-import",  e.group, KeyLayerStore.Import(e.group, e.text)) },
+                { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group)) },
+                { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group, e.on)) },
+                { "keybind.import",          e => Log("import", e.layer, Keybinds.Import(e.layer ?? string.Empty, e.text)) },   // names a bad file's fault itself
+                // Input layers and the devices in them (docs/input-layers.md, InputLayerStore). `group` is
+                // the layer id, which the browser picks on create, or the device id; `text` the layer to
+                // copy, or a connected device's key; assign's `on` = copy.
+                { "inputlayer.create",  e => Log("layer-create",  e.group, InputLayerStore.Create(e.group, e.wname, e.text)) },
+                { "inputlayer.rename",  e => Log("layer-rename",  e.group, InputLayerStore.RenameLayer(e.group, e.wname)) },
+                { "inputlayer.delete",  e => Log("layer-delete",  e.group, InputLayerStore.DeleteLayer(e.group)) },
+                { "inputlayer.select",  e => Log("layer-select",  e.group, InputLayerStore.SelectLayer(e.group)) },
+                { "inputdevice.rename",  e => Log("device-rename",  e.group, InputLayerStore.Rename(e.group, e.wname)) },
+                { "inputdevice.remove",  e => Log("device-remove",  e.group, InputLayerStore.Remove(e.group)) },
+                { "inputdevice.assign",  e => Log("device-assign",  e.group, InputLayerStore.Assign(e.layer, e.group, e.text, e.on)) },
+                { "inputdevice.release", e => Log("device-release", e.group, InputLayerStore.Release(e.group)) },
+                { "inputdevice.import",  e => { if (!InputLayerStore.ImportDevices(e.layer, e.text, out string error)) Plugin.Log?.LogWarning($"[NOXMFD] device import refused: {error}."); } },
                 // Input-while-unfocused toggle — the /keybinds page's first entry, not a bind (no
                 // key/joy/axis source of its own).
                 { "keybind.set-bg-input", e => Keybinds.SetBackgroundInput(e.on) },

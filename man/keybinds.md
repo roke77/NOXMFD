@@ -3,9 +3,9 @@
 Optional dedicated keybinds for cockpit functions the game has no native bind for, plus a handful
 of settings. Reach it from **MAIN → CFG → KEY**. Each function takes a keyboard/mouse key, a
 joystick/HOTAS button, or both — click a cell on the page and press the key or button to bind it.
-Every controller keeps its own binds, so you can swap sticks, throttles and gamepads, or use several
-at once, without losing any: see [Devices](#devices). Hover a joystick cell to see which device it's
-on.
+Every controller has its own column, so you can swap sticks, throttles and gamepads, or use several
+at once, without losing any: see [Devices](#devices). A whole set of binds is an
+[input layer](#input-layers), and you can keep several.
 
 The page keeps itself short: a name and a one-line description per function. This manual is where
 the detail lives — what each bind does exactly, and when it does nothing.
@@ -33,7 +33,8 @@ the detail lives — what each bind does exactly, and when it does nothing.
   `j2` finds everything on your second stick. The settings tiles are hidden while you search. To
   find what a particular key or button does, use [Find by key press](#find-by-key-press).
 - **Narrow displays** — at 860 px or less the descriptions are hidden and the columns tighten, so
-  a phone or a small pane still shows every function and its binds.
+  a phone or a small pane still shows every function and its binds. In the narrowest panes only the function
+  stays in view while you scroll sideways.
 
 ### Find by key press
 
@@ -63,87 +64,82 @@ name, and `SHIFT+G` is a different key from `G`.
 - **Cancelling** — `Esc`, or click the button again, stops listening and leaves the box as it was.
   Typing in the box switches back to the ordinary text search.
 
+### Input layers
+
+An input layer is a complete set of binds: the keyboard keys plus the buttons and axes of every
+device. Keep one per aircraft type, or one per player, and switch between them.
+
+The **INPUT LAYER** picker above the search box shows the layer in use. The table below shows and
+edits that one. Picking another switches the game to it right away.
+
+- **NEW** makes a layer, either a copy of the one shown or empty, and switches to it.
+- **RENAME** and **DELETE** act on the layer shown. The last layer can't be deleted.
+- You can have up to 8. They are saved on the game PC, so every browser sees the same ones.
+- After updating from a version without input layers, everything you had is in **DEFAULT**. Keyboard
+  layers you made there are input layers with the same names, holding only their keyboard keys.
+
+**On another device.** A browser with REMOTE KEYBINDS on (under [Settings](#input--display)) picks its
+own layer, and the page says `THIS BROWSER ONLY`: the game stays on the one it has. That suits a
+two-seat setup, where the pilot's keys and the WSO's are different layers. A function that layer has no
+key for does nothing from that device. The game PC's controllers always use the game's layer.
+
 ### Export and import
 
-**EXPORT**, in the keyboard layer row at the top, saves every keybind (keyboard keys,
-joystick/HOTAS buttons and axes) to a file, `noxmfd-keybinds.json`. Keep it as a backup, or send it
-to another player. Both buttons act on the [keyboard layer](#keyboard-layers) shown.
+**EXPORT** saves the layer shown, keyboard and all devices, to a file such as
+`noxmfd-input-layer-default.json`. Keep it as a backup, or send it to another player.
 
-**IMPORT** loads such a file. Pick it and the page says how many functions it will change before
-anything happens; **IMPORT** applies it, **CANCEL** or `Esc` leaves your keybinds as they were.
+**IMPORT** loads such a file. Pick it and the page lists what is in it before anything happens:
 
-- Every function the file lists gets exactly the file's keybinds, including "not bound".
-  Functions the file doesn't list, such as ones added in a newer version of the mod, keep yours.
-- Joystick/HOTAS binds are saved per [device](#devices). A device in the file replaces that device's
-  binds here, matched to the same controller, or to one of the same model on another PC. Devices the
-  file doesn't have keep theirs. A device that isn't connected is added to the list and starts
-  working when you plug it in.
+- **NEW LAYER** adds it as another layer, with the name you give it, and switches to it. Everything you
+  have stays.
+- **REPLACE** puts its binds over the layer shown. Every function the file lists gets exactly the
+  file's key, including "not bound", and each device in the file gets exactly the file's binds.
+  Functions and devices the file doesn't have keep yours.
+- Devices are matched to the same controller, or to one of the same model on another PC. One that isn't
+  connected gets a column and starts working when you plug it in.
 - Files exported by older versions of the mod still import.
-- What you had before the import is kept as a backup in `BepInEx/config`, in
-  `com.roque.NOXMFD.cfg.bak` (keys) and `com.roque.NOXMFD.device-profiles.json.bak` (devices), until
-  the next change replaces it.
 - A file that isn't a keybinds export, or that comes from a newer version of the mod, is refused
   and nothing changes.
 
+The mod also keeps the state before the last change in `BepInEx/config`, in
+`com.roque.NOXMFD.input-layers.json.bak`.
+
 ### Devices
 
-Each joystick, throttle or gamepad has its own set of binds, saved with it. Every connected device's
-binds work at the same time, so there is nothing to switch: unplug one and its binds wait for it,
-plug it back in and they return. One function can have a button on each of them.
+Each joystick, throttle or gamepad the mod has seen is a column, whether or not it is plugged in, and
+the same columns are in every layer. Every connected device works at the same time, so there is nothing
+to switch: unplug one and its binds wait for it, plug it back in and they return. One function can
+have a button on each of them.
 
-The **DEVICE** picker, under the keyboard layer row, lists every controller the mod has seen, numbered
-`J1`, `J2` and so on. The number stays the same whatever order Windows finds them in.
+The columns are numbered `J1`, `J2` and so on, and the numbers stay the same whatever order Windows
+finds the devices in. When they don't all fit, scroll the table sideways: the function, the keyboard and
+the first device stay in view. An unplugged device's column is dimmed and marked `UNPLUGGED`; its
+binds can be seen and cleared, not set.
 
-- **ALL CONNECTED** shows what works right now. Pick one device to see only its binds; that is also
-  how you look at a controller that isn't plugged in.
-- **RENAME** gives it a name you recognize.
-- **ASSIGN** uses its binds on another connected device. **COPY** gives the other device the same
-  binds, and each keeps its own from then on. **SAME DEVICE** is for a controller the mod no longer
-  recognizes, after new firmware for example: its binds move over. Buttons the other device already
-  has stay as they are.
-- **EXPORT** saves just this device's binds to a file, which **IMPORT** loads like any other.
-- **DELETE** removes its binds. Keyboard keys and other devices are untouched.
+Click a column's header for its menu:
 
-Two lines can appear below the picker:
+- **RENAME** gives the device a name you recognize.
+- **USE BINDS FROM…** gives this device another one's binds. **COPY** gives it the same binds in this
+  layer, and each keeps its own from then on. **SAME DEVICE** is for a controller the mod no longer
+  recognizes, after new firmware for example: its binds in every layer move over. Functions this
+  device already has bound stay as they are.
+- **REMOVE** forgets the device and its binds in every layer. Keyboard keys and other devices are
+  untouched.
 
-- **NEW DEVICE** — a controller with no binds yet. Bind functions on it as usual, or press **USE BINDS
-  FROM…** to start from another device's. **DISMISS** hides the line in this browser.
-- **…'S BINDS ARE RUNNING ON …** — after updating from a version without devices, the mod can't tell
-  whether a controller is the one these binds were made on. They work meanwhile. **KEEP** if it is the
-  same controller; **NOT THIS DEVICE** stops them here and keeps them for the right one.
+A controller the mod hasn't seen before is marked `NEW` until you bind something on it.
+
+**…'S BINDS ARE RUNNING ON …** can appear above the search box after updating from a version without
+devices: the mod can't tell whether a controller is the one these binds were made on. They work
+meanwhile. **KEEP** if it is the same controller; **NOT THIS DEVICE** stops them here and keeps them
+for the right one.
 
 Gamepads (Xbox-style) can only be told apart by the order they connect in, so two of them can trade
 binds if you plug them in the other way round.
 
-### Keyboard layers
-
-A second device that sends keybinds to the game (REMOTE KEYBINDS, under
-[Settings](#input--display)) can use its own keyboard keys instead of the game PC's. That suits a
-two-seat setup: the pilot keeps their keys on the game PC, and a WSO on another PC uses theirs.
-
-The **KEYBOARD LAYER** picker above the search box chooses whose keys this browser uses:
-**DEFAULT** (the game PC's keys) or a layer. It is also what the Keyboard column shows and edits.
-
-- **NEW** makes a layer as a copy of the one shown, names it, and picks it for this browser. Pick
-  it the same way on the device that should use it.
-- In a layer, change keys the usual way. A function the layer has no key for does nothing from that
-  device: it doesn't fall back to the game PC's key. A key already used in the layer asks to keep
-  both or replace, as on the game PC.
-- Joystick/HOTAS binds belong to their [device](#devices) and stay editable in any view. SAVE/LOAD
-  LAYOUT keys are shared by every browser and show `SET IN DEFAULT` in a layer.
-- **RENAME** and **DELETE** act on the layer shown. A device using a deleted layer goes back to
-  DEFAULT.
-- Layers are saved on the game PC (`BepInEx/config/com.roque.NOXMFD.key-layers.json`), so clearing
-  a browser's data only forgets which layer it picked. Up to 8 layers.
-- **EXPORT** in a layer saves the same file as on DEFAULT with the layer's keyboard keys in place
-  of the game PC's (`noxmfd-keybinds-<layer>.json`). **IMPORT** in a layer takes only the keyboard
-  keys of the layer's functions from the file; joystick/HOTAS binds and SAVE/LOAD LAYOUT keys in it
-  are left alone. Any keybinds file works in either view.
-
 ## Binding a function
 
-Every row shows its function, then a **KEYBOARD** cell and a **JOYSTICK / HOTAS** cell. An unbound
-cell shows `—`. Click a cell to bind it; a function can have a key, a button, or both.
+Every row shows its function, then a **KEYBOARD** cell and one cell per device. An unbound
+cell shows `—`. Click a cell to bind it; a function can have a key, a button on each device, or both.
 
 ![Binding states, top to bottom: bound, unbound, waiting for a key, a modifier held, waiting for a button, a refused key](images/KEY_BINDING.png)
 
@@ -156,24 +152,23 @@ cell shows `—`. Click a cell to bind it; a function can have a key, a button, 
   is `1` and another is `ALT+1`, Alt+1 fires only the second. With nothing bound to the
   combination, `1` still fires while a modifier is held, so a held key never blocks it. Browser
   shortcuts the browser keeps for itself (Ctrl+W, Ctrl+T, Alt+F4) can't be captured on this page.
-- **Joystick / HOTAS** — click the cell, then press the button; the cell shows `PRESS A BUTTON…`
-  while it waits. The game reads the button, not the browser, and your stick keeps working while
+- **Joystick / HOTAS** — click the cell in the device's column, then press the button on that device;
+  the cell shows `PRESS…` while it waits. The game reads the button, not the browser, and your stick keeps working while
   the browser has focus. Buttons already held when you click are ignored, so a latched toggle
-  switch isn't bound by accident — flip it off and on again to bind it on purpose. The cell shows
-  the stick as well as the button (`J2 B11`), since one button number can exist on several sticks.
-  Pressing a button on a second device adds a line for it; the first device keeps its button.
-- **Clear** — hover a bound row; an `×` beside each key or button clears it.
+  switch isn't bound by accident — flip it off and on again to bind it on purpose. Other devices are
+  ignored while the cell waits.
+- **Clear** — hover a bound row; the `×` in a cell clears it.
 - **Axes** — a few functions (the cursor's horizontal/vertical movement and zoom) take a
   continuous HOTAS axis instead of a button. They show `AXIS ONLY` in the keyboard column; click
-  the joystick cell and move the axis (`MOVE THE AXIS…`). **INV** flips its direction, and lights
+  the device's cell and move the axis (`MOVE AXIS…`). **INV** flips its direction, and lights
   when on.
-- **Keyboard only** — SAVE and LOAD LAYOUT show `KEYBOARD ONLY` in the joystick column: see
+- **Keyboard only** — SAVE and LOAD LAYOUT show `KEYBOARD ONLY` in the device columns: see
   [Layout](#layout).
 
 ### Conflicts
 
-Binding a key or button another function already uses (for a button, on the same device) opens a prompt instead of quietly sharing
-it. It names the key or button and lists every function already using it.
+Binding a key or button another function already uses in the same layer (for a button, on the same
+device) opens a prompt instead of quietly sharing it. It names the key or button and lists every function already using it.
 
 ![Key already in use](images/KEY_CONFLICT.png)
 
@@ -486,7 +481,8 @@ which also drives [manual TGP camera](tgp.md#manual-camera-control) zoom.
 ![Layout binds](images/KEY_LAYOUT.png)
 
 No joystick/HOTAS for these two — whichever browser window has keyboard focus when the key is
-pressed is the one that acts, and the key you set here applies to every connected browser. They can
+pressed is the one that acts, and the key you set here applies to every connected browser. A browser
+with [its own input layer](#input-layers) uses that layer's keys. They can
 also be set on [the LYT page](layouts.md#the-lyt-page), under KEYBINDS.
 
 ### Layout Presets

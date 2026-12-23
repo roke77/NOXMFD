@@ -5,6 +5,7 @@
 // an action nobody configured), save/load must stay mutually exclusive even if the same key were
 // somehow assigned to both, and a chord bind must win over the same key bound bare.
 const assert = require('assert');
+global.self = {};   // the module's root, read once at load
 const { applyConfig, match, matchKey } = require('./layout-keybinds.js');
 
 applyConfig({ binds: [
@@ -52,5 +53,12 @@ assert.strictEqual(match({ code: 'KeyS', altKey: true }), 'load', 'Alt+S bound: 
 assert.strictEqual(match({ code: 'KeyS' }), 'save', 'bare S still fires without Alt');
 assert.strictEqual(match({ code: 'KeyS', shiftKey: true }), 'save', 'unclaimed Shift+S falls back to bare S');
 assert.strictEqual(match({ code: 'KeyS', ctrlKey: true }), null, "unclaimed Ctrl+S is the browser's, not bare S");
+
+// ── a browser listening with its own input layer uses that layer's keys, not the game's ───────
+global.self.RemoteKeybinds = { ownLayer: (cfg) => cfg.layers[0] };
+applyConfig({ binds: [{ id: 'layout-save', key: 'S' }, { id: 'layout-preset-1', key: '', joy: [] }],
+  layers: [{ id: 'wso1', keys: { 'layout-preset-1': 'F1' }, joy: {}, axis: {} }] });
+assert.strictEqual(match({ code: 'F1' }), 'slot-1', "the layer's key fires");
+assert.strictEqual(match({ code: 'KeyS' }), null, "the game's key does not");
 
 console.log('layout-keybinds.test.js: OK');

@@ -39,6 +39,8 @@ Ctrl+C to stop.
 """
 import argparse
 import base64
+import contextlib
+import copy
 import hashlib
 import http.server
 import json
@@ -49,6 +51,7 @@ import re
 import socket
 import socketserver
 import sys
+import threading
 import time
 import urllib.parse
 import uuid
@@ -1352,12 +1355,13 @@ _KEYBIND_SEEDS = {
 for _b in KEYBINDS:
     _b.update(_KEYBIND_SEEDS.get(_b["id"], {}))
 
-# DeviceProfileStore mock (docs/keybind-device-profiles.md). `key` = the connected device a profile is
+# InputLayerStore mock (docs/input-layers.md). `key` = the connected device a known one is
 # on, `asks` = the one it drives without having been recognized. GET /__devices?set=<case> replugs:
 # normal = stick and throttle, all = the pad too, new = an unknown stick instead of the known one,
-# asks = the stick's binds running on an unrecognized stick, none = a first run with no controller.
+# many = three more controllers, asks = the stick's binds running on an unrecognized stick, none = a
+# first run with no controller.
 _KB_DEVICE_NAMES = {"stick": "RIGHT VPC Stick MT-50CM3", "throttle": "LEFT VPC MongoosT-50CM3", "pad": "XInput Gamepad 1",
-                    "other": "T.16000M"}
+                    "other": "T.16000M", "pedals": "Rudder Pedals", "box": "Button Box", "panel": "Side Panel"}
 KB_DEVICES, KB_NEW_DEVICES = [], []
 
 
@@ -1366,7 +1370,7 @@ def _kb_profile(key, name):
 
 
 def _kb_connect(keys):
-    """Mirrors DeviceProfiles.Match: each profile goes live on its own device."""
+    """Mirrors InputDevices.Match: each known device is live when connected."""
     for d in KB_DEVICES:
         d.pop("key", None)
         d.pop("asks", None)
@@ -1380,11 +1384,12 @@ def _kb_devices(query=""):
     case = urllib.parse.parse_qs(query).get("set", ["normal"])[0]
     if case == "none":
         KB_DEVICES.clear()
-        for b in KEYBINDS:
-            for kind in ("joy", "axis"):
-                if kind in b:
-                    b[kind] = []
-    _kb_connect({"all": ["stick", "throttle", "pad"], "new": ["other", "throttle"], "asks": ["other", "throttle"], "none": []}
+        _kb_each_layer(lambda: [_kb_set_sources(b, []) for b in KEYBINDS if "joy" in b or "axis" in b])
+    if case == "many":
+        for k in ("pedals", "box", "panel"):
+            if k not in [d["home"] for d in KB_DEVICES]:
+                KB_DEVICES.append(_kb_profile(k, _KB_DEVICE_NAMES[k]))
+    _kb_connect({"all": ["stick", "throttle", "pad"], "many": ["stick", "throttle", "pad", "pedals", "box", "panel"], "new": ["other", "throttle"], "asks": ["other", "throttle"], "none": []}
                 .get(case, ["stick", "throttle"]))
     if case == "asks" and KB_DEVICES:
         KB_DEVICES[0].update(on=True, asks={"key": "other", "name": _KB_DEVICE_NAMES["other"]})
@@ -1394,6 +1399,50 @@ def _kb_devices(query=""):
 for _k, _n in (("stick", "RIGHT VPC Stick MT-50CM3"), ("throttle", "Throttle"), ("pad", "Xbox pad")):
     KB_DEVICES.append(_kb_profile(_k, _n))
 _kb_connect(["stick", "throttle"])
+
+
+# Input layers: each is a whole set of binds, for the keyboard and every device. KEYBINDS holds the
+# values of the layer the game uses; the others wait in KB_LAYERS and are swapped in to be edited.
+KB_LOCK = threading.RLock()
+
+
+def _kb_values():
+    return {b["id"]: copy.deepcopy({k: b[k] for k in ("key", "joy", "axis") if k in b}) for b in KEYBINDS}
+
+
+def _kb_load(values):
+    for b in KEYBINDS:
+        for k, empty in (("key", ""), ("joy", []), ("axis", [])):
+            if k in b:
+                b[k] = copy.deepcopy(values.get(b["id"], {}).get(k, empty))
+
+
+@contextlib.contextmanager
+def _kb_in_layer(lid):
+    layer = next((l for l in KB_LAYERS if l["id"] == lid), None)
+    if layer is None or lid == KB_STATE["layer"]:
+        yield
+        return
+    game = _kb_values()
+    _kb_load(layer["binds"])
+    try:
+        yield
+    finally:
+        layer["binds"] = _kb_values()
+        _kb_load(game)
+
+
+def _kb_each_layer(change):
+    for l in KB_LAYERS:
+        with _kb_in_layer(l["id"]):
+            change()
+
+
+KB_LAYERS = [{"id": "default", "name": "DEFAULT", "binds": {}}, {"id": "heli", "name": "HELICOPTER", "binds": _kb_values()}]
+KB_LAYERS[1]["binds"].update({
+    "gear-up": {"key": "LeftShift+G", "joy": [{"d": 2, "b": 30}]}, "gear-down": {"key": "G", "joy": [{"d": 2, "b": 31}]},
+    "cycle-guns": {"key": "Alpha3", "joy": []}, "gun-trigger": {"key": "", "joy": [{"d": 1, "b": 2}]},
+    "weapon-release": {"key": "Space", "joy": [{"d": 1, "b": 1}]}})
 
 
 def _kb_sources(b):
@@ -1412,20 +1461,21 @@ def _kb_uses(d, button):
     return lambda o: any(x["d"] == d and x["b"] == button for x in o.get("joy", []))
 
 
-# The simulated player always uses the first connected device, creating its profile if it is new.
+# The place of the device whose cell is listening, creating its profile if it is new.
 def _kb_press_device():
-    on = next((i + 1 for i, d in enumerate(KB_DEVICES) if d.get("key")), 0)
-    if KB_NEW_DEVICES and not (on and KB_DEVICES[on - 1]["home"] == "stick"):
-        n = KB_NEW_DEVICES.pop(0)
+    group = KB_STATE["capturingDevice"]
+    n = next((n for n in KB_NEW_DEVICES if n["key"] == group), None)
+    if n is not None:
+        KB_NEW_DEVICES.remove(n)
         KB_DEVICES.append(dict(_kb_profile(n["key"], n["name"]), on=True, key=n["key"]))
-        on = len(KB_DEVICES)
-    return on
+        return len(KB_DEVICES)
+    return next((i + 1 for i, d in enumerate(KB_DEVICES) if d["id"] == group), 1)
 
 
-# Mirrors DeviceProfileStore's commands.
-def _deviceprofile_command(cmd, env):
+# Mirrors InputLayerStore's device commands.
+def _kb_device_command(cmd, env):
     i = next((i for i, d in enumerate(KB_DEVICES) if d["id"] == env.get("group")), None)
-    if cmd == "deviceprofile.import":
+    if cmd == "inputdevice.import":
         for p in json.loads(env.get("text") or "[]"):
             i = next((i for i, d in enumerate(KB_DEVICES) if d["name"] == p["name"]), None)
             if i is None:
@@ -1441,15 +1491,15 @@ def _deviceprofile_command(cmd, env):
     if i is None:
         return
     d, place = KB_DEVICES[i], i + 1
-    if cmd == "deviceprofile.rename":
+    if cmd == "inputdevice.rename":
         d["name"] = env.get("wname", "").strip()[:32]
-    elif cmd == "deviceprofile.release":
+    elif cmd == "inputdevice.release":
         d.pop("asks", None)
         d["on"] = False
-    elif cmd == "deviceprofile.assign":
-        key, copy = env.get("text"), bool(env.get("on"))
+    elif cmd == "inputdevice.assign":
+        key, copying = env.get("text"), bool(env.get("on"))
         own = next((n for n, o in enumerate(KB_DEVICES) if o.get("key") == key), None)
-        if not copy and own is None:
+        if not copying and own is None:
             d.pop("asks", None)
             d.update(home=key, key=key, device=_KB_DEVICE_NAMES[key], on=True)
             KB_NEW_DEVICES[:] = [n for n in KB_NEW_DEVICES if n["key"] != key]
@@ -1458,15 +1508,17 @@ def _deviceprofile_command(cmd, env):
             KB_DEVICES.append(dict(_kb_profile(key, _KB_DEVICE_NAMES[key]), on=True, key=key))
             KB_NEW_DEVICES[:] = [n for n in KB_NEW_DEVICES if n["key"] != key]
             own = len(KB_DEVICES) - 1
-        for b in KEYBINDS:
-            mine = [x for x in _kb_sources(b) if x["d"] == place]
-            if mine and not any(x["d"] == own + 1 for x in _kb_sources(b)):
-                _kb_sources(b).append(dict(mine[0], d=own + 1))
+        def fill():
+            for b in KEYBINDS:
+                mine = [x for x in _kb_sources(b) if x["d"] == place]
+                if mine and not any(x["d"] == own + 1 for x in _kb_sources(b)):
+                    _kb_sources(b).append(dict(mine[0], d=own + 1))
+        fill() if copying else _kb_each_layer(fill)
         if d.pop("asks", None):
             d["on"] = False
-        if not copy:
+        if not copying:
             _kb_delete_profile(i)
-    elif cmd == "deviceprofile.delete":
+    elif cmd == "inputdevice.remove":
         _kb_delete_profile(i)
 
 
@@ -1474,16 +1526,18 @@ def _kb_delete_profile(i):
     d = KB_DEVICES.pop(i)
     if d.get("key"):
         KB_NEW_DEVICES.append({"key": d["key"], "name": d["device"]})
-    for b in KEYBINDS:
-        if "joy" in b or "axis" in b:
-            _kb_set_sources(b, [dict(x, d=x["d"] - (x["d"] > i + 1)) for x in _kb_sources(b) if x["d"] != i + 1])
+    def drop():
+        for b in KEYBINDS:
+            if "joy" in b or "axis" in b:
+                _kb_set_sources(b, [dict(x, d=x["d"] - (x["d"] > i + 1)) for x in _kb_sources(b) if x["d"] != i + 1])
+    _kb_each_layer(drop)
 
 
-KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "label": "", "binds": []}, "capturing": None, "capturingKind": None, "armed_at": 0.0, "bgInput": False,
+KB_STATE = {"conflict": None, "ask": False, "lastPress": {"seq": 0, "label": "", "binds": []}, "capturing": None, "capturingKind": None, "capturingDevice": "", "capturingLayer": "", "armed_at": 0.0, "bgInput": False,
             "rejected": {"seq": 0, "bind": "", "by": ""},
             "radarOnOnStart": True, "engineOnOnStart": True, "masterArmsOnOnStart": True,
             "powerOnOnStart": True, "hudFiltersOnCombatMode": False, "battleDamage": False,
-            "layers": []}  # KeyLayerStore mock: [{"id", "name", "keys": {bind id: key}}]
+            "layer": "default"}  # the input layer the game uses, one of KB_LAYERS
 
 # Battle damage (docs/battle-damage.md): the per-system status BattleDamage.cs pushes as the
 # "sysdmg" SSE event. No game to shoot at, so GET /__sysdmg?radar=fail&tgp=ok&laser=fail sets it;
@@ -1499,6 +1553,13 @@ def _sysdmg(query=""):
 
 
 def _keybinds_config():
+    with KB_LOCK:
+        with _kb_in_layer(KB_STATE["capturingLayer"]):
+            _kb_finish_capture()
+        return _kb_config_json()
+
+
+def _kb_finish_capture():
     # simulate the plugin capturing a stick button/axis 1.5s after arming
     if KB_STATE["capturing"] and time.monotonic() - KB_STATE["armed_at"] > 1.5:
         if KB_STATE["capturing"] == "__search__":   # the KEY page's search-by-press probe
@@ -1513,13 +1574,26 @@ def _keybinds_config():
                     # it always presses button 5, which Cycle Guns uses on J1 in the seeds
                     others = [o for o in KEYBINDS if o is not b and _kb_uses(d, 5)(o)]
                     if KB_STATE["ask"] and others:
-                        KB_STATE["conflict"] = {"bind": b["id"], "label": b["label"], "kind": "joy", "key": "",
+                        KB_STATE["conflict"] = {"bind": b["id"], "label": b["label"], "kind": "joy", "key": "", "layer": KB_STATE["capturingLayer"],
                                                 "button": "J%d B5" % d, "d": d, "with": [o["label"] for o in others]}
                     else:
                         b["joy"] = [x for x in b["joy"] if x["d"] != d] + [{"d": d, "b": 5}]
         KB_STATE["capturing"] = None
         KB_STATE["capturingKind"] = None
+
+
+def _kb_layers_json():
+    out = []
+    for l in KB_LAYERS:
+        binds = _kb_values() if l["id"] == KB_STATE["layer"] else l["binds"]
+        out.append(dict({"id": l["id"], "name": l["name"]},
+                        **{name: {i: b[k] for i, b in binds.items() if b.get(k)} for name, k in (("keys", "key"), ("joy", "joy"), ("axis", "axis"))}))
+    return out
+
+
+def _kb_config_json():
     return json.dumps({"binds": KEYBINDS, "notes": _KEYBIND_NOTES,
+                       "capturingDevice": KB_STATE["capturingDevice"],
                        "capturing": KB_STATE["capturing"],
                        "capturingKind": KB_STATE["capturingKind"],
                        "rejected": KB_STATE["rejected"],
@@ -1533,7 +1607,7 @@ def _keybinds_config():
                        "hudFiltersOnCombatMode": KB_STATE["hudFiltersOnCombatMode"],
                        "battleDamage": KB_STATE["battleDamage"],
                        "devices": KB_DEVICES, "newDevices": KB_NEW_DEVICES,
-                       "layers": KB_STATE["layers"]}).encode("utf-8")
+                       "layer": KB_STATE["layer"], "layers": _kb_layers_json()}).encode("utf-8")
 
 
 # Mirrors KeybindConflict.cs: a key/button already used by another bind is refused when a Layout
@@ -1549,8 +1623,14 @@ def _kb_taken(row, uses):
     return True
 
 
-# Mirrors Keybinds.Export: every bind's key by id, plus the device profiles.
-def _keybinds_export():
+# One input layer as a file: every bind's key by id, plus each device's binds.
+def _keybinds_export(query=""):
+    lid = urllib.parse.parse_qs(query).get("layer", [KB_STATE["layer"]])[0]
+    with KB_LOCK, _kb_in_layer(lid):
+        return _kb_export_json(next((l["name"] for l in KB_LAYERS if l["id"] == lid), "DEFAULT"))
+
+
+def _kb_export_json(name):
     profiles = []
     for i, d in enumerate(KB_DEVICES):
         binds = {}
@@ -1559,13 +1639,13 @@ def _keybinds_export():
                 if x["d"] == i + 1:
                     binds[b["id"]] = {"joy": x["b"]} if "b" in x else dict({"axis": x["a"]}, **({"invert": True} if x["inv"] else {}))
         profiles.append({"name": d["name"], "device": {"guid": d["home"], "hw": "", "name": d["device"]}, "binds": binds})
-    return json.dumps({"format": "noxmfd-keybinds", "version": 2,
+    return json.dumps({"format": "noxmfd-keybinds", "version": 2, "layer": name,
                        "binds": {b["id"]: {"key": b["key"]} if b["key"] else {} for b in KEYBINDS if "key" in b},
                        "profiles": profiles}, indent=2).encode("utf-8")
 
 
 # Mirrors Keybinds.Import for the keyboard keys: a named bind gets exactly the file's key. A version 1
-# file's joystick binds are not simulated (DeviceProfileStore.ImportLegacy, covered in tools/tests).
+# file's joystick binds are not simulated (InputLayerStore.Import, covered in tools/tests).
 def _keybinds_import(text):
     try:
         f = json.loads(text)
@@ -1579,35 +1659,26 @@ def _keybinds_import(text):
             b["key"] = e.get("key", "")
 
 
-# Mirrors KeyLayerStore's commands (docs/keyboard-layers.md), without its id/key validation.
-def _keylayer_command(cmd, env):
-    layers, lid = KB_STATE["layers"], env.get("group", "")
-    layer = next((l for l in layers if l["id"] == lid), None)
-    if cmd == "keylayer.create" and layer is None and len(layers) < 8:
-        try:
-            keys = json.loads(env.get("text") or "{}")
-        except ValueError:
-            return
-        layers.append({"id": lid, "name": env.get("wname", "").strip()[:32], "keys": {k: v for k, v in keys.items() if v}})
-    elif cmd == "keylayer.rename" and layer is not None:
-        layer["name"] = env.get("wname", "").strip()[:32]
-    elif cmd == "keylayer.delete" and layer is not None:
-        layers.remove(layer)
-    elif cmd == "keylayer.set-key" and layer is not None:
-        if env.get("key"):
-            layer["keys"][env.get("bind", "")] = env["key"]
-        else:
-            layer["keys"].pop(env.get("bind", ""), None)
-    elif cmd == "keylayer.import" and layer is not None:
-        try:
-            keys = json.loads(env.get("text") or "{}")
-        except ValueError:
-            return
-        for bind, key in keys.items():
-            if key:
-                layer["keys"][bind] = key
-            else:
-                layer["keys"].pop(bind, None)
+# The input layer commands. create copies the layer named by `text`, or starts empty.
+def _kb_layer_command(cmd, env):
+    lid, name = env.get("group", ""), env.get("wname", "").strip()[:32]
+    layer = next((l for l in KB_LAYERS if l["id"] == lid), None)
+    if cmd == "inputlayer.create" and layer is None and len(KB_LAYERS) < 8:
+        binds = {}
+        with _kb_in_layer(env.get("text")):
+            if env.get("text"):
+                binds = _kb_values()
+        KB_LAYERS.append({"id": lid, "name": name, "binds": binds})
+    elif cmd == "inputlayer.rename" and layer is not None:
+        layer["name"] = name
+    elif cmd == "inputlayer.select" and layer is not None and lid != KB_STATE["layer"]:
+        next(l for l in KB_LAYERS if l["id"] == KB_STATE["layer"])["binds"] = _kb_values()
+        _kb_load(layer["binds"])
+        KB_STATE["layer"] = lid
+    elif cmd == "inputlayer.delete" and layer is not None and len(KB_LAYERS) > 1:
+        if lid == KB_STATE["layer"]:
+            _kb_layer_command("inputlayer.select", {"group": next(l["id"] for l in KB_LAYERS if l is not layer)})
+        KB_LAYERS.remove(layer)
 
 
 # Whether a source's device is the profile a command names, or with none named a connected one.
@@ -1616,6 +1687,16 @@ def _kb_named(d, group):
 
 
 def _keybinds_command(env):
+    with KB_LOCK:
+        if env.get("cmd", "").startswith("inputlayer."):
+            _kb_layer_command(env["cmd"], env)
+            return True
+        layer = (KB_STATE["conflict"] or {}).get("layer") if env.get("cmd") == "keybind.resolve" else env.get("layer")
+        with _kb_in_layer(layer):
+            return _kb_edit_command(env)
+
+
+def _kb_edit_command(env):
     cmd, bind = env.get("cmd", ""), env.get("bind", "")
     row = next((b for b in KEYBINDS if b["id"] == bind), None)
     if cmd == "keybind.set-key" and row is not None:
@@ -1625,7 +1706,7 @@ def _keybinds_command(env):
         elif not _kb_taken(row, lambda o: o.get("key") == key):
             others = [o for o in KEYBINDS if o is not row and o.get("key") == key]
             if env.get("on") and others:
-                KB_STATE["conflict"] = {"bind": row["id"], "label": row["label"], "kind": "key", "key": key,
+                KB_STATE["conflict"] = {"bind": row["id"], "label": row["label"], "kind": "key", "key": key, "layer": env.get("layer"),
                                         "button": "", "with": [o["label"] for o in others]}
             else:
                 row["key"] = key
@@ -1646,14 +1727,14 @@ def _keybinds_command(env):
             else:
                 target["joy"] = [x for x in target["joy"] if x["d"] != c["d"]] + [{"d": c["d"], "b": 5}]
     elif cmd == "keybind.arm-joy" and (row is not None or bind == "__search__"):
-        KB_STATE.update(capturing=bind, capturingKind="joy", armed_at=time.monotonic(), ask=bool(env.get("on")))
+        KB_STATE.update(capturing=bind, capturingKind="joy", capturingDevice=env.get("group", ""), capturingLayer=env.get("layer", ""), armed_at=time.monotonic(), ask=bool(env.get("on")))
     elif cmd == "keybind.cancel-joy":
         KB_STATE["capturing"] = None
         KB_STATE["capturingKind"] = None
     elif cmd in ("keybind.clear-joy", "keybind.clear-axis") and row is not None:
         _kb_set_sources(row, [x for x in _kb_sources(row) if not _kb_named(x["d"], env.get("group"))])
     elif cmd == "keybind.arm-axis" and row is not None:
-        KB_STATE.update(capturing=bind, capturingKind="axis", armed_at=time.monotonic())
+        KB_STATE.update(capturing=bind, capturingKind="axis", capturingDevice=env.get("group", ""), capturingLayer=env.get("layer", ""), armed_at=time.monotonic())
     elif cmd == "keybind.cancel-axis":
         KB_STATE["capturing"] = None
         KB_STATE["capturingKind"] = None
@@ -1661,12 +1742,10 @@ def _keybinds_command(env):
         for x in row["axis"]:
             if _kb_named(x["d"], env.get("group")):
                 x["inv"] = bool(env.get("on", False))
-    elif cmd.startswith("deviceprofile."):
-        _deviceprofile_command(cmd, env)
+    elif cmd.startswith("inputdevice."):
+        _kb_device_command(cmd, env)
     elif cmd == "keybind.import":
         _keybinds_import(env.get("text", ""))
-    elif cmd.startswith("keylayer."):
-        _keylayer_command(cmd, env)
     elif cmd == "keybind.set-bg-input":
         KB_STATE["bgInput"] = bool(env.get("on", False))
     elif cmd == "keybind.set-radar-on-start":
@@ -1756,7 +1835,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if path == '/keybinds-config':
             return self._send(_keybinds_config(), 'application/json; charset=utf-8')
         if path == '/keybinds-export':
-            return self._send(_keybinds_export(), 'application/json; charset=utf-8')
+            return self._send(_keybinds_export(parsed.query), 'application/json; charset=utf-8')
         if path == '/__devices':
             return self._send(_kb_devices(parsed.query), 'application/json; charset=utf-8')
         if path == '/__sysdmg':

@@ -5,16 +5,17 @@ namespace NOXMFD.Tests;
 public sealed class KeybindFileTests
 {
     [Fact]
-    public void Build_ThenParse_RoundTripsKeysAndCarriesTheProfiles()
+    public void Build_ThenParse_RoundTripsKeysAndCarriesTheDevices()
     {
-        const string profiles = "[{\"name\":\"Stick\",\"device\":{},\"binds\":{\"flares\":{\"joy\":3}}}]";
-        string json = KeybindFile.Build(new[]
+        const string devices = "[{\"name\":\"Stick\",\"device\":{},\"binds\":{\"flares\":{\"joy\":3}}}]";
+        string json = KeybindFile.Build("Heli \"1\"", new[]
         {
             new KeyValuePair<string, string>("flares", "LeftAlt+F"),
             new KeyValuePair<string, string>("gear-up", ""),
-        }, profiles);
+        }, devices);
         Assert.Contains("\"gear-up\": {}", json);
-        Assert.Contains(profiles, json);
+        Assert.Contains(devices, json);
+        Assert.Contains("\"layer\": \"Heli \\\"1\\\"\"", json);
 
         var file = KeybindFile.Parse(json, out int version, out string error);
         Assert.NotNull(file);
@@ -22,7 +23,7 @@ public sealed class KeybindFileTests
         Assert.Equal(("LeftAlt+F", ""), (file!["flares"].Key, file["gear-up"].Key));
     }
 
-    // A file as the versions before device profiles export it.
+    // A file as the versions before input layers export it.
     [Fact]
     public void Parse_ReadsAVersion1File()
     {

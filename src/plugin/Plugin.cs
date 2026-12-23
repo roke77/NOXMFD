@@ -37,7 +37,7 @@ namespace NOXMFD
             // one broken subsystem logs a clear cause and the rest of the mod still starts.
             TryBind("HUD declutter", () => HudDeclutterConfig.Bind(Config));   // HUD-declutter toggles (persisted + shown in the in-game config menu)
             TryBind("Compact HUD", () => HudCompactLayout.Bind(Config));         // F1-menu Compact HUD checkbox
-            TryBind("Keybinds", () => Keybinds.Bind(Config));                  // gameplay keybinds (countermeasures + gear) — configured on the /keybinds page
+            TryBind("Keybinds", () => Keybinds.Bind(Config));                  // gameplay keybinds — configured on the /keybinds page
             TryBind("Immersion options", () => ImmersionConfig.Bind(Config)); // docs/radar-master-arms.md — radar/engine/master-arms start-state settings
             TryBind("Refresh rates", () => RatesConfig.Bind(Config));         // TLM/TGP rate + quality settings — MAP CFG and TGP CFG pages
             TryBind("Self callsign", () => SelfCallsign.Bind(Config));          // issue #107 - the pilot's own callsign, set on SQD
@@ -68,17 +68,11 @@ namespace NOXMFD
             ThemeStore.LogWarning = msg => Log?.LogWarning(msg);
             ThemeStore.ThemesDir = ThemesFolder();                             // drop-in theme files, beside DOC's kneeboard folder
             TryBind("Colour themes", ThemeStore.Load);                         // issue #105 — CFG > UI colour themes persisted to disk
-            DeviceProfileStore.ConfigDir = Paths.ConfigPath;                   // same BepInEx-free seam as ThemeStore
-            DeviceProfileStore.LogWarning = msg => Log?.LogWarning(msg);
-            DeviceProfileStore.LogInfo = msg => Log?.LogInfo(msg);
-            DeviceProfileStore.Changed = Keybinds.ProfilesChanged;
-            TryBind("Keybind device profiles", () => DeviceProfileStore.Load(Keybinds.LegacyBinds));   // docs/keybind-device-profiles.md — after Keybinds.Bind, whose .cfg entries it converts
-            KeyLayerStore.ConfigDir = Paths.ConfigPath;                        // same BepInEx-free seam as ThemeStore
-            KeyLayerStore.LogWarning = msg => Log?.LogWarning(msg);
-            KeyLayerStore.IsBind = Keybinds.IsKeyBind;
-            KeyLayerStore.IsKey = Keybinds.IsKeyName;
-            KeyLayerStore.Changed = Keybinds.LayersChanged;
-            TryBind("Keyboard layers", KeyLayerStore.Load);                    // docs/keyboard-layers.md — after Keybinds.Bind, which IsBind reads
+            InputLayerStore.ConfigDir = Paths.ConfigPath;                      // same BepInEx-free seam as ThemeStore
+            InputLayerStore.LogWarning = msg => Log?.LogWarning(msg);
+            InputLayerStore.LogInfo = msg => Log?.LogInfo(msg);
+            InputLayerStore.Changed = Keybinds.LayersChanged;
+            TryBind("Input layers", () => InputLayerStore.Load(Keybinds.CfgBinds));   // docs/input-layers.md — after Keybinds.Bind, whose .cfg entries it converts
             TryBind("HUD presets", HudPresetStore.Load);                       // issue #50 follow-up — 5 numbered HUD-filter presets persisted to disk
             TryBind("HUD presets self-check", HudPresetStore.SelfCheck);        // docs/hud-presets.md — pure JSON round-trip, same reasoning as JsonLite above
             TryBind("TGT presets", TgtPresetStore.Load);                       // issue #78 — 5 numbered TGT-filter presets persisted to disk

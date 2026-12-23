@@ -4,11 +4,11 @@ using System.Linq;
 
 namespace NOXMFD.Tests
 {
-    public class DeviceProfilesTests
+    public class InputDevicesTests
     {
         private static DeviceId Dev(string guid, string name, string hw = "") => new DeviceId(guid, hw, name);
-        private static DeviceProfile Prof(DeviceId dev, int legacyNum = 0) => new DeviceProfile { Device = dev, LegacyNum = legacyNum };
-        private static int[] Own(DeviceProfile[] profiles, params DeviceId[] devices) => DeviceProfiles.Match(profiles, devices).Own;
+        private static InputDevice Known(DeviceId dev, int legacyNum = 0) => new InputDevice { Identity = dev, LegacyNum = legacyNum };
+        private static int[] Own(InputDevice[] known, params DeviceId[] devices) => InputDevices.Match(known, devices).Own;
 
         // ── DeviceId ─────────────────────────────────────────────────────────────────────────
 
@@ -37,21 +37,21 @@ namespace NOXMFD.Tests
         [Fact]
         public void GuidWinsOverAWeakerMatchOnAnEarlierDevice()
         {
-            var p = new[] { Prof(Dev("a", "Stick", "11112222")) };
+            var p = new[] { Known(Dev("a", "Stick", "11112222")) };
             Assert.Equal(new[] { -1, 0 }, Own(p, Dev("x", "Stick", "11112222"), Dev("a", "Stick", "11112222")));
         }
 
         [Fact]
         public void ANewGuidAndNameStillMatchByProductAndVendor()
         {
-            var p = new[] { Prof(Dev("a", "R-VPC Stick", "43913344")), Prof(Dev("b", "Throttle", "81943344")) };
+            var p = new[] { Known(Dev("a", "R-VPC Stick", "43913344")), Known(Dev("b", "Throttle", "81943344")) };
             Assert.Equal(new[] { 1, 0 }, Own(p, Dev("b", "Throttle", "81943344"), Dev("new", "RIGHT VPC Stick", "43913344")));
         }
 
         [Fact]
         public void IdenticalDevicesUnderNewIdsAreNotGuessed()
         {
-            var p = new[] { Prof(Dev("a", "Stick", "11112222")), Prof(Dev("b", "Stick", "11112222")) };
+            var p = new[] { Known(Dev("a", "Stick", "11112222")), Known(Dev("b", "Stick", "11112222")) };
             Assert.Equal(new[] { -1, -1 }, Own(p, Dev("x", "Stick", "11112222"), Dev("y", "Stick", "11112222")));
             Assert.Equal(new[] { 0, 1 }, Own(p, Dev("a", "Stick", "11112222"), Dev("y", "Stick", "11112222")));   // the other is then certain
         }
@@ -60,15 +60,15 @@ namespace NOXMFD.Tests
         public void APadMatchesInAnotherSlotButTwoPadsStayApart()
         {
             DeviceId slot1 = Dev("s1", "XInput Gamepad 1"), slot2 = Dev("s2", "XInput Gamepad 2");
-            Assert.Equal(new[] { 0 }, Own(new[] { Prof(slot1) }, slot2));
-            Assert.Equal(new[] { -1, 0 }, Own(new[] { Prof(slot1) }, slot2, slot1));
-            Assert.Equal(new[] { 1, 0 }, Own(new[] { Prof(slot1), Prof(slot2) }, slot2, slot1));
+            Assert.Equal(new[] { 0 }, Own(new[] { Known(slot1) }, slot2));
+            Assert.Equal(new[] { -1, 0 }, Own(new[] { Known(slot1) }, slot2, slot1));
+            Assert.Equal(new[] { 1, 0 }, Own(new[] { Known(slot1), Known(slot2) }, slot2, slot1));
         }
 
         [Fact]
-        public void ARecognizedProfileWhoseDeviceIsMissingIsDormant()
+        public void ARecognizedDeviceThatIsMissingIsDormant()
         {
-            var a = DeviceProfiles.Match(new[] { Prof(Dev("a", "Stick")) }, new[] { Dev("x", "Other") });
+            var a = InputDevices.Match(new[] { Known(Dev("a", "Stick")) }, new[] { Dev("x", "Other") });
             Assert.Equal(new[] { -1 }, a.Own);
             Assert.Empty(a.Legacy[0]);
         }
@@ -103,9 +103,16 @@ namespace NOXMFD.Tests
 
         private static SortedSet<string> After(IEnumerable<LegacyBind> rows, IReadOnlyList<DeviceId> joys)
         {
-            List<DeviceProfile> profiles = DeviceProfiles.Convert(rows);
+            var layer = new InputLayer();
+            var known = new List<InputDevice>();
+            foreach (DeviceSetup s in InputDevices.Convert(rows))
+            {
+                if (!s.Device.IsAny) s.Device.Id = "d" + known.Count;
+                known.Add(s.Device);
+                layer.Binds[s.Device.Id] = s.Binds;
+            }
             var fires = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (var kv in DeviceProfiles.Live(profiles, DeviceProfiles.Match(profiles, joys)))
+            foreach (var kv in InputDevices.Live(known, InputDevices.Match(known, joys), layer))
                 foreach (LiveBind l in kv.Value) fires.Add($"{l.Joy}:{l.Button}/{l.Axis}{(l.Invert ? "-" : "+")}>{kv.Key}");
             return fires;
         }
@@ -175,11 +182,13 @@ namespace NOXMFD.Tests
         [Fact]
         public void ADevicesOwnBindHidesACarriedOverOneForTheSameFunction()
         {
-            var own = Prof(Dev("new", "New")); own.Binds["gear"] = new DeviceBind { Button = 9 };
-            var old = Prof(Dev("gone", "Old"), legacyNum: 1);
-            old.Binds["gear"] = new DeviceBind { Button = 1 }; old.Binds["flares"] = new DeviceBind { Button = 2 };
-            var profiles = new[] { own, old };
-            var live = DeviceProfiles.Live(profiles, DeviceProfiles.Match(profiles, new[] { Dev("new", "New") }));
+            var known = new[] { Known(Dev("new", "New")), Known(Dev("gone", "Old"), legacyNum: 1) };
+            (known[0].Id, known[1].Id) = ("own", "old");
+            var layer = new InputLayer();
+            layer.On(known[0])["gear"] = new DeviceBind { Button = 9 };
+            layer.On(known[1])["gear"] = new DeviceBind { Button = 1 };
+            layer.On(known[1])["flares"] = new DeviceBind { Button = 2 };
+            var live = InputDevices.Live(known, InputDevices.Match(known, new[] { Dev("new", "New") }), layer);
             Assert.Equal(9, Assert.Single(live["gear"]).Button);
             Assert.Equal(2, Assert.Single(live["flares"]).Button);
         }

@@ -5,7 +5,7 @@ namespace NOXMFD
     // Which physical controller something belongs to. Controllers are enumerated in whatever order
     // Windows brings them up, so a joystick number names a different device from one boot to the next.
     //
-    // No single value is permanent (docs/keybind-device-profiles.md): the instance GUID and the name
+    // No single value is permanent (docs/input-layers.md): the instance GUID and the name
     // depend on which input source Rewired runs on, and the product ID can be changed by some vendors'
     // tools. An XInput pad's GUID and name only say which player slot it sits in.
     internal readonly struct DeviceId

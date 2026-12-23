@@ -7,8 +7,8 @@
 
   const STORAGE_KEY = 'noxmfd.remoteKeybinds.enabled';
   const DEBUG_KEY = 'noxmfd.remoteKeybinds.debug';
-  // Which keyboard layer (docs/keyboard-layers.md) this browser listens with; absent = the game PC's
-  // keys. Per browser like STORAGE_KEY; the layers themselves live on the game PC.
+  // Which input layer (docs/input-layers.md) this browser listens with; absent = the one the game
+  // uses. Per browser like STORAGE_KEY; the layers themselves live on the game PC.
   const LAYER_KEY = 'noxmfd.remoteKeybinds.layer';
   const REPEAT_MS = 120;
   const CURSOR_KEEPALIVE_MS = 50;
@@ -24,7 +24,7 @@
   let fireActive = Object.create(null);
   let listeners = [];
   let latestConfig = null;
-  let layer = null;            // the keyboard layer in use, or null for the game PC's keys
+  let layer = null;            // this browser's own input layer, or null for the one the game uses
   let cursorTimer = null;
   let fireTimer = null;
 
@@ -158,23 +158,21 @@
     }
   }
 
-  // A bind the listener can send at all: only these take a key in a keyboard layer.
-  function isRemoteBind(id) {
-    return !!(commandForBind(id) || cursorRoleForBind(id) || fireRoleForBind(id));
-  }
-
   function findLayer(layers, id) {
     return id ? (layers || []).find(function (l) { return l && l.id === id; }) || null : null;
   }
 
-  // The binds with a keyboard layer's keys in place of the game PC's: a remote bind the layer
-  // doesn't list is unbound, so the two sets never mix. Other binds are left as they are.
+  // The input layer this browser picked for itself, or null for the one the game uses (cfg.binds).
+  function ownLayer(cfg) {
+    return readEnabled() ? findLayer(cfg.layers, readLayer()) : null;
+  }
+
+  // The binds with that layer's keys in place of the game's: one it doesn't list is unbound, so the
+  // two sets never mix.
   function layerBinds(binds, layer) {
     if (!layer) return binds || [];
-    const keys = layer.keys || {};
     return (binds || []).map(function (b) {
-      if (!b || b.key === undefined || !isRemoteBind(b.id)) return b;
-      return Object.assign({}, b, { key: keys[b.id] || '' });
+      return b.key === undefined ? b : Object.assign({}, b, { key: layer.keys[b.id] || '' });
     });
   }
 
@@ -248,7 +246,7 @@
     fireByKey = buildFireKeyMap(binds);
     dlog('config applied in', root === root.top ? 'top window' : 'iframe (' + (root.location && root.location.pathname) + ')',
       '— binds:', Object.keys(bindsByKey).length, 'cursor:', Object.keys(cursorByKey).length,
-      'fire:', Object.keys(fireByKey).length, 'samePc:', samePc, 'layer:', layer ? layer.name : 'game PC');
+      'fire:', Object.keys(fireByKey).length, 'samePc:', samePc, 'layer:', layer ? layer.name : "the game's");
     notify();
   }
 
@@ -271,7 +269,7 @@
     catch (e) { return ''; }
   }
 
-  // '' = the game PC's keys. Other documents of this origin hear it through the storage event.
+  // '' = the layer the game uses. Other documents of this origin hear it through the storage event.
   function setLayer(id) {
     try { if (root.localStorage) root.localStorage.setItem(LAYER_KEY, id || ''); } catch (e) {}
     clearActive();
@@ -512,8 +510,8 @@
   const api = {
     STORAGE_KEY: STORAGE_KEY,
     LAYER_KEY: LAYER_KEY,
-    isRemoteBind: isRemoteBind,
     findLayer: findLayer,
+    ownLayer: ownLayer,
     layerBinds: layerBinds,
     readLayer: readLayer,
     setLayer: setLayer,

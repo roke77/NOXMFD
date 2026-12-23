@@ -5,8 +5,9 @@ using System.Text;
 namespace NOXMFD
 {
     // The KEY page's EXPORT/IMPORT file, so a setup carries over between installs, mod versions and PCs.
-    // Version 2 holds every bind's keyboard key by bind id, plus the device profiles in the form
-    // DeviceProfileStore writes and reads. Version 1 holds one joystick source per bind beside the key.
+    // Version 2 is one input layer: its name, every bind's keyboard key by bind id, and every device's
+    // binds in the form InputLayerJson writes and reads ("profiles"). Version 1 holds one joystick
+    // source per bind beside the key.
     // A field left out means that source is unset. BCL-only so tools/tests links it directly.
     internal static class KeybindFile
     {
@@ -25,11 +26,11 @@ namespace NOXMFD
         }
 
         // One bind per line, so a diff or a hand edit of the file stays readable.
-        internal static string Build(IEnumerable<KeyValuePair<string, string>> keys, string profilesJson)
+        internal static string Build(string layer, IEnumerable<KeyValuePair<string, string>> keys, string setupsJson)
         {
             var sb = new StringBuilder(4096);
             sb.Append("{\n  \"format\": \"").Append(Format).Append("\",\n  \"version\": ").Append(Version)
-              .Append(",\n  \"binds\": {");
+              .Append(",\n  \"layer\": \"").Append(JsonLite.EscapeJson(layer)).Append("\",\n  \"binds\": {");
             bool first = true;
             foreach (var kv in keys)
             {
@@ -38,7 +39,7 @@ namespace NOXMFD
                 if (kv.Value.Length > 0) sb.Append("\"key\": \"").Append(JsonLite.EscapeJson(kv.Value)).Append('"');
                 sb.Append('}');
             }
-            return sb.Append("\n  },\n  \"profiles\": ").Append(profilesJson).Append("\n}\n").ToString();
+            return sb.Append("\n  },\n  \"profiles\": ").Append(setupsJson).Append("\n}\n").ToString();
         }
 
         // The file's binds by id, or null with `error` set. Strict about shape and types so a wrong

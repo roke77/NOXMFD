@@ -73,7 +73,6 @@
          ThemeStore's own ConfigDir/LogWarning seam, same shape as RouteStore.cs. -->
     <Compile Include="..\..\src\plugin\Stores\ThemeColors.cs" Link="Source\ThemeColors.cs" />
     <Compile Include="..\..\src\plugin\Stores\ThemeStore.cs" Link="Source\ThemeStore.cs" />
-    <Compile Include="..\..\src\plugin\Stores\KeyLayerStore.cs" Link="Source\KeyLayerStore.cs" />
     <Compile Include="..\..\src\plugin\Http\CommandContentType.cs" Link="Source\CommandContentType.cs" />
     <!-- TelemetryAssets.cs (docs/plugin-efficiency-audit.md findings 13/14) — only its two pure
          decision helpers (AcceptsGzip, IsCompressibleContentType) get exercised here; the file's
@@ -89,8 +88,9 @@
     <Compile Include="..\..\src\plugin\Input\KeyChord.cs" Link="Source\KeyChord.cs" />
     <Compile Include="..\..\src\plugin\Input\KeybindFile.cs" Link="Source\KeybindFile.cs" />
     <Compile Include="..\..\src\plugin\Input\DeviceId.cs" Link="Source\DeviceId.cs" />
-    <Compile Include="..\..\src\plugin\Input\DeviceProfiles.cs" Link="Source\DeviceProfiles.cs" />
-    <Compile Include="..\..\src\plugin\Stores\DeviceProfileStore.cs" Link="Source\DeviceProfileStore.cs" />
+    <Compile Include="..\..\src\plugin\Input\InputDevices.cs" Link="Source\InputDevices.cs" />
+    <Compile Include="..\..\src\plugin\Stores\InputLayerJson.cs" Link="Source\InputLayerJson.cs" />
+    <Compile Include="..\..\src\plugin\Stores\InputLayerStore.cs" Link="Source\InputLayerStore.cs" />
     <!-- RemoteInputState.cs (issue #77) — pure BCL (System.Collections.Generic + DateTime.UtcNow),
          no TelemetryServer/Keybinds touchpoint. -->
     <Compile Include="..\..\src\plugin\Input\RemoteInputState.cs" Link="Source\RemoteInputState.cs" />

@@ -41,7 +41,7 @@
     return !!b.key || !!(b.joy && b.joy.length) || !!(b.axis && b.axis.length);
   }
 
-  // Joystick sources (docs/keybind-device-profiles.md). A bind's `joy` / `axis` is a list with one
+  // Joystick sources (docs/input-layers.md). A bind's `joy` / `axis` is a list with one
   // entry per device that has it: {d, b} or {d, a, inv}, where d is the device's 1-based place in the
   // config's `devices` (0 = answers to every device).
   function sourceText(s) {
@@ -50,33 +50,32 @@
     return 'J' + s.d + (button ? ' B' + s.b : ' A' + s.a);
   }
 
-  // Hover text for a source: the profile's name, and its device's when they differ.
-  function sourceTitle(s, devices) {
-    const dev = devices[s.d - 1];
-    if (!dev) return 'Any device';
-    return dev.name + (dev.device && dev.device !== dev.name ? ' (' + dev.device + ')' : '') + (dev.on ? '' : ' · not connected');
+  // The table's device columns: the connected devices, those with no binds yet last, then the unplugged
+  // ones, so the column that stays in view is one in use. ANY DEVICE ends the list when a bind answers
+  // to every controller. `n` is the source's d (-1 = none yet),
+  // `id` what a command names the device by.
+  function columns(binds, devices, newDevices) {
+    const cols = devices.map(function (d, i) { return { n: i + 1, id: d.id, name: d.name, device: d.device, on: !!d.on }; });
+    newDevices.forEach(function (n) { cols.push({ n: -1, id: n.key, name: n.name, device: n.name, on: true, isNew: true }); });
+    cols.sort(function (a, b) { return b.on - a.on; });
+    if (binds.some(function (b) { return !!sourceOn(b, 0); })) cols.push({ n: 0, id: 'any', name: 'Any device', device: '', on: true });
+    return cols;
   }
 
-  // The sources to show: one profile's when `only` is its id, otherwise what fires now. A profile
-  // running on a device it wasn't recognized on (`asks`) is hidden, function by function, behind that
-  // device's own profile, as DeviceProfiles.Live does.
-  function visibleSources(list, devices, only) {
-    if (only) return list.filter(function (s) { return s.d > 0 && devices[s.d - 1] && devices[s.d - 1].id === only; });
-    return list.filter(function (s) {
-      if (s.d === 0) return true;
-      const dev = devices[s.d - 1];
-      if (!dev || !dev.on) return false;
-      return !dev.asks || !list.some(function (o) { return o.d > 0 && devices[o.d - 1] && devices[o.d - 1].key === dev.asks.key; });
-    });
+  // The button or axis a bind has on the device at place n, or null.
+  function sourceOn(b, n) {
+    return (b.joy || b.axis || []).filter(function (s) { return s.d === n; })[0] || null;
   }
 
-  // binds with their joy/axis lists narrowed to visibleSources; copies, so an optimistic edit on the
-  // page never alters the received config.
-  function viewBinds(binds, devices, only) {
+  // The binds with one input layer's values; copies, so an optimistic edit on the page never alters
+  // the received config. A row keeps its shape: what it can't take (`joy` on a key-only row) stays absent.
+  function layerView(binds, layer) {
     return binds.map(function (b) {
       const v = Object.assign({}, b);
-      if (b.joy) v.joy = visibleSources(b.joy, devices, only);
-      if (b.axis) v.axis = visibleSources(b.axis, devices, only);
+      if (b.key !== undefined) v.key = layer ? layer.keys[b.id] || '' : b.key;
+      ['joy', 'axis'].forEach(function (k) {
+        if (b[k]) v[k] = (layer ? layer[k][b.id] || [] : b[k]).map(function (s) { return Object.assign({}, s); });
+      });
       return v;
     });
   }
@@ -129,7 +128,7 @@
   // Whether giving `key` to bind `id` would share it with another bind.
   function keyClash(binds, id, key) { return binds.some(function (b) { return b.id !== id && usesKey(key)(b); }); }
 
-  const api = { GROUPS, build, isBound, sourceText, sourceTitle, viewBinds, searchText, usesKey, keyClash };
+  const api = { GROUPS, build, isBound, sourceText, sourceOn, columns, layerView, searchText, usesKey, keyClash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KeybindsGroups = api;
 })(typeof self !== 'undefined' ? self : this);
