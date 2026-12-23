@@ -231,6 +231,7 @@
     ],
     // SQD (docs/squadron-transport.md) — squad membership/invites, reached from MAIN like HUD/CFG/
     // MD/RDR/AFM (BEZEL_EXTRAS.main / f35.js's MAIN_EXTRAS), not from another page's own nav row.
+    // STAT is appended at runtime by td-nav.js while leading, the way TD is to TGT.
     sqd: [ { label: 'MAIN', action: 'main' } ],
     // MAP's CFG (docs/tgp-high-quality-mode.md follow-up, NAV amendment) — just the MAP/telemetry
     // refresh-rate slider, formerly RTS's TLM setting. Reached from MAP's own nav row, so its way
@@ -243,6 +244,9 @@
     // TD (issue #47, docs/target-designator.md) — reached from TGT's own nav row (once td-nav.js
     // has appended it there), so its way back is TGT, same reasoning as mapcfg/tgpcfg/wpt above.
     td: [ { label: 'TGT', action: 'tgt' } ],
+    // STAT (docs/flight-lead-page.md) — squad fuel and munitions, reached from SQD's nav row the same
+    // way, so its way back is SQD.
+    stat: [ { label: 'SQD', action: 'sqd' } ],
     // DOC (kneeboard documents viewer, issue #82) — reached via the AKF/MIS/OBJ/BDF/PAL switch above
     // (its own DOC entry there), but once open shows its OWN small nav rather than mirroring that
     // whole switch back: MAIN and MD (MD = the same "back to the switch's landing page" action

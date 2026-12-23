@@ -163,6 +163,8 @@ The menu closes when you click elsewhere, press Escape or pick an item.
 - **DISBAND** ends the squad for every member.
 - **Share** routes and steer points from [WPT](wpt.md#squad-sharing), and hand targets to members
   from [TD](td.md), which appears on TGT's nav row while you lead a squad.
+- **Check** everyone's fuel and munitions on [STAT](stat.md), which appears on this page's nav row while
+  you lead a squad.
 
 ## Fly as a member
 

@@ -112,6 +112,7 @@ namespace NOXMFD
                 // above — both are already volatile snapshot strings (TdStore.StateJson/RouteStore.
                 // RoutesJson), not queues.
                 string lastTdInner = string.Empty;
+                string lastStat = string.Empty;
                 string lastWpt = string.Empty;
                 string lastHudOptions = string.Empty;
                 long lastKeybindVersion = -1;
@@ -182,6 +183,17 @@ namespace NOXMFD
                         string tdState = "{\"ready\":" + (Squadron.Ready ? "true" : "false") + ",\"state\":" + tdInner + "}";
                         byte[] tbytes = Encoding.UTF8.GetBytes("event: td-state\ndata: " + tdState + "\n\n");
                         await ctx.Response.OutputStream.WriteAsync(tbytes, 0, tbytes.Length, ct).ConfigureAwait(false);
+                        wrote = true;
+                    }
+
+                    // Squad fuel and munitions (docs/flight-lead-page.md). Its own event because it
+                    // changes far more often than the squad state, which several pages redraw from.
+                    string stat = SquadStatusStore.StateJson;
+                    if (!string.Equals(stat, lastStat, StringComparison.Ordinal))
+                    {
+                        lastStat = stat;
+                        byte[] stbytes = Encoding.UTF8.GetBytes("event: stat-state\ndata: " + stat + "\n\n");
+                        await ctx.Response.OutputStream.WriteAsync(stbytes, 0, stbytes.Length, ct).ConfigureAwait(false);
                         wrote = true;
                     }
 

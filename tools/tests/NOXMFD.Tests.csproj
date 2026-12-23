@@ -37,6 +37,8 @@
     <!-- SquadTargetsStore.cs (issue #49) — same pure-BCL shape as TdStore.cs above; no Squad/Unit/
          CommandDispatcher touchpoint by design (see its own header comment). -->
     <Compile Include="..\..\src\plugin\Stores\SquadTargetsStore.cs" Link="Source\SquadTargetsStore.cs" />
+    <!-- SquadStatusStore.cs (issue #117) — same pure-BCL shape again; SquadStatus.cs does the game reads. -->
+    <Compile Include="..\..\src\plugin\Stores\SquadStatusStore.cs" Link="Source\SquadStatusStore.cs" />
     <!-- TelemetrySnapshot.cs is the plain DTO the frame is built from; TelemetryJson.cs is the
          pure serializer. Neither has a Unity/BepInEx touchpoint. -->
     <Compile Include="..\..\src\plugin\Telemetry\TelemetrySnapshot.cs" Link="Source\TelemetrySnapshot.cs" />

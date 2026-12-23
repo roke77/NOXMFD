@@ -115,6 +115,7 @@ pilot, with HOTAS-friendly keybinds to match.
   - **[HSD](man/rdr.md#hsd)** — Horizontal Situation Display
 - **[RWR](man/rwr.md)** — radar warning receiver.
 - **[SQD](man/sqd.md)** — squadrons: set your own callsign, form and lead a squad, and see every squad in your faction.
+  - **[STAT](man/stat.md)** — your squad's fuel and munitions (requires leading a squad).
 - **[TGP](man/tgp.md)** — targeting-pod camera.
   - **[CFG](man/tgpcfg.md)** — feed rate, resolution, and quality settings.
 - **[TGT](man/tgt.md)** — target-selection table.

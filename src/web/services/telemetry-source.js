@@ -147,6 +147,9 @@ export class TelemetrySource {
     es.addEventListener('td-state', (e) => {
       try { this._postUp({ type: 'td-state-push', data: JSON.parse(e.data) }); } catch (err) { /* malformed — skip this one */ }
     });
+    es.addEventListener('stat-state', (e) => {
+      try { this._postUp({ type: 'stat-state-push', data: JSON.parse(e.data) }); } catch (err) { /* malformed — skip this one */ }
+    });
     es.addEventListener('wpt-options', (e) => {
       try { this._postUp({ type: 'wpt-options-push', data: JSON.parse(e.data) }); } catch (err) { /* malformed — skip this one */ }
     });

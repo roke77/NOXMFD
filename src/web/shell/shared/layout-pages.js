@@ -47,6 +47,7 @@
     mapcfg: '/mapcfg',
     tgpcfg: '/tgp#cfg',
     td: '/td',   // Target Designator (issue #47) — reached from TGT's own nav row, not MAIN
+    stat: '/stat',   // squad fuel and munitions (docs/flight-lead-page.md) — reached from SQD's
     // EXT hub (docs/extensions-api.md) — the EXT dispatch's landing page regardless of how many
     // extensions are installed. Its own content distinguishes "none installed" from "pick one
     // below"; the picking itself happens via NAV.ext's per-extension entries, each its own
@@ -96,6 +97,7 @@
     mapcfg: '/mapcfg?bare',
     tgpcfg: '/tgp?bare#cfg',
     td: '/td?bare',
+    stat: '/stat?bare',
     ext: '/ext?bare',
     doc: '/doc?bare',
   };
@@ -138,6 +140,7 @@
     mapcfg: '/mapcfg',
     tgpcfg: '/tgp#cfg',
     td: '/td',
+    stat: '/stat',
     ext: '/ext',
     doc: '/doc',
     // ?f35: the page marks this shell's card and lists its layouts (lyt.js).

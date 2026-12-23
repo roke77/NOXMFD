@@ -326,6 +326,7 @@ def _preview_push(query):
     snapshots = {
         "sqd": _squad_state(),
         "td-state": _td_state(),
+        "stat-state": _stat_state(),
         "wpt-options": _captured_or("wpt-options", _wpt_options),
         "keybinds-config": _keybinds_config(),
         "hud-options": _captured_or("hud-options", _hud_options),
@@ -749,7 +750,7 @@ _FACTION_SQUADS = [
 ]
 
 # The SQD states, switched from the browser console with
-# sendCommand('sqd.mock', {name: 'leader' | 'member' | 'invited' | 'nocallsign' | 'none'}).
+# sendCommand('sqd.mock', {name: 'leader' | 'flight' | 'member' | 'invited' | 'nocallsign' | 'none'}).
 # `self` is this pilot's own callsign in that scenario (None = none set); "invited" gives it the
 # same callsign as Widow so the duplicate warnings show.
 _SQD_SCENARIOS = {
@@ -759,6 +760,15 @@ _SQD_SCENARIOS = {
                    {"id": "76561198000000002", "name": "Foxtrot", "aircraft": "KR-67 Ifrit"},
                    {"id": "76561198000000003", "name": "Ghost",   "aircraft": "FS-12 Revoker"},
                    {"id": "76561198000000004", "name": "Havoc",   "aircraft": "FS-12 Revoker"}],
+               "pendingInvites": []},
+    # Five pilots, one without an aircraft: every row state the STAT page has.
+    "flight": {"role": "leader", "leaderId": "", "leaderName": "", "callsign": "TALON", "flight": 1,
+               "self": {"callsign": "TALON", "flight": 1, "number": 1},
+               "members": [
+                   {"id": "76561198000000002", "name": "Foxtrot", "aircraft": "KR-67 Ifrit"},
+                   {"id": "76561198000000003", "name": "Ghost",   "aircraft": "FS-12 Revoker"},
+                   {"id": "76561198000000004", "name": "Havoc",   "aircraft": "FS-12 Revoker"},
+                   {"id": "76561198000000007", "name": "Nightingale", "aircraft": ""}],
                "pendingInvites": []},
     "member": {"role": "member", "leaderId": "76561198000000010", "leaderName": "DeckJockey",
                "leaderAircraft": "EW-25 Medusa",
@@ -966,6 +976,28 @@ def _squad_command(env):
                             members=invite["members"] + [{"id": _SQD_SELF, "name": _SQD_SELF_NAME, "aircraft": ""}])
         else:
             _SQD["pendingInvites"] = [i for i in _SQD["pendingInvites"] if i["leaderId"] != peer]
+
+
+# Mock of the plugin's /stat-state (SquadStatusStore.cs, docs/flight-lead-page.md): fuel percent and weapons
+# as (category, name, left, full) per SteamID. Anyone not listed reports no fuel and no weapons.
+_STAT = {
+    _SQD_SELF: (72, [("aa", "AAM-29 Scythe", 2, 2), ("aa", "IRM-S2", 2, 4), ("", "Radar Jamming Pod", 0, 0)]),
+    "76561198000000002": (64, [("aa", "AAM-36 Scimitar", 4, 4), ("aa", "IRM-S2", 1, 2),
+                               ("gun", "20mm Rotary Cannon", 500, 500)]),
+    "76561198000000003": (27, [("aa", "IRM-S2", 0, 2), ("ag", "AGM-68", 1, 4), ("ag", "AGR-18 Lynchpin", 6, 14),
+                               ("bomb", "PAB-250", 2, 4), ("gun", "20mm Rotary Cannon", 60, 500)]),
+    "76561198000000004": (11, [("aa", "IRM-S2", 2, 2), ("ag", "AGM-48", 4, 4), ("gun", "20mm Rotary Cannon", 410, 500)]),
+}
+
+
+def _stat_state():
+    pilots = []
+    if _SQD["role"] == "leader":
+        for pid in [_SQD_SELF] + [m["id"] for m in _SQD["members"]]:
+            fuel, weapons = _STAT.get(pid, (None, []))
+            pilots.append({"id": pid, "fuel": fuel, "weapons": [
+                {"cat": c, "name": n, "ammo": a, "full": f} for c, n, a, f in weapons]})
+    return json.dumps({"pilots": pilots}).encode("utf-8")
 
 
 # Stateful mock of the plugin's /td-state + td.* commands (issue #47, docs/target-designator.md).
@@ -1890,6 +1922,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(_squad_state(), 'application/json; charset=utf-8')
         if path == '/td-state':
             return self._send(_td_state(), 'application/json; charset=utf-8')
+        if path == '/stat-state':
+            return self._send(_stat_state(), 'application/json; charset=utf-8')
         if path == '/server-players':
             return self._send(_server_players(), 'application/json; charset=utf-8')
         if path == '/map-view':

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NO XMFD — STAT</title>
+<!--
+  Flight-lead page (issue #117, docs/flight-lead-page.md), served at /stat. Squad leader only: reached
+  from SQD's own nav row (NAV.sqd, appended at runtime by td-nav.js while leading), not MAIN.
+
+  Read-only: one row per squad pilot with fuel and remaining munitions by category, and a SQUAD total.
+  Tapping a row lists that pilot's weapons by name.
+
+  Names, aircraft and the squad's designation come from the squad state (GET /squad, then the relayed
+  'sqd-state'); fuel and munitions from GET /stat-state, then 'stat-state-push'.
+-->
+<link rel="stylesheet" href="/assets/shared/font.css">
+<link rel="stylesheet" href="/assets/shared/theme.css">
+<link rel="stylesheet" href="/assets/pages/stat/stat.css">
+</head>
+<body>
+
+<div class="stat-panel" id="stat-panel">
+  <!-- PAD cursor (docs/page-cursor.md) — same fixed-position crosshair SQD/TD use. -->
+  <div id="pad-cursor" class="pad-cursor"></div>
+
+  <a class="stat-back" href="/sqd">&lt; SQD</a>
+  <div class="stat-unavailable" id="stat-unavailable" hidden></div>
+
+  <div id="stat-body" hidden>
+    <div class="stat-head">
+      <span class="stat-title" id="stat-title"></span>
+      <span class="stat-note" id="stat-note"></span>
+    </div>
+    <div class="stat-cols" id="stat-cols"></div>
+    <div class="stat-card" id="stat-rows"></div>
+    <div class="stat-total" id="stat-total"></div>
+  </div>
+</div>
+
+<script src="/assets/services/send-command.js"></script>
+<script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
+<script src="/assets/services/remote-keybinds.js"></script>
+<script type="module" src="/assets/pages/stat/stat.js"></script>
+</body>
+</html>

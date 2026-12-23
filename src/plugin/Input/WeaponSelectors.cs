@@ -81,6 +81,18 @@ namespace NOXMFD
         };
         internal static bool IsAirToAir(WeaponInfo i) => AirToAirMissiles.Contains(EntryName(i));
 
+        // Null for a station none of the classes above claims.
+        internal static WeaponSelectorRole? RoleOf(WeaponStation st, WeaponInfo info)
+        {
+            if (IsCargo(st, info)) return WeaponSelectorRole.Cargo;
+            if (IsGun(info)) return WeaponSelectorRole.Gun;
+            if (IsBomb(info)) return WeaponSelectorRole.Bomb;
+            if (IsMissile(info)) return WeaponSelectorRole.Missile;
+            if (IsJammerPod(info)) return WeaponSelectorRole.JammerPod;
+            if (IsJato(info)) return WeaponSelectorRole.Jato;
+            return null;
+        }
+
         internal static string EntryName(WeaponInfo info) =>
             !string.IsNullOrEmpty(info.weaponName) ? info.weaponName : info.shortName;
 
@@ -372,16 +384,10 @@ namespace NOXMFD
                 string name = EntryName(info);
                 if (string.IsNullOrEmpty(name)) continue;
 
-                WeaponSelectorRole role;
-                if (IsCargo(st, info)) role = WeaponSelectorRole.Cargo;
-                else if (IsGun(info)) role = WeaponSelectorRole.Gun;
-                else if (IsBomb(info)) role = WeaponSelectorRole.Bomb;
-                else if (IsMissile(info)) role = WeaponSelectorRole.Missile;
-                else if (IsJammerPod(info)) role = WeaponSelectorRole.JammerPod;
-                else if (IsJato(info)) role = WeaponSelectorRole.Jato;
-                else continue;
+                WeaponSelectorRole? role = RoleOf(st, info);
+                if (role == null) continue;
 
-                _loadout.Add(new WeaponSelectorLoadoutItem(name, role, st.Ammo, IsAirToAir(info)));
+                _loadout.Add(new WeaponSelectorLoadoutItem(name, role.Value, st.Ammo, IsAirToAir(info)));
             }
         }
     }

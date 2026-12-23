@@ -77,8 +77,10 @@
     wpt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
     rtd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
     spd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
-    // SQD (docs/squadron-transport.md), same single-back-button shape as WPT above.
-    sqd: [ { side: 'left', slot: 0 } ],
+    // SQD (docs/squadron-transport.md): MAIN, plus a slot for the STAT entry td-nav.js appends while
+    // leading — see tgt below.
+    sqd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 } ],
+    stat: [ { side: 'left', slot: 0 } ],
     // MAP's and TGP's own CFG pages get the same single MAIN-equivalent back-button shape, back to
     // the page that reached them (NAV.mapcfg/NAV.tgpcfg).
     mapcfg: [ { side: 'left', slot: 0 } ],
@@ -86,11 +88,10 @@
     // TD (issue #47, docs/target-designator.md) — same single-back-button shape, back to TGT
     // (NAV.td).
     td: [ { side: 'left', slot: 0 } ],
-    // TGT declares 2 slots even though its static NAV.tgt (nav-model.js) is MAIN alone: td-nav.js
-    // appends a live TD entry to NAV.tgt at runtime once a squad exists, something no other split
-    // page does — without slot 1 reserved here, that append had nowhere to land and silently
-    // dropped (mfd.js's own "has no SPLIT_SLOTS entry — not placed" warning, never surfaced because
-    // nothing was watching the console). split-slots.test.js special-cases 'tgt' for the same reason.
+    // TGT and SQD declare 2 slots even though their static NAV lists (nav-model.js) are MAIN alone:
+    // td-nav.js appends TD / STAT to them at runtime while leading a squad, and an entry with no slot
+    // reserved here is dropped with only a console warning (mfd.js's "has no SPLIT_SLOTS entry — not
+    // placed"). split-slots.test.js special-cases both for the same reason.
     tgt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 } ],
     // WPN is a valid split page but places no NAV labels: its MAIN/PREV + NEXT depend on the
     // pane's pagination state, so renderSplitLabels' list branch owns them (NAV.wpn is empty to

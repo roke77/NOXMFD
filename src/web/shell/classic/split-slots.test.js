@@ -32,10 +32,10 @@ const { mainPageSizes, mainPaneSlice, listPaneLayout } = require('./classic-pagi
 // 'lyt' is never a pane: the bezel's LYT key collapses a split before showing it.
 const NO_SPLIT_TABLE = new Set(['main', 'map', 'akf', 'mis', 'obj', 'bdf', 'pal', 'ext', 'lyt']);
 
-// 'tgt' is a documented exception too: td-nav.js appends a live TD entry to NAV.tgt at runtime
-// once a squad exists, so the static NAV.tgt here (nav-model.js) undercounts its real length —
-// SPLIT_SLOTS.tgt must declare capacity for the runtime-grown case, not the static baseline.
-const DYNAMIC_GROWTH = { tgt: 2 };
+// 'tgt' and 'sqd' are documented exceptions too: td-nav.js appends a live TD / STAT entry to them at
+// runtime while leading a squad, so the static NAV lists here (nav-model.js) undercount their real
+// length — SPLIT_SLOTS must declare capacity for the runtime-grown case, not the static baseline.
+const DYNAMIC_GROWTH = { tgt: 2, sqd: 2 };
 
 for (const [page, items] of Object.entries(NAV)) {
   if (NO_SPLIT_TABLE.has(page)) continue;
