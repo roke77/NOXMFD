@@ -13,7 +13,7 @@ the detail lives — what each bind does exactly, and when it does nothing.
 
 ## The page
 
-- **Header** — the page title and `51 / 76 BOUND`: how many functions have a key, a button or an
+- **Header** — the page title and `51 / 81 BOUND`: how many functions have a key, a button or an
   axis, out of all of them.
 - **Sidebar** — a link for every group, numbered in the order below, with how many of its
   functions are bound and a bar showing it. Its section links jump straight to a sub-section.

@@ -453,12 +453,19 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--no-amber); outl
   .kb-main { --kb-fn-w: 140px; }
   .kb-name { white-space: normal; font-size: 12px; }
   .kb-head > .kb-fn, .kb-row > .kb-fn { padding-left: 12px; }
+  .kb-layer, .kb-find { padding-left: 12px; }
+  .kb-find { flex-wrap: wrap; }   /* the search box keeps a usable width and the button goes under it */
+  .kb-find-box { flex-basis: 160px; }
+  .kb-find > .kb-find-press { flex: 1 1 auto; min-width: 0; }
 }
 /* With less room than the frozen columns plus one more, they would hide the rest for good: the device
-   column scrolls again first, then the keyboard one. */
+   column scrolls again first, then the keyboard one, then the functions. */
 @container (max-width: 520px) {
   .kb-head > :nth-child(3), .kb-row > :nth-child(3) { position: static; }
 }
 @container (max-width: 380px) {
   .kb-head > :nth-child(2), .kb-row > :nth-child(2) { position: static; }
+}
+@container (max-width: 280px) {
+  .kb-head > :first-child, .kb-row > :first-child { position: static; }
 }

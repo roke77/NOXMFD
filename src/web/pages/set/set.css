@@ -54,3 +54,7 @@ html, body { height: 100%; margin: 0; }
   .set-tile { font-size: 12px; }
   .set-tile .lbl { gap: 8px; letter-spacing: 1px; }
 }
+/* The same portal on a tablet: the label needs the icon's room. */
+@media (max-width: 190px) {
+  .set-icon { display: none; }
+}
