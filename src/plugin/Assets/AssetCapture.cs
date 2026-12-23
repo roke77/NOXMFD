@@ -16,7 +16,7 @@ namespace NOXMFD
     // readback + background encode) so none of this runs on the frame's critical path.
     //
     // The lone piece of live state produced here is FailureIndicators: the cockpit StatusDisplay's
-    // failure-message GameObjects, cached during airframe capture so the reader can poll their
+    // failure-message GameObjects, cached per aircraft so the reader can poll their
     // activeSelf each tick (see TelemetryReader.BuildFailures). A plain object (not a MonoBehaviour) —
     // the reader owns one instance and drives it from ScanWorld / PushSnapshot.
     internal class AssetCapture
@@ -52,18 +52,66 @@ namespace NOXMFD
         private bool _statusDisplayReadFailureLogged;
         private bool _failureIndicatorReadFailureLogged;
 
-        // Cached reflection handles into StatusDisplay's private serialized fields.
+        // Cached reflection handles: the aircraft's own StatusDisplay, and that display's private
+        // serialized fields.
+        private static FieldInfo? _acStatusDisplayField;
         private static FieldInfo? _sdStatusDisplaysField;
         private static FieldInfo? _sdBackgroundField;
         private static FieldInfo? _sdFailureIndicatorsField;
 
-        // Cockpit StatusDisplay failure-indicator GameObjects, cached during airframe capture. Any GO
+        // Failure-indicator GameObjects of the current aircraft's StatusDisplay. Any GO
         // with activeSelf=true means the game has fired its OnReportDamage event for the matching
         // message (e.g. "L ENG FIRE" when the left Turbofan dies) — the GO name IS the message. This
         // is the one capture output the reader reads back (each tick, in BuildFailures) rather than
         // the only consumer being TelemetryServer.
         private GameObject[] _failureIndicators = Array.Empty<GameObject>();
         public GameObject[] FailureIndicators => _failureIndicators;
+        private StatusDisplay? _failureSource;   // the display _failureIndicators was read from
+
+        // Read from the aircraft instead of searched for: callers repeat this every slow scan, and a
+        // scene search per call is far more expensive.
+        private static StatusDisplay? ReadStatusDisplay(Aircraft ac)
+        {
+            if (_acStatusDisplayField == null)
+                _acStatusDisplayField = typeof(Aircraft).GetField("statusDisplay", BindingFlags.NonPublic | BindingFlags.Instance);
+            return _acStatusDisplayField?.GetValue(ac) as StatusDisplay;
+        }
+
+        // Every spawn builds a new StatusDisplay and the old one is destroyed with its aircraft, so the
+        // indicators are re-read whenever the display changes, not once per type like the silhouette.
+        public void UpdateFailureIndicators(Aircraft ac)
+        {
+            StatusDisplay? sd = ReadStatusDisplay(ac);
+            if (sd == null || sd == _failureSource) return;
+            _failureSource = sd;
+
+            if (_sdFailureIndicatorsField == null)
+                _sdFailureIndicatorsField = typeof(StatusDisplay).GetField("failureIndicators", BindingFlags.NonPublic | BindingFlags.Instance);
+
+            // Only the GameObject references are cached, not position or rendered text — the AVN
+            // page owns visual styling. The reader polls activeSelf on these each tick to know
+            // which messages are currently firing.
+            var failureGOs = new List<GameObject>();
+            System.Collections.IList? failureList = null;
+            try { failureList = _sdFailureIndicatorsField?.GetValue(sd) as System.Collections.IList; }
+            catch (Exception ex)
+            {
+                if (!_failureIndicatorReadFailureLogged)
+                {
+                    _failureIndicatorReadFailureLogged = true;
+                    Plugin.Log?.LogWarning($"[NOXMFD] AVN: failure-indicator read failed: {ex}");
+                }
+            }
+            if (failureList != null)
+            {
+                for (int i = 0; i < failureList.Count; i++)
+                {
+                    GameObject? go = failureList[i] as GameObject;
+                    if (go != null) failureGOs.Add(go);
+                }
+            }
+            _failureIndicators = failureGOs.ToArray();
+        }
 
         // StatusDisplay's `statusDisplays` and `aircraftBackground` are private serialized fields,
         // so reflection is needed to reach them (cached once below). Part layouts are emitted
@@ -74,21 +122,20 @@ namespace NOXMFD
             string? key = ac.definition != null ? ac.definition.unitName : null;
             if (string.IsNullOrEmpty(key) || _capturedAirframes.Contains(key)) return;
 
-            StatusDisplay sd = UnityEngine.Object.FindObjectOfType<StatusDisplay>(includeInactive: true);
-            if (sd == null) return;   // not built yet — try again next slow scan
-
+            // Read before the field check below, which needs the handle this looks up.
+            StatusDisplay? sd = ReadStatusDisplay(ac);
             if (_sdStatusDisplaysField == null)
                 _sdStatusDisplaysField = typeof(StatusDisplay).GetField("statusDisplays", BindingFlags.NonPublic | BindingFlags.Instance);
             if (_sdBackgroundField == null)
                 _sdBackgroundField = typeof(StatusDisplay).GetField("aircraftBackground", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_sdFailureIndicatorsField == null)
-                _sdFailureIndicatorsField = typeof(StatusDisplay).GetField("failureIndicators", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_sdStatusDisplaysField == null || _sdBackgroundField == null)
+            if (_acStatusDisplayField == null || _sdStatusDisplaysField == null || _sdBackgroundField == null)
             {
                 Plugin.Log?.LogWarning("[NOXMFD] AVN: StatusDisplay reflection fields not found — airframe capture disabled.");
                 _capturedAirframes.Add(key);
                 return;
             }
+
+            if (sd == null) return;   // not built yet — try again next slow scan
 
             Image? bgImage;
             System.Collections.IList? partsList;
@@ -193,30 +240,6 @@ namespace NOXMFD
             }
             sb.Append("]}");
             TelemetryServer.SetAirframeLayout(key, sb.ToString());
-
-            // Only the GameObject references are cached, not position or rendered text — the AVN
-            // page owns visual styling. The reader polls activeSelf on these each tick to know
-            // which messages are currently firing.
-            var failureGOs = new List<GameObject>();
-            System.Collections.IList? failureList = null;
-            try { failureList = _sdFailureIndicatorsField?.GetValue(sd) as System.Collections.IList; }
-            catch (Exception ex)
-            {
-                if (!_failureIndicatorReadFailureLogged)
-                {
-                    _failureIndicatorReadFailureLogged = true;
-                    Plugin.Log?.LogWarning($"[NOXMFD] AVN: failure-indicator read failed: {ex}");
-                }
-            }
-            if (failureList != null)
-            {
-                for (int i = 0; i < failureList.Count; i++)
-                {
-                    GameObject? go = failureList[i] as GameObject;
-                    if (go != null) failureGOs.Add(go);
-                }
-            }
-            _failureIndicators = failureGOs.ToArray();
 
             Plugin.Log?.LogInfo($"[NOXMFD] Captured airframe silhouette '{key}' (bg + {partCount} parts, {flippedCount} flipped, {_failureIndicators.Length} failure messages: {string.Join(", ", System.Linq.Enumerable.Select(_failureIndicators, g => g.name))}).");
         }

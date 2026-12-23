@@ -1,10 +1,11 @@
 # Plugin: scan and capture cost in long or busy missions
 
 Four reported issues, all in the plugin's 1 Hz world scan (`TelemetryReader.ScanWorld`) and the
-one-shot asset capture it drives (`AssetCapture`, `SpriteCapture`). None changes what the MFD pages
-show; each targets main-thread cost or memory that grows over a mission. Each section states the
-problem, the proposed change, the reasoning behind it, and what checking it against the current code
-and the decompiled game (`_scratch/full/`) turned up.
+one-shot asset capture it drives (`AssetCapture`, `SpriteCapture`). Issue 4 also drops hidden
+buildings from the contacts; otherwise none changes what the MFD pages show. Each targets main-thread
+cost or memory that grows over a mission. Each section states the problem, the proposed change, the
+reasoning behind it, and what checking it against the current code and the decompiled game
+(`_scratch/full/`) turned up.
 
 | # | Issue | Files | Size |
 |---|-------|-------|------|
@@ -133,6 +134,15 @@ damage and pylon-state reads (`ReadFrontalMarkerStates`, failure indicators) are
   half is always true.
 - **Placement.** The new fields sit between the existing reflection-fields comment and the members it
   describes, so the comment ends up on the wrong lines.
+- **The search isn't needed at all.** The local aircraft holds its own display in the private field
+  `Aircraft.statusDisplay`, set when the game attaches the player to the aircraft.
+
+### Decision
+
+No throttle. `TryCaptureAirframe` reads `Aircraft.statusDisplay` by reflection, so an attempt costs a
+field read and can repeat every scan. If the field is missing, the capture is disabled with a logged
+warning, as for the display's own fields. The frontal search stays as it is: it already stops after
+about 10 scans, and throttling it would delay the fallback.
 
 ---
 
@@ -176,6 +186,12 @@ it.
 - **Cost.** `PruneContacts` walks the three collections once a second, and the scratch list is reused,
   so there are no per-scan allocations. That cost is negligible.
 
+### Decision
+
+The 1 Hz scan removes destroyed units from the three collections (`DropDestroyedUnits`). Nothing is
+unsubscribed, on destroy or at reader teardown: `Unit.OnDestroy` clears `onJam`, and a mission's units
+are destroyed with its scene.
+
 ---
 
 ## 4. `ScanWorld` searches the whole scene every second
@@ -204,15 +220,29 @@ objects by default, and it never returns objects flagged `DontSave`.
 - **The registry drops disabled units.** In the decompiled `UnitRegistry`, a unit is removed from
   `allUnits` on `onDisableUnit` (killed or disabled) as well as on destroy. `FindObjectsByType` still
   returns those units until their GameObject goes away. Every reader of `_units` (`BuildRdr` pass 2,
-  `BuildHsd`, the HSD threats, `BuildPitbull`, `BuildUnits`) already skips `u.disabled`, so nothing
-  displayed changes. The icon capture and jam hooks in `ScanWorld` stop seeing units that are already
-  dead, which makes no difference.
+  `BuildHsd`, the HSD threats, `BuildPitbull`, `BuildUnits`) already skips `u.disabled`, so this
+  changes nothing displayed. The icon capture and jam hooks in `ScanWorld` stop seeing units that are
+  already dead, which makes no difference. A repaired building registers again.
+- **The registry leaves out hidden buildings.** `Building` registers only when its `hideOnMap` flag is
+  off. `FindObjectsByType` returns the hidden ones too, so friendly ones could be sent as contacts;
+  from the registry they are not.
+- **The registry can list a unit twice.** A client that joins after a building was destroyed registers
+  it on join, although it is disabled, and again when it is repaired. Unfiltered, that is a duplicate
+  contact.
+- **The fallback is unreachable.** `MissionLifecycle` runs the reader only while
+  `MissionManager.IsRunning`.
 - **Allocation.** The LINQ `Where(...).ToArray()` allocates an iterator, a closure and an array every
   scan. That is 1 Hz and small, but a plain loop into a reused buffer is just as short and matches
   performance.md's guidance against per-tick LINQ.
 - **Size of the gain is unmeasured.** No numbers back the change. A perf A/B session in a busy mission
   would show whether this 1 Hz call is worth changing ahead of the 10 Hz items performance.md ranks
-  higher.
+  higher. The whole scan measured 1.5–2.5 ms, which caps what this can save.
+
+### Decision
+
+`ScanWorld` copies `UnitRegistry.allUnits` into a reused list with a plain loop, skipping inactive and
+duplicate units, with no fallback. Hidden buildings are no longer contacts, in line with the game's
+own flag.
 
 ---
 
@@ -221,15 +251,9 @@ objects by default, and it never returns objects flagged `DontSave`.
 Issues 2 to 4 touch code only a running game exercises:
 
 1. Nothing to check: captures start when requested.
-2. An airframe with no frontal panel: the FRONT view appears (note the delay). An airframe with a
-   working panel: the AVN silhouette and failure indicators still come up.
-3. A long mission with respawns and jamming: jammer attribution on contacts still works; memory
-   stays flat; no exceptions in the log at mission end.
-4. MAP, TGT, RDR, HSD and the PITBULL cue show the same contacts as before, in single-player and on
-   a multiplayer client.
-
-## Open questions
-
-- Issue 2: throttle, or a miss-count cap on the airframe path matching the frontal one?
-- Issue 3: keep the destroyed-unit unsubscribe for symmetry, or drop it as redundant with
-  `Unit.OnDestroy`?
+2. The AVN silhouette and failure messages appear after the first spawn, after switching to another
+   aircraft type, and after respawning in the same type.
+3. A long mission with respawns and jamming: jammer attribution on contacts still works, and nothing
+   is logged from `ScanWorld`.
+4. MAP, TGT, RDR, HSD and the PITBULL cue show the same contacts as the game's own map, in
+   single-player and on a multiplayer client. A repaired building comes back once.
