@@ -1524,20 +1524,29 @@ namespace NOXMFD
                    (edge ? Input.GetKeyDown(k) : Input.GetKey(k)) && ModifiersHeld(sc) && !Shadowed(bind, sc);
         }
 
-        // Tells an open KEY page which bound keys and which joystick buttons go down. Its browser reads
-        // the keyboard itself while it has focus; the keys here cover the game having it.
+        // Tells an open KEY page which bound keys and which joystick buttons go down, and which axes move.
+        // Its browser reads the keyboard itself while it has focus; the keys here cover the game having it.
         private static void TrackPresses()
         {
             long now = NowMs();
-            if (!PressedInputs.Watched(now) || !ReInput.isReady) return;
+            if (!PressedInputs.Watched(now) || !ReInput.isReady) { PressedInputs.ForgetAxes(); return; }
+            // Rewired reads every axis as 0 while it ignores the joysticks.
+            bool deaf = !Application.isFocused && ReInput.configuration.ignoreInputWhenAppNotInFocus;
+            if (deaf) PressedInputs.ForgetAxes();
             foreach (BindDef b in _binds)
                 if (b.HasKey && KeyActive(b, edge: true)) PressedInputs.Press("key:" + InputLayerStore.KeyOf(null, b.Id), now);
             IList<Joystick> joys = ReInput.controllers.Joysticks;
             for (int j = 0; j < joys.Count; j++)
-                for (int i = 0; i < joys[j].buttonCount; i++)
-                    if (joys[j].GetButtonDown(i))
+            {
+                Joystick joy = joys[j];
+                for (int i = 0; i < joy.buttonCount; i++)
+                    if (joy.GetButtonDown(i))
                         foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Press(column + ":B" + i, now);
-            PressedInputs.Publish(now, !Application.isFocused && ReInput.configuration.ignoreInputWhenAppNotInFocus);
+                for (int a = 0; !deaf && a < joy.axisCount; a++)
+                    if (PressedInputs.AxisMoved(joy.id, a, joy.GetAxis(a)))
+                        foreach (string column in InputLayerStore.ColumnsOf(j)) PressedInputs.Press(column + ":A" + a, now);
+            }
+            PressedInputs.Publish(now, deaf);
         }
 
         internal static string Pressed() => PressedInputs.Ask(NowMs());   // any thread

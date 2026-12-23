@@ -26,5 +26,25 @@ namespace NOXMFD.Tests
             Assert.Equal("{\"seq\":3,\"on\":{\"d1:B5\":3},\"deaf\":true}", PressedInputs.Ask(t + 1200));
             Assert.False(PressedInputs.Watched(t + 5000));
         }
+
+        [Fact]
+        public void AnAxisCountsAsPressedWhenItMovesAndNotWhereItRests()
+        {
+            PressedInputs.ForgetAxes();
+            // A throttle parked at 0.8 can read 0 in the first frames.
+            foreach (float v in new[] { 0f, 0.8f, 0.8f })
+            {
+                Assert.False(PressedInputs.AxisMoved(7, 2, v));
+                PressedInputs.Publish(0, false);
+            }
+            Assert.False(PressedInputs.AxisMoved(7, 2, 0.83f));   // jitter
+            Assert.True(PressedInputs.AxisMoved(7, 2, 0.7f));
+            Assert.False(PressedInputs.AxisMoved(7, 2, 0.7f));
+            Assert.True(PressedInputs.AxisMoved(7, 2, 0.64f));    // still moving
+            Assert.False(PressedInputs.AxisMoved(8, 2, 0.1f));    // another stick, seen for the first time
+
+            PressedInputs.ForgetAxes();
+            Assert.False(PressedInputs.AxisMoved(7, 2, -1f));     // moved while nobody watched
+        }
     }
 }

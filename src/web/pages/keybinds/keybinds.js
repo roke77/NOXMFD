@@ -112,7 +112,7 @@ function deviceCell(bind, col) {
   var wrap = document.createElement('div');
   wrap.className = 'kb-cell' + (col.on ? '' : ' off');
   wrap.dataset.col = col.id;
-  if (src && kind === 'joy') wrap.dataset.src = col.id + ':B' + src.b;
+  if (src) wrap.dataset.src = col.id + (kind === 'joy' ? ':B' + src.b : ':A' + src.a);
 
   var val = document.createElement('button');
   val.className = 'kb-val';
@@ -685,7 +685,7 @@ function renderDeviceNotes() {
   hiddenBtn.textContent = 'HIDDEN (' + hidden + ')';
   if (!cols.length && !hidden) notesEl.appendChild(deviceNote('', 'CONNECT A JOYSTICK, THROTTLE OR GAMEPAD TO GIVE IT A COLUMN.', []));
   if (deaf && cols.some(function (c) { return c.on; }))
-    notesEl.appendChild(deviceNote('', 'WITH UNFOCUSED INPUT OFF (SET PAGE), JOYSTICK BUTTONS LIGHT UP HERE ONLY WHILE THE GAME HAS FOCUS.', []));
+    notesEl.appendChild(deviceNote('', 'WITH UNFOCUSED INPUT OFF (SET PAGE), JOYSTICK BUTTONS AND AXES LIGHT UP HERE ONLY WHILE THE GAME HAS FOCUS.', []));
   devices.forEach(function (d) {
     if (!d.asks) return;
     notesEl.appendChild(deviceNote('ask', d.name.toUpperCase() + "'S BINDS ARE RUNNING ON " + d.asks.name.toUpperCase() + '. Is that the same device?', [
@@ -709,7 +709,8 @@ function deviceNote(cls, text, actions) {
 
 // ── Pressed highlight ────────────────────────────────────────────────────────────────────────
 // A press lights its cells for a moment, however long it lasts: some HOTAS switches stay on for good.
-// Keys come from this browser while it has focus. The plugin reports the joystick buttons, and the keys
+// An axis stays lit while it moves, as each small step is a press of its own.
+// Keys come from this browser while it has focus. The plugin reports the joysticks, and the keys
 // while the game has focus (PressedInputs.cs). Both name a press the way a cell's data-src does.
 var PRESSED_MS = 100;
 var LIT_MS = 1000;

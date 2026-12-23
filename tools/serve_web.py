@@ -1861,7 +1861,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(_keybinds_config(), 'application/json; charset=utf-8')
         if path == '/keybinds-pressed':
             return self._send(json.dumps(KB_PRESSED).encode('utf-8'), 'application/json; charset=utf-8')
-        if path == '/__pressed':   # ?on=p1:B4,key:G&deaf=1 — presses each once
+        if path == '/__pressed':   # ?on=p1:B4,p1:A3,key:G&deaf=1 — presses each once
             q = urllib.parse.parse_qs(parsed.query)
             KB_PRESSED.update(on={}, deaf="deaf" in q)
             for s in filter(None, q.get("on", [""])[0].split(",")):

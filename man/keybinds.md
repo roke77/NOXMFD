@@ -65,18 +65,17 @@ name, and `SHIFT+G` is a different key from `G`.
 
 ### See what a button does
 
-Press any bound key or joystick/HOTAS button while KEY is open, with nothing to click first: every cell
-it is bound in turns amber for a moment, with the function's name, and then fades. If none of them is on
-screen, the list scrolls to one. A toggle switch lights up when you switch it on, not for as long as it
-stays on.
+Press any bound key or joystick/HOTAS button, or move a bound axis, while KEY is open, with nothing to
+click first: every cell it is bound in turns amber for a moment, with the function's name, and then
+fades. If none of them is on screen, the list scrolls to one. A toggle switch lights up when you switch it on, not for as long as it
+stays on. An axis stays lit while you move it.
 
-- **Nothing lights up** — that key or button isn't bound in the layer shown, or your search is hiding
+- **Nothing lights up** — that key, button or axis isn't bound in the layer shown, or your search is hiding
   its function.
 - **It still works in the game** — the press does what it is bound to, so don't try Weapon Release in
   flight unless you mean it.
-- **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons light up only while the
-  game has focus. The page says so when that is the case.
-- **Axes** don't light up, only buttons and keys.
+- **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons and axes light up only
+  while the game has focus. The page says so when that is the case.
 
 ### Input layers
 
@@ -92,7 +91,7 @@ edits that one. Picking another switches the game to it right away.
 - After updating from a version without input layers, everything you had is in **DEFAULT**. Keyboard
   layers you made there are input layers with the same names, holding only their keyboard keys.
 
-**On another device.** A browser with REMOTE KEYBINDS on (under [Settings](#input--display)) picks its
+**On another device.** A browser with REMOTE KEYBINDS on (on [SET](settings.md#input--display)) picks its
 own layer, and the page says `THIS BROWSER ONLY`: the game stays on the one it has. That suits a
 two-seat setup, where the pilot's keys and the WSO's are different layers. A function that layer has no
 key for does nothing from that device. The game PC's controllers always use the game's layer.

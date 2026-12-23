@@ -7,8 +7,9 @@ using System.Threading;
 namespace NOXMFD
 {
     // The latest key and joystick presses, for the KEY page's highlight (GET /keybinds-pressed). Each names
-    // the cell it lights: "key:<key name>", or "<device id>:B<button>". Only the press counts and not how
-    // long it lasts, so a toggle switch left on shows once and not for as long as it is on.
+    // the cell it lights: "key:<key name>", "<device id>:B<button>" or "<device id>:A<axis>". Only the press
+    // counts and not how long it lasts, so a toggle switch left on shows once and not for as long as it is
+    // on. An axis counts as pressed each time it has moved by AxisStep, wherever it rests.
     //
     // Keybinds.Poll writes it on the main thread and only while a page asks, so it costs nothing with the
     // KEY page closed. The HTTP threads read the finished text. BCL-only, so tools/tests drives it.
@@ -22,6 +23,11 @@ namespace NOXMFD
         private static readonly Dictionary<string, (long Ms, int Seq)> _presses = new Dictionary<string, (long, int)>(StringComparer.Ordinal);
         private static readonly List<string> _expired = new List<string>();
         private static int _seq;
+
+        internal const float AxisStep = 0.05f;   // of a -1..1 range: above the jitter of a worn sensor
+        private const int SettleFrames = 3;      // Rewired can still read 0 right after input comes back
+        private static readonly Dictionary<(int Joy, int Axis), float> _axes = new Dictionary<(int, int), float>();
+        private static int _settle = SettleFrames;
         private static bool _changed, _deaf;
 
         internal static bool Watched(long nowMs) => nowMs - Volatile.Read(ref _askedMs) < WatchMs;
@@ -38,9 +44,27 @@ namespace NOXMFD
             _changed = true;
         }
 
+        // Whether the axis has moved by AxisStep since it last did. joy = Rewired's id for the joystick, which
+        // stays the same while it is connected.
+        internal static bool AxisMoved(int joy, int axis, float value)
+        {
+            bool known = _axes.TryGetValue((joy, axis), out float from) && _settle == 0;
+            if (known && Math.Abs(value - from) < AxisStep) return false;
+            _axes[(joy, axis)] = value;
+            return known;
+        }
+
+        // For the frames the axes aren't read, so where they are afterwards doesn't count as a move.
+        internal static void ForgetAxes()
+        {
+            _axes.Clear();
+            _settle = SettleFrames;
+        }
+
         // Ends a frame's Press calls. deaf = joystick input doesn't reach the game at the moment.
         internal static void Publish(long nowMs, bool deaf)
         {
+            if (_settle > 0) _settle--;
             _expired.Clear();
             foreach (var kv in _presses) if (nowMs - kv.Value.Ms >= KeepMs) _expired.Add(kv.Key);
             foreach (string source in _expired) _presses.Remove(source);
