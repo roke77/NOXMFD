@@ -127,8 +127,10 @@ for (const page of ['wpt', 'rtd', 'spd']) {
 }
 assert.deepStrictEqual(NAV.mapcfg, [ { label: 'MAP', action: 'map' } ]);
 assert.deepStrictEqual(NAV.tgpcfg, [ { label: 'TGP', action: 'tgp' } ]);
-// TD (issue #47) — reached from TGT's own nav row, way back is TGT, same shape as mapcfg/tgpcfg.
+// TD (issue #47) — the way back to TGT for a pilot who stops leading; td-nav.test.js covers the switch.
 assert.deepStrictEqual(NAV.td, [ { label: 'TGT', action: 'tgt' } ]);
+// STAT (issue #117) — the same shape under SQD.
+assert.deepStrictEqual(NAV.stat, [ { label: 'SQD', action: 'sqd' } ]);
 
 // AKF/MIS/OBJ/BDF/PAL/DOC are folded together (reached from MAIN via MD — mfd.js BEZEL_EXTRAS.main,
 // action still 'akf'): each gets MAIN plus a direct switch to the other five, with `mark` on

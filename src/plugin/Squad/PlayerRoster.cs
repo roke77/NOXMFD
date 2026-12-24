@@ -58,6 +58,12 @@ namespace NOXMFD
         // convention persistentID.Id already uses elsewhere (TelemetrySnapshot's JammedBy etc.).
         private static readonly Dictionary<ulong, uint> _aircraftIdBySteamId = new Dictionary<ulong, uint>();
 
+        // The live aircraft a faction-mate was flying on the last Refresh(), null if none. Main thread only.
+        internal static Aircraft? LiveAircraftFor(ulong steamId) =>
+            _aircraftIdBySteamId.TryGetValue(steamId, out uint id) && id != 0 &&
+            UnitRegistry.TryGetUnit(new PersistentID { Id = id }, out Unit unit) && unit != null && !unit.disabled
+                ? unit as Aircraft : null;
+
         // Every current squadmate's aircraft persistentID (leader + members, self never included —
         // Squad.SquadmateSteamIds' own header comment covers why), rebuilt alongside the dictionaries
         // above on every Refresh() so it naturally clears the moment the squad ends or a member's

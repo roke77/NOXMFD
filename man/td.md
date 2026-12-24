@@ -1,9 +1,9 @@
 # TD — Target Designator
 
 Hand off targets from your own [TGT](tgt.md) list to specific squad members. Only for the squad
-leader: TD appears on TGT's nav row while you lead a [squad](sqd.md). Members don't use this page —
-what you designate reaches them on their own TGT page, where they add or dismiss it (see
-[TGT](tgt.md#squad-designations)).
+leader: while you lead a [squad](sqd.md), the keys on this page and on TGT read **MAIN / TGT / TD**,
+with the page you're on lit. Members don't use this page — what you designate reaches them on their
+own TGT page, where they add or dismiss it (see [TGT](tgt.md#squad-designations)).
 
 ![TD leader view](images/TD_SQD_LEADER.png)
 
@@ -36,9 +36,9 @@ Each column head shows how many targets that member has, and whether they've got
 
 ## Buttons
 
-- **DESIGNATE** sends every amber column, then returns you to TGT — where the **TD** column shows
-  the numbers of the members you just assigned (`2` for `ANVIL 1-2`). It lights up when something is waiting and counts the
-  lists that will go (`2 LISTS WAITING`); `ALL SENT` means there's nothing new. Each send replaces
+- **DESIGNATE** sends every amber column. The **TD** column on TGT shows the numbers of the members
+  you assigned (`2` for `ANVIL 1-2`). DESIGNATE lights up when something is waiting and counts the lists
+  that will go (`2 LISTS WAITING`); `ALL SENT` means there's nothing new. Each send replaces
   that member's whole list, and a list you emptied is sent too, so it withdraws what they had
   pending.
 - **REFRESH** pulls in the current TGT list. The table only updates on its own when a target is

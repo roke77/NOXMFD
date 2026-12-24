@@ -164,6 +164,12 @@ Two more items from the original polling audit:
   sets a per-tick `wrote` flag, and `Flush()` only runs when `wrote` is true — cutting idle-tick
   flush calls by roughly 5/6 per connected display without changing what gets sent or when.
 
+## Follow-up: squad fuel and munitions
+
+`stat-state` (`SquadStatusStore.StateJson`, docs/flight-lead-page.md) rides the same transport for the STAT page:
+bare JSON, one bootstrap `GET /stat-state`, then `'stat-state-push'` relayed only to a page/pane showing STAT.
+STAT also joins `SQD_STATE_PAGES`, since it takes names and aircraft from the squad state.
+
 ## Verification
 
 `dotnet build` (0 errors), `dotnet test` (212/212, unchanged — this refactor has no plugin-side

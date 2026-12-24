@@ -1,0 +1,118 @@
+/* STAT (flight-lead page, issue #117, docs/flight-lead-page.md) page styles. The panel is the scroller
+   and a size container: the page folds by the room it is given (a full screen, a split pane, a
+   quarter portal), not by the window. */
+
+* { box-sizing: border-box; }
+
+/* PAD cursor (docs/page-cursor.md): clamped to the window (stat.js), so it positions against it. */
+#pad-cursor { position: fixed; }
+
+.stat-panel {
+  --stat-cols: minmax(0, 1.5fr) minmax(110px, 1.1fr) repeat(4, minmax(52px, .62fr));
+  height: 100%;
+  container-type: inline-size;
+  padding: clamp(6px, 1.8vmin, 16px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--no-gray) transparent;
+}
+.stat-panel::-webkit-scrollbar { width: 6px; height: 6px; }
+.stat-panel::-webkit-scrollbar-track { background: transparent; }
+.stat-panel::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
+
+/* Standalone-only (stat.js removes it inside the shell's frame). */
+.stat-back { font-size: 12px; letter-spacing: 2px; color: var(--no-green-dim); text-decoration: none; }
+.stat-back:hover { color: var(--no-green); }
+.stat-unavailable { max-width: 552px; margin: 0 auto; font-size: 14px; line-height: 1.5; color: var(--no-gray); text-align: center; }
+
+.stat-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  border-bottom: 1px solid var(--no-green-dark);
+  padding-bottom: 6px; margin-bottom: 12px;
+}
+.stat-title { font-size: 26px; letter-spacing: 5px; color: var(--no-green); }
+.stat-note { font-size: 12px; letter-spacing: 1px; color: var(--no-white-dim); white-space: nowrap; }
+
+.stat-cols, .stat-row, .stat-total {
+  display: grid; grid-template-columns: var(--stat-cols);
+  column-gap: 10px; align-items: center;
+  padding: 0 10px;
+}
+.stat-cols { font-size: 12px; letter-spacing: 2px; color: var(--no-white-dim); padding-bottom: 6px; }
+.stat-cols span:nth-child(n+3), .stat-n { text-align: right; }
+
+.stat-card { border: 1px solid var(--no-green); border-radius: 3px; }
+.stat-pilot + .stat-pilot { border-top: 1px solid var(--no-panel-border); }
+.stat-row {
+  width: 100%; min-height: 54px;
+  background: none; border: 0;
+  color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+}
+/* stat.js replaces a row's cells on every update. Pressing the row itself, never a cell, keeps a tap
+   alive when an update lands between press and release. */
+.stat-row > * { pointer-events: none; }
+.stat-row:focus-visible { outline: 2px solid var(--no-label); outline-offset: -2px; }
+
+.stat-who { min-width: 0; }
+.stat-call, .stat-ac { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-call { font-size: 17px; letter-spacing: 2px; color: var(--no-green-dim); }
+.stat-pilot.self .stat-call { color: var(--no-green); }
+.stat-ac { font-size: 12px; letter-spacing: 1px; color: var(--no-white-dim); margin-top: 2px; }
+
+.stat-fuel { display: flex; align-items: center; gap: 8px; font-size: 17px; color: var(--no-green); }
+.stat-bar { flex: 1; min-width: 20px; height: 8px; border: 1px solid currentColor; }
+.stat-bar i { display: block; height: 100%; background: currentColor; }
+.stat-fuel b { font-weight: 400; min-width: 40px; text-align: right; }
+.stat-n { font-size: 20px; color: var(--no-green); white-space: nowrap; }
+.stat-n small { font-size: 12px; color: var(--no-white-dim); }
+.stat-n .k { display: none; }
+
+.stat-detail { padding: 2px 10px 12px 22px; display: grid; gap: 5px; font-size: 14px; }
+.stat-detail[hidden] { display: none; }
+.stat-detail div { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; color: var(--no-white); }
+.stat-detail .cat { color: var(--no-white-dim); }
+.stat-detail .out { color: var(--no-red); }
+
+.stat-total { min-height: 46px; margin-top: 10px; border-top: 1px solid var(--no-green-dark); }
+.stat-total .stat-call { font-size: 14px; }
+.stat-total .stat-call, .stat-total .stat-fuel, .stat-total .stat-n { color: var(--no-white); }
+.stat-total .stat-n { font-size: 18px; }
+
+/* After the total's white, so a low squad average still warns. */
+.stat-panel .stat-fuel.warn { color: var(--no-amber); }
+.stat-panel .stat-fuel.low, .stat-panel .stat-n.out { color: var(--no-red); }
+.stat-panel .stat-fuel.none, .stat-panel .stat-n.none { color: var(--no-white-dim); }
+.stat-fuel.none { justify-content: flex-end; }
+
+/* A normal F-35 portal or a split pane: the bar goes, the numbers stay. */
+@container (max-width: 520px) {
+  .stat-title { font-size: 20px; letter-spacing: 3px; }
+  .stat-cols, .stat-row, .stat-total { grid-template-columns: minmax(0, 1fr) 44px repeat(4, 40px); column-gap: 6px; padding-inline: 8px; }
+  .stat-cols { letter-spacing: 0; }
+  .stat-cols span:nth-child(2) { text-align: right; }
+  .stat-bar, .stat-n small { display: none; }
+  .stat-fuel { justify-content: flex-end; font-size: 15px; }
+  .stat-fuel b { min-width: 0; }
+  .stat-call { font-size: 15px; letter-spacing: 0; }
+  .stat-n { font-size: 18px; }
+}
+/* Quarter portals: the six columns would leave no room for a callsign, so each pilot takes two lines
+   with every number under its own label. */
+@container (max-width: 380px) {
+  .stat-cols { display: none; }
+  .stat-row, .stat-total { grid-template-columns: 1fr 1fr 1.2fr 1.5fr; gap: 4px; padding: 8px 6px; }
+  .stat-who { grid-column: 1 / 4; }
+  .stat-n, .stat-total .stat-n { text-align: left; font-size: 15px; letter-spacing: -.5px; }
+  .stat-n .k { display: block; font-size: 11px; color: var(--no-white-dim); }
+  .stat-detail { padding: 0 6px 10px; }
+  .stat-detail div { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .stat-detail .cat { display: none; }
+}
+/* The narrowest portal, about 170px. */
+@container (max-width: 260px) {
+  .stat-note, .stat-ac { display: none; }
+  .stat-title { font-size: 17px; letter-spacing: 1px; }
+  .stat-call, .stat-total .stat-call { font-size: 13px; white-space: normal; }
+  .stat-detail { font-size: 12px; }
+}

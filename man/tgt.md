@@ -138,9 +138,8 @@ both.
 
 ## Hand off to squad members
 
-While you lead a [squad](sqd.md), a **TD** nav item appears here — open the
-[Target Designator page](td.md) to assign your targets to specific members. Pressing DESIGNATE
-there brings you straight back to this page.
+While you lead a [squad](sqd.md), the keys read **MAIN / TGT / TD** — open the
+[Target Designator page](td.md) to assign your targets to specific members.
 
 ## Squad designations
 

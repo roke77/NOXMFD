@@ -92,6 +92,7 @@
     // match-roster invite list now ride these relayed pushes instead of their own /squad and
     // /server-players polls.
     sqd: ['sqd-state', 'server-players-push'],
+    stat: ['sqd-state', 'stat-state-push'],   // squad fuel and munitions (docs/flight-lead-page.md)
     // UI (issue #105): saved colour themes. The glass applies each push's css to every frame
     // before relaying it, so the page re-renders from the new effective colours.
     ui: ['themes-push'],
@@ -114,7 +115,7 @@
   // doesn't use pad-cursor.js, but still wants the raw vector while focused — its on-screen
   // joystick uses it to detect physical PAD Cursor input and hide itself
   // (docs/tgp-manual-control.md's "On-screen joystick").
-  const PAD_CURSOR_PAGES = { map: true, tgt: true, td: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, akf: true, doc: true, hsd: true, tgp: true };
+  const PAD_CURSOR_PAGES = { map: true, tgt: true, td: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, stat: true, akf: true, doc: true, hsd: true, tgp: true };
 
   const WPN_MAX_DISPLAY = ROWS - 1;   // row 1 is the nav + CM band; rows 2..6 carry the weapons
   const WPN_ICON_INSET  = 20;         // keeps the image off its band edges, as the bezel does
@@ -291,7 +292,7 @@
   // Pages whose edge labels stand upright (.osb-v, f35.css), so their OSB columns shrink to one
   // glyph and the page gets the width. The same pages the bezel stands up (mfd.js isVmainPage);
   // extension pages join them in renderNav.
-  const UPRIGHT_LABELS = { adi: true, afm: true, hsi: true, avn: true, tgt: true, td: true, sqd: true,
+  const UPRIGHT_LABELS = { adi: true, afm: true, hsi: true, avn: true, tgt: true, td: true, sqd: true, stat: true,
                            wpt: true, rtd: true, spd: true, akf: true, bdf: true, pal: true, mis: true,
                            obj: true, keys: true, hud: true, set: true, ui: true, lyt: true };
 
@@ -1019,7 +1020,7 @@
       page: function () { return currentPage; },
       // This portal's frame window regardless of what page it's showing — unlike cursorWin() below,
       // not gated to PAD_CURSOR_PAGES. Used to identify which portal a page-originated message
-      // (e.source) came from (issue #47 follow-up: TD's DESIGNATE-returns-to-TGT redirect).
+      // (e.source) came from.
       frameWin: function () { return frameWin(); },
       navItems: function () { return [].slice.call(grid.querySelectorAll('.nav-item:not([disabled])')); },
       // docs/page-cursor.md — this portal's frame window, but only while it's showing a page with its
@@ -1981,9 +1982,11 @@
   // re-run every time EXT is clicked (dispatch's 'ext' case) to pick up an extension that
   // registered after this tab loaded.
   const extNavLoaded = ExtNav.load(NAV);
-  // TD nav discovery (issue #47, docs/target-designator.md) — rides the relayed 'sqd-state' push
-  // and keeps NAV.tgt's TD entry in sync with live squad membership.
-  TdNav.start(NAV);
+  // The leader's TGT/TD and SQD/STAT switches (td-nav.js) — rides the relayed 'sqd-state' push and
+  // keeps them in sync with live squad leadership.
+  TdNav.start(NAV, function () {
+    portals.forEach(function (p) { if (TdNav.PAGES.indexOf(p.page()) !== -1) p.refreshNav(); });
+  });
   // Each window keeps its own glass and strip across a reload, and a new window starts from the
   // defaults: sessionStorage is per tab and survives a reload but not a close. Written once on
   // pagehide (which a reload and a hard reload both fire) rather than on every change. Guarded

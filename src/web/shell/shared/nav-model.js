@@ -103,9 +103,8 @@
       { label: 'MODE', action: 'hsd-mode' },   // toggles CEN<->DEP (docs/rdr-fcr-hsd.md); current
                                                 // mode shows on HSD's own range readout, not here
     ],
-    // TD (issue #47, docs/target-designator.md) is appended here at runtime by td-nav.js only
-    // while in a squad, same "presence discovered at runtime" shape NAV.ext uses for extensions —
-    // the static baseline below is just MAIN, same as every other single-MAIN page here.
+    // While leading a squad, td-nav.js replaces this at runtime with a MAIN/TGT/TD switch (issue #47,
+    // docs/target-designator.md). Everyone else has no TD page, so the baseline is just MAIN.
     tgt: [ { label: 'MAIN', action: 'main' } ],
     // AKF, MIS, OBJ, BDF, PAL and DOC fold under one MAIN destination rather than six separate
     // items: each carries the other five as a direct switch, plus the way back, with `mark` on
@@ -231,6 +230,7 @@
     ],
     // SQD (docs/squadron-transport.md) — squad membership/invites, reached from MAIN like HUD/CFG/
     // MD/RDR/AFM (BEZEL_EXTRAS.main / f35.js's MAIN_EXTRAS), not from another page's own nav row.
+    // While leading, td-nav.js replaces it with a MAIN/SQD/STAT switch, as it does for TGT.
     sqd: [ { label: 'MAIN', action: 'main' } ],
     // MAP's CFG (docs/tgp-high-quality-mode.md follow-up, NAV amendment) — just the MAP/telemetry
     // refresh-rate slider, formerly RTS's TLM setting. Reached from MAP's own nav row, so its way
@@ -240,9 +240,11 @@
     // way back is TGP, not MAIN, matching every other page reached from a single-purpose sibling
     // rather than MAIN itself.
     tgpcfg: [ { label: 'TGP', action: 'tgp' } ],
-    // TD (issue #47, docs/target-designator.md) — reached from TGT's own nav row (once td-nav.js
-    // has appended it there), so its way back is TGT, same reasoning as mapcfg/tgpcfg/wpt above.
+    // TD (issue #47, docs/target-designator.md) — leader only, so this baseline shows only when a
+    // pilot stops leading with TD open: a way back to TGT. While leading, td-nav.js replaces it.
     td: [ { label: 'TGT', action: 'tgt' } ],
+    // STAT (docs/flight-lead-page.md) — squad fuel and munitions, the same way back to SQD.
+    stat: [ { label: 'SQD', action: 'sqd' } ],
     // DOC (kneeboard documents viewer, issue #82) — reached via the AKF/MIS/OBJ/BDF/PAL switch above
     // (its own DOC entry there), but once open shows its OWN small nav rather than mirroring that
     // whole switch back: MAIN and MD (MD = the same "back to the switch's landing page" action
