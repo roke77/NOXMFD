@@ -247,8 +247,9 @@ namespace NOXMFD
                 // A lock only changes on select/deselect, so 1 Hz is ample, same reasoning as the
                 // roster refresh above.
                 try { SquadTargets.Tick(); } catch (Exception ex) { StepGuard.Failed("SquadTargets.Tick", ex); }
-                // Squad fuel and munitions for the leader's STAT page (docs/flight-lead-page.md).
-                try { SquadStatus.Tick(); } catch (Exception ex) { StepGuard.Failed("SquadStatus.Tick", ex); }
+                // Squad fuel and munitions for the leader's STAT page (docs/flight-lead-page.md). Cleared on
+                // a failure: dashes are safer there than old numbers that look current.
+                try { SquadStatus.Tick(); } catch (Exception ex) { SquadStatusStore.Clear(); StepGuard.Failed("SquadStatus.Tick", ex); }
             }
 
             if (_fastTimer >= FastInterval)

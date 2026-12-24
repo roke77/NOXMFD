@@ -68,8 +68,11 @@ rearm or respawn. Guns correct themselves after the next burst.
    icons, so none are captured.
 3. Take fuel from `Presence.FuelFor`, or the aircraft itself for the leader's own row, rounded to a
    whole percent.
-4. Build the state JSON (`SquadStatusStore`, the Unity-free half). Callsigns, aircraft and the squad's name are
-   left out: the page takes them from the squad state.
+4. Build the state JSON (`SquadStatusStore`, the Unity-free half). Callsigns, aircraft and the squad's
+   name are left out: the page takes them from the squad state.
+
+The state is cleared when the mission ends (`MissionLifecycle.StopReader`) and when a tick fails, so the
+page never shows old numbers as current ones.
 
 **Browser push.** Its own SSE event (`stat-state`, bootstrapped from `GET /stat-state`), sent only when the
 JSON changes, like `td-state`. It stays out of the squad state: SQD, WPT, TGT and TD all re-render on that
@@ -94,4 +97,6 @@ None done yet. With two players squadded in the same faction, the leader on STAT
 - The leader joins after the member has fired: note whether the count is right.
 - Fuel follows the member's own gauge within about 5 seconds.
 - Leadership handed over: `STAT` appears for the new leader and goes away for the old one.
+- After quitting to the main menu, STAT shows every pilot as `NO AIRCRAFT` with dashes, and SQD shows no
+  aircraft either.
 - Repeat on a dedicated server and on a player-hosted game.

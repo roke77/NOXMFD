@@ -104,7 +104,7 @@
                                                 // mode shows on HSD's own range readout, not here
     ],
     // TD (issue #47, docs/target-designator.md) is appended here at runtime by td-nav.js only
-    // while in a squad, same "presence discovered at runtime" shape NAV.ext uses for extensions —
+    // while leading a squad, same "presence discovered at runtime" shape NAV.ext uses for extensions —
     // the static baseline below is just MAIN, same as every other single-MAIN page here.
     tgt: [ { label: 'MAIN', action: 'main' } ],
     // AKF, MIS, OBJ, BDF, PAL and DOC fold under one MAIN destination rather than six separate

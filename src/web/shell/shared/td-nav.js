@@ -13,7 +13,7 @@
 (function (root) {
   // Hub page -> the entry its nav gains while leading.
   const LEADER_ENTRIES = {
-    tgt: { label: 'TD',  action: 'td' },
+    tgt: { label: 'TD',   action: 'td' },
     sqd: { label: 'STAT', action: 'stat' },
   };
 

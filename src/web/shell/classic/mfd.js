@@ -895,8 +895,9 @@ function forwardTgtToPanes() { forwardToPanes('tgt', tgtMsg()); }
 // Squad state fans out to every page that needs it (docs/sse-push-refactor.md), unlike
 // forwardToPanes' single-page filter above — SQD (its own roster), WPT (per-route share button),
 // TGT (leader-only TD column), TD (its own squad/td tables), and STAT (names, aircraft) all read it.
-// `if (sqdStateData)` guards every sender: skip forwarding a null cache rather than sending a page a bogus empty
-// snapshot before the first push has even arrived — that page's own bootstrap fetch covers the gap.
+// `if (sqdStateData)` guards every sender: skip forwarding a null cache rather than sending a page a
+// bogus empty snapshot before the first push has even arrived — that page's own bootstrap fetch
+// covers the gap.
 const SQD_STATE_PAGES = ['sqd', 'wpt', 'tgt', 'td', 'stat'];
 // The navigation family (docs/wpt-rework.md): WPT manages routes and steer points, RTD and SPD are
 // their detail pages. All three read the mapinfo slice and switch between each other.
@@ -1403,7 +1404,7 @@ paneIframes.forEach(function(iframe, idx) {
     else if (page === 'hsi')  { forwardAdiToPanes(); forwardWptToPanes(); }
     else if (page === 'wpn')  { forwardWpnToPanes(); forwardCmToPanes(); forwardWpnLayoutToPanes(); }
     else if (page === 'sqd')  forwardServerPlayersToPanes();
-    else if (page === 'stat')  forwardStatToPanes();
+    else if (page === 'stat') forwardStatToPanes();
     else if (ExtNav.isExtensionPage(page)) forwardExtToPanes(page);
     // Not mutually exclusive with the chain above — 'tgt' needs both its own catch-up AND these.
     if (SQD_STATE_PAGES.indexOf(page) !== -1) forwardSqdStateToPanes();
@@ -1698,7 +1699,7 @@ let hsdData = { metric: false, items: [], threats: [], focusedTargetId: 0 };
 let tgtData = { present: false };
 
 // Squad roster/role state and Target Designator state (docs/sse-push-refactor.md), mirrored from
-// the map iframe's SSE feed — the one relayed push SQD/WPT/TGT/TD all read instead of each polling
+// the map iframe's SSE feed — the one relayed push SQD/WPT/TGT/TD/STAT all read instead of each polling
 // /squad (and TGT/TD /td-state too) independently. null until the first push arrives (the
 // forwarders below skip a null cache rather than sending a page a bogus empty snapshot — a freshly
 // loaded page's own bootstrap fetch covers that brief gap instead).
@@ -2247,8 +2248,8 @@ window.addEventListener('message', function(e) {
     if ((currentPage === 'tgt' || currentPage === 'td') && !splitMode) forwardTgtTargetsToFrame();
     if (splitMode) { forwardTgtTargetsToPanes(); forwardToPanes('td', tgtTargetsMsg()); }
   } else if (m.type === 'sqd-state') {
-    // Squad roster/role state (docs/sse-push-refactor.md) — replaces SQD/WPT/TGT/TD's own
-    // independent /squad polling with this one relayed push.
+    // Squad roster/role state (docs/sse-push-refactor.md) — one relayed push for every page
+    // in SQD_STATE_PAGES, instead of each polling /squad.
     sqdStateData = m.data;
     if (!splitMode && SQD_STATE_PAGES.indexOf(currentPage) !== -1) forwardSqdStateToFrame();
     if (splitMode) forwardSqdStateToPanes();
@@ -2415,8 +2416,8 @@ function reportPanes() {
 }
 
 // ── PAD cursor forwarding (docs/page-cursor.md, docs/map-cursor.md) ───────────────────
-// Pages that carry their own PAD cursor (pad-cursor.js) — MAP's canvas crosshair, and TGT/HUD/
-// RDR/HSD/WPT/SQD/AKF's DOM-hit-test cursor. AKF has its ALL/PLAYER resizer to click; BDF/PAL stay
+// Pages that carry their own PAD cursor (pad-cursor.js) — MAP's canvas crosshair, and everyone
+// else's DOM-hit-test cursor. AKF has its ALL/PLAYER resizer to click; BDF/PAL stay
 // out: read-only, nothing to click (docs/page-cursor.md). TGP is the one exception to "draws a
 // crosshair": it doesn't use pad-cursor.js at all, but still wants the raw vector while it's the
 // focused page — its on-screen joystick uses it purely to detect physical PAD Cursor input and
@@ -2735,7 +2736,7 @@ function mfdButton(el) {
     case 'td':   showPage('td');   break;
     case 'akf':  showPage('akf');  break;
     case 'sqd':  showPage('sqd');  break;
-    case 'stat':  showPage('stat');  break;
+    case 'stat': showPage('stat'); break;
     case 'bdf':  showPage('bdf');  break;
     case 'pal':  showPage('pal');  break;
     case 'mis':  showPage('mis');  break;

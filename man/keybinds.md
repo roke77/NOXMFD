@@ -388,15 +388,17 @@ to that zoom level; Zoom In/Out still work between axis moves.
 ### PAD cursor
 
 When a display's focused page is interactible — [MAP](map.md), [HUD](hud.md), [TGT](tgt.md),
-[FCR](rdr.md#fcr), [HSD](rdr.md#hsd), [WPT, RTD and SPD](wpt.md), [AKF](akf.md) or [DOC](doc.md) — a crosshair can move over
-it and act on whatever's underneath, the same thing a mouse click or touch tap already does, but
-from the HOTAS, without touching the screen. The green crosshair on the map above is the PAD cursor.
+[FCR](rdr.md#fcr), [HSD](rdr.md#hsd), [WPT, RTD and SPD](wpt.md), [SQD](sqd.md), [STAT](stat.md),
+[TD](td.md), [AKF](akf.md) or [DOC](doc.md) — a crosshair can move over it and act on whatever's
+underneath, the same thing a mouse click or touch tap already does, but from the HOTAS, without
+touching the screen. The green crosshair on the map above is the PAD cursor.
 
 - **Cursor Up/Down/Left/Right** (or a bound analog axis) slews it.
 - **Cursor Select** picks whatever it's over: a contact on MAP, a toggle on HUD, a filter or
   target row on TGT (holding it also mirrors that page's own long-press action, where it has one),
-  a waypoint row or button on WPT, a file name on DOC, or the density toggle on AKF (holding it over AKF's pane divider
-  drags the split instead, and a tap there while collapsed restores it). On TGT specifically, after
+  a waypoint row or button on WPT, a file name on DOC, a pilot on STAT, or the density toggle on AKF
+  (holding it over AKF's pane divider drags the split instead, and a tap there while collapsed
+  restores it). On TGT specifically, after
   Next/Previous Target, Select instead deselects the focused row directly until the cursor moves
   again — see [Target list](#target-list) above.
 - On **FCR** or **HSD**, Select locks whichever contact the cursor is nearest to — like MAP, it
@@ -406,7 +408,8 @@ from the HOTAS, without touching the screen. The green crosshair on the map abov
   cluster of contacts apart to pick them out individually; hold again to zoom back out.
 - **Cursor Deselect** — MAP/FCR/HSD only: removes whichever locked contact the cursor is nearest to.
   No effect on any other page.
-- **Zoom In/Out** zoom the MAP view as usual, or scroll the page up/down on HUD/TGT.
+- **Zoom In/Out** zoom the MAP view as usual, or scroll the page up/down on HUD, TGT, TD, WPT, SQD
+  and STAT.
 - On MAP, pushing the cursor against the edge with FLW off pans the view to reveal more terrain.
 
 It only acts on whichever display currently has both SOI focus and one of these pages open.

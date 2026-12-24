@@ -108,9 +108,9 @@ namespace NOXMFD
                 // {ready,state}-and-encode work below only happens on an actual change, not on every
                 // tick regardless — this loop runs at CursorTickMs (~60 Hz) per connected display.
                 string lastSquadInner = string.Empty;
-                // TD state / waypoint route library: same latest-value-wins reasoning as lastSquad
-                // above — both are already volatile snapshot strings (TdStore.StateJson/RouteStore.
-                // RoutesJson), not queues.
+                // TD state / squad fuel and munitions / waypoint route library: same latest-value-wins
+                // reasoning as lastSquad above — all are already volatile snapshot strings
+                // (TdStore.StateJson/SquadStatusStore.StateJson/RouteStore.RoutesJson), not queues.
                 string lastTdInner = string.Empty;
                 string lastStat = string.Empty;
                 string lastWpt = string.Empty;

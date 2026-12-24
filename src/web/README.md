@@ -176,7 +176,7 @@ reactive sink.
           │  postMessage  ▼ DOWN
           ▼
    WPN · TGT · TGP · AVN · AFM   pure reactive renderers — render to their own container,
-   RWR · RDR · HUD · BDF/PAL     never know full-vs-split, never touch /stream. SQD/WPT/TD
+   RWR · RDR · HUD · BDF/PAL     never know full-vs-split, never touch /stream. SQD/WPT/TD/STAT
    MIS · OBJ · KEYBINDS          also read the state/config pushes above instead of polling their
    ADI · HSI                     own REST endpoints on a timer.
 ```
@@ -211,7 +211,7 @@ selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps i
 - **Full view (bezel):** the visible page renders in the shell's single `#page-frame` iframe
   (`FRAME_PAGES` — actually `layout-pages.js`'s `CLASSIC_FULL` table — the key is the NAV action,
   the value the route, which is why `pal` maps to `/bdf?pal`, `spd` to `/rtd?spd` and `keys` to `/keybinds`; `wpt`, `rtd`, `sqd`,
-  `mapcfg`, `tgpcfg`, `td`, and `ext` are frame pages the same way). MAP is the base iframe *under*
+  `stat`, `mapcfg`, `tgpcfg`, `td`, and `ext` are frame pages the same way). MAP is the base iframe *under*
   it; MAIN's full view is the shell's own info-box chrome (not a hosted page).
 - **Split view (bezel):** two stacked pane iframes (`/<page>?bare` each). The shell forwards data
   to both.
