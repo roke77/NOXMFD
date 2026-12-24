@@ -1,8 +1,10 @@
 # STAT — Squad status
 
 Every pilot in your squad at a glance: who is flying what, how much fuel they have, and what they
-have left to shoot. Only for the squad leader: STAT appears on [SQD](sqd.md)'s nav row while you lead a
-squad.
+have left to shoot. Only for the squad leader: while you lead a squad, the keys on this page and on
+[SQD](sqd.md) read **MAIN / SQD / STAT**, with the page you're on lit.
+
+![STAT page, one pilot's weapon list open](images/STAT.png)
 
 ## The list
 

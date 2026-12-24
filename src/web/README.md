@@ -33,7 +33,7 @@ src/web/
                            conn-lost-banner.js  .test.js   # disconnect-banner dismiss/re-arm state machine (issue #79)
                            theme-live.js  .test.js        # applies a changed colour theme to every hosted frame (issue #105)
                            ext-nav.js                     # EXT hub's runtime extension-nav plan builder
-                           td-nav.js                      # leader-only nav entries, TD under TGT and STAT under SQD —
+                           td-nav.js                      # the squad leader's TGT/TD and SQD/STAT switches —
                                                            # same shape as ext-nav.js, gated on live squad leadership
                            tgp-marks.js                   # shared TGP mark-light derivation
             layout-sticky.test.js                         # the classic⇄f35 redirect handoff — belongs to neither

@@ -27,9 +27,8 @@
     // docs/doc-page.md) grew NAV.akf etc. to 7 items (NAV.doc to 10), past the budget — mfd.js's
     // mdPaneSlice paginates that group instead.
     //
-    // TGP / RWR / TGT in a split pane each expose their single MAIN back-button on the pane's
-    // top-left slot (L0 for top, physically L3 for bottom); it navigates only that pane. TGT's
-    // filter toggles are clickable inside the pane iframe, so it needs no key labels beyond MAIN.
+    // Every page's first item (MAIN, or the way back) takes the pane's top-left slot (L0 for top,
+    // physically L3 for bottom); it navigates only that pane.
     //
     // The Avionics hub (ADI/AFM/HSI/SYS, docs/adi-hsi-pages.md): MAIN plus the four-way switch,
     // the CFG group's fill below. SYS is the `avn` page; its status tiles are clickable in the pane.
@@ -77,22 +76,19 @@
     wpt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
     rtd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
     spd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
-    // SQD (docs/squadron-transport.md): MAIN, plus a slot for the STAT entry td-nav.js appends while
-    // leading — see tgt below.
-    sqd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 } ],
-    stat: [ { side: 'left', slot: 0 } ],
+    // SQD (docs/squadron-transport.md) and STAT (docs/flight-lead-page.md) — see tgt below.
+    sqd:  [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
+    stat: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
     // MAP's and TGP's own CFG pages get the same single MAIN-equivalent back-button shape, back to
     // the page that reached them (NAV.mapcfg/NAV.tgpcfg).
     mapcfg: [ { side: 'left', slot: 0 } ],
     tgpcfg: [ { side: 'left', slot: 0 } ],
-    // TD (issue #47, docs/target-designator.md) — same single-back-button shape, back to TGT
-    // (NAV.td).
-    td: [ { side: 'left', slot: 0 } ],
-    // TGT and SQD declare 2 slots even though their static NAV lists (nav-model.js) are MAIN alone:
-    // td-nav.js appends TD / STAT to them at runtime while leading a squad, and an entry with no slot
-    // reserved here is dropped with only a console warning (mfd.js's "has no SPLIT_SLOTS entry — not
-    // placed"). split-slots.test.js special-cases both for the same reason.
-    tgt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 } ],
+    // TGT/TD and SQD/STAT declare 3 slots even though their static NAV lists (nav-model.js) hold one
+    // item: while leading a squad td-nav.js gives each a MAIN-plus-pair switch, and an entry with no
+    // slot reserved here is dropped with only a console warning (mfd.js's "has no SPLIT_SLOTS entry —
+    // not placed"). split-slots.test.js special-cases them for the same reason.
+    tgt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
+    td:  [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
     // WPN is a valid split page but places no NAV labels: its MAIN/PREV + NEXT depend on the
     // pane's pagination state, so renderSplitLabels' list branch owns them (NAV.wpn is empty to
     // match).

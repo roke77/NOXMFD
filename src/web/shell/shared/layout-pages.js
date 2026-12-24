@@ -46,7 +46,7 @@
     sqd: '/sqd',
     mapcfg: '/mapcfg',
     tgpcfg: '/tgp#cfg',
-    td: '/td',   // Target Designator (issue #47) — reached from TGT's own nav row, not MAIN
+    td: '/td',   // Target Designator (issue #47) — reached from TGT's switch (td-nav.js), not MAIN
     stat: '/stat',   // squad fuel and munitions (docs/flight-lead-page.md) — reached from SQD's
     // EXT hub (docs/extensions-api.md) — the EXT dispatch's landing page regardless of how many
     // extensions are installed. Its own content distinguishes "none installed" from "pick one

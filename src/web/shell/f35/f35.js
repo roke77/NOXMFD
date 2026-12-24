@@ -1020,7 +1020,7 @@
       page: function () { return currentPage; },
       // This portal's frame window regardless of what page it's showing — unlike cursorWin() below,
       // not gated to PAD_CURSOR_PAGES. Used to identify which portal a page-originated message
-      // (e.source) came from (issue #47 follow-up: TD's DESIGNATE-returns-to-TGT redirect).
+      // (e.source) came from.
       frameWin: function () { return frameWin(); },
       navItems: function () { return [].slice.call(grid.querySelectorAll('.nav-item:not([disabled])')); },
       // docs/page-cursor.md — this portal's frame window, but only while it's showing a page with its
@@ -1982,10 +1982,10 @@
   // re-run every time EXT is clicked (dispatch's 'ext' case) to pick up an extension that
   // registered after this tab loaded.
   const extNavLoaded = ExtNav.load(NAV);
-  // Leader-only nav entries (td-nav.js) — rides the relayed 'sqd-state' push and keeps TGT's TD and
-  // SQD's STAT entries in sync with live squad leadership.
+  // The leader's TGT/TD and SQD/STAT switches (td-nav.js) — rides the relayed 'sqd-state' push and
+  // keeps them in sync with live squad leadership.
   TdNav.start(NAV, function () {
-    portals.forEach(function (p) { if (p.page() === 'tgt' || p.page() === 'sqd') p.refreshNav(); });
+    portals.forEach(function (p) { if (TdNav.PAGES.indexOf(p.page()) !== -1) p.refreshNav(); });
   });
   // Each window keeps its own glass and strip across a reload, and a new window starts from the
   // defaults: sessionStorage is per tab and survives a reload but not a close. Written once on

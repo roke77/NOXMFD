@@ -10,8 +10,9 @@ remaining munitions.
 
 ## Decisions
 
-- **SQD is the hub**, the way TGT is for TD. While the pilot leads a squad, SQD's nav gains `STAT` next to
-  `MAIN`; `STAT`'s own nav is `SQD`, back to the hub.
+- **SQD and STAT are one hub**, like the AVN and CFG pages: while the pilot leads a squad, both carry
+  `MAIN / SQD / STAT` with the current page lit. TGT and TD work the same way (`MAIN / TGT / TD`).
+  Without a squad to lead, SQD and TGT have just `MAIN`.
 - **Leader only.** Members don't see it.
 - **Munitions in grouped columns.** A/A, A/G, bombs and guns; tapping a pilot shows each weapon by name.
   `WeaponSelectors.cs` already classifies weapons this way (`WeaponInfo` flags plus its list of
@@ -82,9 +83,9 @@ one, and fuel would change it constantly.
 most one 2.5 KB local push per second to each display. Drawing one update takes the page 1 to 2 ms. A
 pilot who isn't leading a squad pays nothing.
 
-**Page.** A normal internal page (`docs/src-architecture.md`, "Shell hooks"). `td-nav.js` adds TD
-to TGT's nav while leading; the same code adds `STAT` to SQD's, and redraws an open SQD's labels, since
-that is where a squad is created. The page itself also refuses a non-leader.
+**Page.** A normal internal page (`docs/src-architecture.md`, "Shell hooks"). `td-nav.js` gives
+TGT/TD and SQD/STAT their switches while leading, and redraws an open page's labels, since a squad is
+created on SQD itself. The page itself also refuses a non-leader.
 A pilot with no aircraft, or with no recent fuel report, shows a dash rather than a stale number.
 
 ## In-game checks

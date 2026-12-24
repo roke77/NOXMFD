@@ -1370,11 +1370,11 @@ applyShellOrientation();
 // registered after this tab loaded.
 const extNavLoaded = ExtNav.load(NAV);
 
-// Leader-only nav entries (td-nav.js) — rides the relayed 'sqd-state' push and keeps TGT's TD and
-// SQD's STAT entries in sync with live squad leadership.
+// The leader's TGT/TD and SQD/STAT switches (td-nav.js) — rides the relayed 'sqd-state' push and keeps
+// them in sync with live squad leadership.
 TdNav.start(NAV, function () {
   if (splitMode) renderSplitLabels();
-  else if (currentPage === 'tgt' || currentPage === 'sqd') showPage(currentPage);
+  else if (TdNav.PAGES.indexOf(currentPage) !== -1) showPage(currentPage);
 });
 
 // On pane iframe load, push the latest snapshot for whichever page that pane is
@@ -1916,15 +1916,15 @@ function showPage(name) {
     showFramePage('hsd');
     forwardHsdToFrame(); forwardSysdmgToFrame();
   }
-  // TGT renders in #page-frame too. Its only bezel key is the static MAIN label (NAV.tgt,
-  // placed by the generic sweep above); everything else is clickable in the page. Forward state.
+  // TGT renders in #page-frame too. Its bezel keys are NAV.tgt's (placed by the generic sweep
+  // above); everything else is clickable in the page. Forward state.
   if (name === 'tgt') {
     showFramePage('tgt');
     forwardTgtToFrame();
     forwardTgtTargetsToFrame();
   }
-  // TD (issue #47, docs/target-designator.md) renders in #page-frame too — reached from TGT's own
-  // nav row (NAV.tgt, td-nav.js), not MAIN. Self-driven for squad/assignment state (fetches /squad
+  // TD (issue #47, docs/target-designator.md) renders in #page-frame too — reached from TGT's
+  // switch (td-nav.js), not MAIN. Self-driven for squad/assignment state (fetches /squad
   // and /td-state once on load, and again on its own REFRESH button — no automatic polling); only
   // the live target-row mirror needs forwarding, same slice TGT gets.
   if (name === 'td') {
@@ -1991,7 +1991,7 @@ function showPage(name) {
   // squad-state push (SQD_STATE_PAGES below), and now also the server-players push (RELAY_MESSAGES
   // below) instead of its own 2s /server-players poll.
   if (name === 'sqd') showFramePage('sqd');
-  // STAT (docs/flight-lead-page.md) — reached from SQD's own nav row (td-nav.js), leader only.
+  // STAT (docs/flight-lead-page.md) — reached from SQD's switch (td-nav.js), leader only.
   if (name === 'stat') { showFramePage('stat'); forwardSqdStateToFrame(); forwardStatToFrame(); }
   // LYT (docs/lyt-rework.md) — the layout manager. Fetches its own list and answers to the shell
   // only through 'lyt-act' (message listener), so there is nothing to forward.

@@ -2,17 +2,24 @@
 // fetch/message + mutation glue is deliberately thin and untested here, same convention
 // ext-nav.test.js already uses for its own load()'s fetch glue.
 const assert = require('assert');
-const { leaderNavPlan } = require('./td-nav.js');
-const MAIN = { label: 'MAIN', action: 'main' };
+const { PAGES, leaderNavPlan } = require('./td-nav.js');
+const { NAV } = require('./nav-model.js');
 
-for (const [hub, entry] of [['tgt', { label: 'TD', action: 'td' }], ['sqd', { label: 'STAT', action: 'stat' }]]) {
-  const base = [MAIN];
+const LEADING = {
+  tgt:  ['MAIN', 'TGT*', 'TD'],
+  td:   ['MAIN', 'TGT', 'TD*'],
+  sqd:  ['MAIN', 'SQD*', 'STAT'],
+  stat: ['MAIN', 'SQD', 'STAT*'],
+};
+assert.deepStrictEqual(PAGES, Object.keys(LEADING));
+for (const page of PAGES) {
+  const base = NAV[page], before = JSON.stringify(base);
   // No squad, or a member of one: exactly the static baseline.
-  assert.deepStrictEqual(leaderNavPlan(hub, base, false), [MAIN]);
-  // Leading: the hub's entry after MAIN.
-  assert.deepStrictEqual(leaderNavPlan(hub, base, true), [MAIN, entry]);
-  // The baseline is never mutated, since every later change rebuilds from it.
-  assert.deepStrictEqual(base, [MAIN]);
+  assert.deepStrictEqual(leaderNavPlan(page, base, false), base);
+  // Leading: MAIN plus the pair, the live page marked.
+  assert.deepStrictEqual(leaderNavPlan(page, base, true).map(i => i.label + (i.mark ? '*' : '')), LEADING[page]);
+  // The baseline is never mutated, since it comes back when the squad ends.
+  assert.strictEqual(JSON.stringify(base), before);
 }
 
 console.log('td-nav.test.js: OK');
