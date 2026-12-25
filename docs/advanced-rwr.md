@@ -19,7 +19,10 @@ compares them and shows how long is left to react.
 - **Placement: on the RWR page. The list goes below the scope when the pane is square or taller than wide,
   and beside it only when the pane is wider than tall.** No second page: direction and time stay visible
   together.
-- **Columns: `#`, `TYPE`, `RNG`, `TTI`.** No bearing column; the dart on the scope already shows it.
+- **Columns: `#`, `DIR`, `TYPE`, `RNG`, `TTI`.**
+- **`DIR` is an arrow that points to where the missile is**, relative to the nose like the scope: up is
+  ahead, right is right, down is behind. The scope's darts point at the player, so for the same missile the
+  dart points in and the arrow points out.
 - **Range is 3D**, for the list and for the scope's missile label.
 - **Every range follows the player's Metric/Imperial setting in the game**: `km` or `nm`, one decimal, in
   every `RNG` row and on the scope's missile labels.
@@ -28,8 +31,8 @@ compares them and shows how long is left to react.
 - **At most five rows**, then `+N MORE`. The hidden ones always have the most time left.
 - **While the list is shown, the row number is also drawn on the dart.** 1 is always the next to hit. A
   missile's number changes when the order does, so telemetry needs no missile ID.
-- **The number's background shows how urgent the missile is**, in the row and on the dart, from its TTI (see
-  Color scale).
+- **Color shows how urgent the missile is**, from its TTI: the arrow, and the number's background in the row
+  and on the dart (see Color scale).
 - **While the list is on, its area stays there.** With nothing inbound it reads `NO MISSILES INBOUND`, so
   the scope doesn't move or resize when a missile launches.
 - **The in-cockpit RWR page (`InternalMfdRwrPage.cs`) doesn't get the list.** It is a separate native
@@ -48,7 +51,7 @@ compares them and shows how long is left to react.
 
 ## Color scale
 
-| TTI shown | Number background |
+| TTI shown | Number background and arrow |
 |---|---|
 | 0:08 or less | red, `--no-threat-red` |
 | 0:09 to 0:15 | orange, new token `--no-threat-orange` (`#ff9500`) |
@@ -61,7 +64,7 @@ compares them and shows how long is left to react.
   missile (`AIPilotCombatModes.EvadeModeRadar`). 15 s is a starting value to tune in game.
 - The color uses the rounded seconds the row shows, so it always agrees with the number beside it.
 - The digit is black on every step. Order and TTI carry the same information without color.
-- Only the number changes color. The type, the dart and its label stay red.
+- Only the number and the arrow change color. The type, the dart and its label stay red.
 
 ## The LIST toggle
 
@@ -148,6 +151,8 @@ Web:
 - `mfd.js` and `f35.js`: send `toggle-list`, route the page's report by source and light the label.
 - `rwr.js`: sort once per `mw` message and draw both the darts and the list from that array, so their
   numbers can't disagree. TTIs are compared as whole seconds, so near-equal ones don't swap every frame.
+- `DIR` rotates an inline SVG arrow by the `az` each missile already has in the `mw` message, the angle its
+  dart is drawn at. It needs no new telemetry.
 - `RNG` uses `fmtMwRng`, the formatter the scope's missile label uses, with the `metric` flag each `mw`
   message carries. The list and the scope can't show different units, and a change of the setting in the game
   shows on the next message. Range stays in kilometers until it is formatted.
@@ -166,9 +171,9 @@ horizontal distance for its darts and shows no missile label.
 - `telemetry-source.test.js`: `rng` from the 3D field, TTI passed through.
 - `split-slots.test.js`: `LIST`'s physical key for both panes in every split variant, never the same key as
   `MAIN`.
-- `rwr.test.js`: `RNG` rows in both unit systems, matching the scope label; the list starts hidden and
-  restores a stored choice; order, missiles without a TTI last, ties, the color at each
-  boundary, and the five-row limit with its `+N` count.
+- `rwr.test.js`: the arrow's angle and color; `RNG` rows in both unit systems, matching the
+  scope label; the list starts hidden and restores a stored choice; order, missiles without a TTI last,
+  ties, the color at each boundary, and the five-row limit with its `+N` count.
 
 ## In-game checks
 
@@ -177,6 +182,8 @@ horizontal distance for its darts and shows no missile label.
 - Switching Metric/Imperial in the game changes every `RNG` row and scope label together.
 - Range agrees with the game's own threat list, with a missile well above or below.
 - The numbers on the darts match the rows while the order changes, and don't flicker.
+- Each arrow points at its missile on the scope and turns with it, including through a full turn of the
+  aircraft.
 - The color steps: whether missiles spend useful time in each one. Most are first detected inside 5 km, so a
   fast one can start out red.
 - Eight missiles in a `V_SPLIT` pane, left and right: all five rows stay clear of `LIST`.
