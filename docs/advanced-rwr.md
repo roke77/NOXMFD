@@ -31,8 +31,8 @@ compares them and shows how long is left to react.
 - **At most five rows**, then `+N MORE`. The hidden ones always have the most time left.
 - **While the list is shown, the row number is also drawn on the dart.** 1 is always the next to hit. A
   missile's number changes when the order does, so telemetry needs no missile ID.
-- **Color shows how urgent the missile is**, from its TTI: the arrow, and the number's background in the row
-  and on the dart (see Color scale).
+- **Color shows how urgent the missile is**, from its TTI: the row's arrow, its type, and the number's
+  background in the row and on the dart (see Color scale).
 - **While the list is on, its area stays there.** With nothing inbound it reads `NO MISSILES INBOUND`, so
   the scope doesn't move or resize when a missile launches.
 - **The in-cockpit RWR page (`InternalMfdRwrPage.cs`) doesn't get the list.** It is a separate native
@@ -51,7 +51,7 @@ compares them and shows how long is left to react.
 
 ## Color scale
 
-| TTI shown | Number background and arrow |
+| TTI shown | Number background, arrow and type |
 |---|---|
 | 0:08 or less | red, `--no-threat-red` |
 | 0:09 to 0:15 | orange, new token `--no-threat-orange` (`#ff9500`) |
@@ -64,7 +64,7 @@ compares them and shows how long is left to react.
   missile (`AIPilotCombatModes.EvadeModeRadar`). 15 s is a starting value to tune in game.
 - The color uses the rounded seconds the row shows, so it always agrees with the number beside it.
 - The digit is black on every step. Order and TTI carry the same information without color.
-- Only the number and the arrow change color. The type, the dart and its label stay red.
+- On the scope only the number changes color. The dart and its label stay red.
 
 ## The LIST toggle
 
@@ -171,7 +171,7 @@ horizontal distance for its darts and shows no missile label.
 - `telemetry-source.test.js`: `rng` from the 3D field, TTI passed through.
 - `split-slots.test.js`: `LIST`'s physical key for both panes in every split variant, never the same key as
   `MAIN`.
-- `rwr.test.js`: the arrow's angle and color; `RNG` rows in both unit systems, matching the
+- `rwr.test.js`: the arrow's angle, the row's color; `RNG` rows in both unit systems, matching the
   scope label; the list starts hidden and restores a stored choice; order, missiles without a TTI last,
   ties, the color at each boundary, and the five-row limit with its `+N` count.
 
