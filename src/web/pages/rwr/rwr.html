@@ -13,12 +13,17 @@
   A polar, nose-up scope: a smoked-white mask (rim + two dashed range rings + cardinal ticks +
   ownship caret + heading caret) with contacts drawn as bearing spokes from ownship out to each
   emitter, tier-coloured (grey search / yellow track / red lock), plus an incoming-missile layer.
+  The LIST key adds a table of the incoming missiles below or beside the scope (docs/advanced-rwr.md).
 
   Shell -> page messages (all {mfd:true, ...}):
     'rwr' : { items:[{ az, d, tr, fr, n, k }] } — nose-up plot data (converted by ClientPage).
-    'mw'  : { items:[{ az, rng, st, nb }], metric } — incoming missiles for the launch indicator.
-                                                      rng is always km; metric picks the label's
+    'mw'  : { items:[{ az, rng, st, nb, tti }], metric } — incoming missiles, for the scope and the
+                                                      list. rng is always km; metric picks the
                                                       km/nm display, same convention as HSD/FCR/OBJ.
+                                                      tti (s) is absent when the missile isn't closing.
+    action 'toggle-list' — the LIST key.
+  Page -> shell:
+    'rwr-list' : { on } — whether the list is shown, on load and on every change; lights the key.
 -->
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
@@ -41,9 +46,11 @@
       <g class="rwr-contacts" id="rwr-contacts"></g>
       <g class="rwr-threats" id="rwr-threats"></g>
     </svg>
+    <div class="rwr-list" id="rwr-list"></div>
   </div>
 <script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
 <script src="/assets/services/remote-keybinds.js"></script>
+<script src="/assets/services/tti-format.js"></script>
 <script src="/assets/pages/rwr/rwr.js"></script>
 </body>
 </html>

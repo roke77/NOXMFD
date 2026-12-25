@@ -395,8 +395,9 @@ namespace NOXMFD
             {
                 if (i > 0) sb.Append(',');
                 sb.AppendFormat(CultureInfo.InvariantCulture,
-                    "{{\"x\":{0:0.0},\"z\":{1:0.0},\"st\":\"{2}\",\"nb\":{3:0.0},\"h\":{4:0.0}}}",
-                    items[i].X, items[i].Z, JsonLite.EscapeJson(items[i].Seeker ?? string.Empty), items[i].Notch, items[i].Heading);
+                    "{{\"x\":{0:0.0},\"z\":{1:0.0},\"st\":\"{2}\",\"nb\":{3:0.0},\"h\":{4:0.0},\"r\":{5:0},\"tti\":{6:0.0}}}",
+                    items[i].X, items[i].Z, JsonLite.EscapeJson(items[i].Seeker ?? string.Empty), items[i].Notch, items[i].Heading,
+                    items[i].Range, items[i].Tti);
             }
             return sb.Append(']').ToString();
         }

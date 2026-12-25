@@ -9,7 +9,8 @@
 const assert = require('assert');
 const { NAV } = require('../shared/nav-model.js');
 const { SPLIT_SLOTS, MAP_SPLIT_ORDER, MAP_SPLIT_ORDER_V, MAP_ROUTE_ACTIONS, MAP_WAYPOINT_ACTIONS, mapActionLabel, mapSplitOrder,
-        MAP_FULL_LEFT, MAP_FULL_RIGHT, mapFullRight } = require('./split-slots.js');
+        MAP_FULL_LEFT, MAP_FULL_RIGHT, mapFullRight, rwrListSlot } = require('./split-slots.js');
+const { paneKey } = require('./split-keymap.js');
 const { mainPageSizes, mainPaneSlice, listPaneLayout } = require('./classic-paging.js');
 
 // 'main' and 'map' are documented exceptions (split-slots.js's header comment): both are paginated
@@ -60,6 +61,18 @@ for (const [page, slots] of Object.entries(SPLIT_SLOTS)) {
     assert.ok(s.side === 'left' || s.side === 'right', `${where}.side must be 'left' or 'right', got ${JSON.stringify(s.side)}`);
     assert.ok(Number.isInteger(s.slot) && s.slot >= 0, `${where}.slot must be a non-negative integer, got ${JSON.stringify(s.slot)}`);
   });
+}
+
+// RWR's LIST key: opposite MAIN in every split, in either pane.
+{
+  const keyOf = (variant, pane, s) => { const k = paneKey(variant, pane, s.side, s.slot); return k.bank + k.index; };
+  const main = SPLIT_SLOTS.rwr[0];
+  const expected = { h: ['right0', 'right3'], v: ['left5', 'right5'], vw: ['left5', 'right5'], vwr: ['left5', 'right5'] };
+  Object.keys(expected).forEach(variant => [0, 1].forEach(pane => {
+    const list = keyOf(variant, pane, rwrListSlot(variant));
+    assert.strictEqual(list, expected[variant][pane], `LIST's key, ${variant} pane ${pane}`);
+    assert.notStrictEqual(list, keyOf(variant, pane, main), `LIST and MAIN share a key, ${variant} pane ${pane}`);
+  }));
 }
 
 // MAP_SPLIT_ORDER/MAP_SPLIT_ORDER_V's whole reason to exist (issue #38, WPT-leads-in-v-split

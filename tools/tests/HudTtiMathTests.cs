@@ -44,6 +44,28 @@ namespace NOXMFD.Tests
             Assert.Equal(-1f, HudTtiMath.TimeToImpact(5, 5, 5, 5, 5, 5, 10, 0, 0));
         }
 
+        [Fact]
+        public void Inbound_missile_closing_is_range_over_closing_speed()
+        {
+            // 3-4-5 offset, 5000m, closing straight along it at 500 m/s.
+            Assert.Equal(10f, HudTtiMath.InboundTimeToImpact(3000, 4000, 0, 300, 400, 0), 3);
+        }
+
+        [Theory]
+        [InlineData(-50f)]   // opening
+        [InlineData(0f)]     // holding distance
+        [InlineData(0.5f)]   // too slow to mean anything
+        public void Inbound_missile_that_is_not_closing_has_no_time_to_impact(float closing)
+        {
+            Assert.Equal(-1f, HudTtiMath.InboundTimeToImpact(4000, 0, 0, closing, 0, 0));
+        }
+
+        [Fact]
+        public void Inbound_missile_at_the_players_position_has_no_time_to_impact()
+        {
+            Assert.Equal(-1f, HudTtiMath.InboundTimeToImpact(0, 0, 0, 10, 0, 0));
+        }
+
         [Theory]
         [InlineData(0f, "0:00")]
         [InlineData(7.4f, "0:07")]

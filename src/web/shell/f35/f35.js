@@ -163,6 +163,7 @@
                          // not a MAP relay action, just reusing this generic "post straight to
                          // frameWin()" mechanism the same way rng-in/rng-out already do.
                          'hsd-mode': 'hsd-mode',
+                         'rwr-list': 'toggle-list',   // RWR's missile list (docs/advanced-rwr.md)
                          // DOC's INDX/NEXT/PREV (issue #82) — same self-mapped "post straight to
                          // frameWin()" shape as hsd-mode above.
                          'doc-indx': 'doc-indx', 'doc-next': 'doc-next', 'doc-prev': 'doc-prev' };
@@ -201,6 +202,10 @@
   // WTV/STV stays an explicit-state pair like ARM/SAFE above, so it keeps its own ACTIONS map.
   const TGP_MAN_NAV = [
     { label: 'MAN', action: 'tgp-manual-toggle', cell: { row: 6, col: 1 } },
+  ];
+  // RWR's list toggle, opposite MAIN.
+  const RWR_LIST_NAV = [
+    { label: 'LIST', action: 'rwr-list', cell: { row: 1, col: 2 } },
   ];
   const TGP_VIEW_ACTIONS = { 'tgp-view-stv': true, 'tgp-view-wtv': false };
   const TGP_VIEW_NAV = [
@@ -400,6 +405,7 @@
     let followOn    = false;
     let gridOn      = false;   // corrected as soon as the map reports its real (persisted) state
     let slewOn      = false;   // TGP SLEW armed (issue #103), reported by the map
+    let rwrListOn   = false;   // RWR's missile list shown, reported by the page
     // DOC's own index-vs-image view state (issue #82 follow-up), per portal — page-internal UI
     // state with no game-telemetry equivalent, reported up by doc.js's own 'doc-view' messages
     // (routed to whichever portal's frame sent it, setDocView below), same reasoning as followOn/
@@ -642,6 +648,7 @@
       if (page === 'map') return mapNavItems();
       if (page === 'tgp') return tgpNavItems().concat(TGP_MAN_NAV, TGP_VIEW_NAV, TGP_IR_NAV, TGP_ZOOM_NAV, TGP_STP_NAV, TGP_TRK_NAV, TGP_RST_NAV);
       if (page === 'doc') return docNavItems();
+      if (page === 'rwr') return NAV.rwr.concat(RWR_LIST_NAV);
       const items = (NAV[page] || []).slice();
       if (page !== 'main') return items;
       return items.concat(MAIN_EXTRAS).sort(function (a, b) { return a.label.localeCompare(b.label); });
@@ -676,6 +683,12 @@
     function markSlew() {
       const b = grid.querySelector('.nav-item[data-action="slew"]');
       if (b) b.classList.toggle('blink', slewOn);
+    }
+    // RWR's LIST, same reasoning as GRID.
+    function setRwrList(on) { rwrListOn = on; markRwrList(); }
+    function markRwrList() {
+      const b = grid.querySelector('.nav-item[data-action="rwr-list"]');
+      if (b) b.classList.toggle('on', rwrListOn);
     }
     // DOC's INDX/PREV/NEXT (issue #82 follow-up) only exist in the item set while an image is
     // open, unlike FLW/GRID above (same item, different state) — a full renderNav() is needed to
@@ -965,6 +978,7 @@
       if (currentPage === 'rdr' || currentPage === 'hsd') placeWpnDecorator('rng-out', 'rng-in', 'RANGE');
       markFollow();   // the labels were just rebuilt; re-apply the state to the new FLW
       markGrid();     // ...and the state to the new GRID
+      markRwrList();  // ...and to RWR's new LIST
       markSlew();     // ...and to the new SLEW
       // A decorator wider than its labels widens the column, which moves the labels it sits
       // between, so everything measured off them is placed again.
@@ -1013,6 +1027,7 @@
       setFollow: setFollow,
       setGrid: setGrid,
       setSlew: setSlew,
+      setRwrList: setRwrList,
       setDocView: setDocView,
       setGrips: setGrips,
       // For the SOI cursor: the page this portal shows (to tell a navigating SELECT from an
@@ -1309,6 +1324,12 @@
     // 'slew' (TGP SLEW armed state, issue #103) routes the same way.
     if (m.type === 'slew') {
       livePortals().forEach(function (p) { if (p.isMapWin(e.source)) p.setSlew(!!m.on); });
+      return;
+    }
+
+    // 'rwr-list' (whether that RWR shows its missile list) routes the same way.
+    if (m.type === 'rwr-list') {
+      livePortals().forEach(function (p) { if (p.frameWin() === e.source) p.setRwrList(!!m.on); });
       return;
     }
 

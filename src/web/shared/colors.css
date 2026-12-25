@@ -104,6 +104,7 @@
   --no-threat-white:  #dcdcdc;
   --no-threat-yellow: #ffd21e;
   --no-threat-red:    #ff3b30;
+  --no-threat-orange: #ff9500;   /* RWR list only: the step between yellow and red */
   --no-jam-yellow-rgb: 255, 221, 0;   /* radar jamming: MAP's jam lines, TGP's JAMMED box */
 
   /* Friendly-unit blues, each matching a different game screen: TGT/TD match the game's target

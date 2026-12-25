@@ -281,13 +281,6 @@ const presetUi = createPresetCards({
 
 // ── Selected-target list ──────────────────────────────────────────────────────────────
 
-// "M:SS" — mirrors HudTtiMath.FormatTti (src/plugin/Hud/HudTtiMath.cs) so the web readout matches
-// the native HUD cue's own format exactly.
-function fmtTti(seconds) {
-  const total = Math.round(seconds);
-  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
-}
-
 // Same rounding/normalization MAP's own hover tooltip uses for a contact's heading (map.js).
 function fmtHdg(deg) {
   return Math.round(((deg % 360) + 360) % 360) + '°';

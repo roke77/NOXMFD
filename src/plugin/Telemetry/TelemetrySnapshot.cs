@@ -518,13 +518,15 @@ namespace NOXMFD
         public string Name;  // display label
     }
 
-    // One incoming missile on the RWR. Serialized terse as {x,z,st,nb,h}.
+    // One incoming missile on the RWR. Serialized terse as {x,z,st,nb,h,r,tti}.
     internal struct MwContact
     {
         public float  X, Z;    // missile world position (GlobalPosition, same space as UnitInfo)
         public string Seeker;  // seeker type code (e.g. "ARH", "IR") — short, used as the label
         public float  Notch;   // beam-notch heading (world deg) for radar seekers; -1 = none
         public float  Heading; // missile travel heading (world deg) — orients the map icon
+        public float  Range;   // 3D distance to the player, meters
+        public float  Tti;     // estimated seconds to impact; -1 = not closing or unknown
     }
 
     // One of the player's own AA missiles that has gone pitbull — active-radar seeker locked, no

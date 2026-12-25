@@ -1,6 +1,6 @@
 # Advanced RWR: incoming-missile list
 
-Issue #122. Status: **designed, not built**. Mockups:
+Issue #122. Status: **built, in-game checks pending**. Mockups:
 [Advanced RWR: incoming-missile list](https://claude.ai/artifact/GuuQKyqKzWWXdmBmQ3i6zR) (private canvas;
 the first two rows show `LIST` off and on, the last row the list's states).
 
@@ -107,7 +107,7 @@ no geometry. The scope and the list are centered as one group, and the list rese
 | Classic, full, square window (776×776) | below | 776 → about 540 px (−30%) |
 | Classic, split left/right (487×776) | below | 487 px, unchanged |
 | Classic, split top/bottom (976×387) | beside | 387 px, unchanged |
-| Classic, 2:1 split, wide pane (649×776) | below | 649 → about 520 px (−20%) |
+| Classic, 2:1 split, wide pane (649×776) | below | 649 → about 490 px (−24%) |
 | Classic, 2:1 split, narrow pane (325×776) | below | 325 px, unchanged |
 | F-35, single portal (398×727) | below | 398 px, unchanged |
 | F-35, two merged portals (about 800×727) | beside | 727 → about 540 px (−26%) |
@@ -116,12 +116,12 @@ no geometry. The scope and the list are centered as one group, and the list rese
 margin. Beside the scope it takes all the width the scope leaves. In an `H_SPLIT` the scope starts one label
 width in from the left, clear of `MAIN`.
 
-**In a `V_SPLIT` the rows end above `LIST`.** The pane's bottom key is level with the end of a stacked list. In
-panes clearly taller than wide (`@media (max-aspect-ratio: 9/10)`) the scope and the five rows stay out of the
-bottom tenth of the pane, with tighter rows where needed. `+N MORE` is centered, in every layout, so it can
+**In a pane taller than wide the rows end above the bottom corners.** In a `V_SPLIT` the pane's bottom key,
+`LIST`, is level with the end of a stacked list; on an F-35 portal a merge grip is in the corner. There
+(`@media (max-aspect-ratio: 99/100)`) the scope and the five rows stay out of the bottom tenth of the pane. `+N MORE` is centered, in every layout, so it can
 share that strip with `LIST`.
 
-Panes close to square lose the most, and only while the list is shown. The 2:1 split isn't in the mockups.
+Panes close to square lose the most, and only while the list is shown.
 
 **Labels stay inside the scope.** A missile label near 3 or 9 o'clock runs past the edge of the SVG and is
 cut off in a pane as narrow as the scope. The number on the dart has to be readable, so labels are clamped
