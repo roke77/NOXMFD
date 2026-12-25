@@ -98,8 +98,12 @@ function listHtml(items) {
   if (items.length > MAX_ROWS) out += '<div class="more">+' + (items.length - MAX_ROWS) + ' MORE</div>';
   return out;
 }
+// 'mw' arrives with every telemetry frame, missiles or not, so an unchanged list is left alone.
+var listShown = '';
 function renderList() {
-  if (listOn) document.getElementById('rwr-list').innerHTML = listHtml(mwItems);
+  if (!listOn) return;
+  var html = listHtml(mwItems);
+  if (html !== listShown) document.getElementById('rwr-list').innerHTML = listShown = html;
 }
 // Where a missile's label starts (left edge, centre height) for a dart at mx,my. Kept inside the
 // 1000-unit viewBox, which clips; one pushed sideways would cover its dart, so it goes above it.

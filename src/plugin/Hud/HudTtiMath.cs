@@ -8,7 +8,8 @@ namespace NOXMFD
     // Mirrors the game's own incoming-missile TTI approximation (AIPilotCombatModes.EvadeModeRadar,
     // _scratch/full/): straight-line range over closing speed, floored so a non-closing or
     // barely-closing geometry doesn't produce a huge or negative time. TimeToImpact applies it to our
-    // own outgoing weapon against our own focused target; InboundTimeToImpact to a missile coming at us.
+    // own outgoing weapon against our own focused target. InboundTimeToImpact is for a missile coming
+    // at us, and reports that geometry as -1 instead of flooring it.
     //
     // ponytail: this is the game's own accepted approximation for a maneuvering, guided intercept,
     // not a real prediction — no foresight of a hard turn by either side between frames. Upgrade

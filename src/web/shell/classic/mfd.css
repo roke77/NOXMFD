@@ -604,9 +604,9 @@
   .overlay-item.top { transform: translate(-50%, 0); }
   .overlay-item.bottom { transform: translate(-50%, -100%); }
   /* TGP's own labels sit directly on top of its live picture (docs/tgp-manual-control.md's
-     "Layout placement") rather than beside it, and RWR's on its scope and list — a small translucent pill, the same --no-scrim
-     the page's own stat overlay already uses (tgp.css's .tgp-ov-stat), keeps bold white text
-     readable over a busy/bright patch of video. Added by JS per label (placeTgpNavLabels' own
+     "Layout placement") rather than beside it, and RWR's on its scope and list — a small
+     translucent pill, the same --no-scrim TGP's own stat overlay uses (tgp.css's .tgp-ov-stat),
+     keeps bold white text readable over a bright patch of video or a contact. Added by JS per label (placeTgpNavLabels' own
      labels, renderSplitLabels' 'tgp' branch), not scoped by page name here in CSS, since a split
      pane's OTHER pane can be showing a different page in that very same #overlay. */
   .overlay-item.tgp-scrim {

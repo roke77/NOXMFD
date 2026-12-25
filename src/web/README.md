@@ -204,7 +204,9 @@ not part of the data path; `map.js` owns it (`loadPersistedView` / `savePersiste
 selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps its own
 360-degree range under `noxmfd.hsd.view` and additionally reports it server-side (`hsd.js`'s
 `saveRange()` sends `hsd.set-view`) so the internal cockpit MFD's own HSD pane
-(`InternalMfdHsdPage.cs`, docs/internal-mfd.md) can track the same CEN/DEP mode and range.
+(`InternalMfdHsdPage.cs`, docs/internal-mfd.md) can track the same CEN/DEP mode and range. RWR keeps
+whether its missile list is shown under `noxmfd.rwr.view` and posts `rwr-list` up, which lights the
+shell's LIST label (docs/advanced-rwr.md).
 
 ## Hosting model
 

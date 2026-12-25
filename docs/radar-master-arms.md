@@ -211,7 +211,7 @@ the SET page ([settings-page.md](settings-page.md)), and the binds are spread by
 - **Active-state styling reuses FLW's pattern, not LYT's.** `.overlay-item.on` (CLASSIC) /
   `.nav-item.on` (F-35) is the existing amber-engaged class. FLW is the closer model than LYT because
   it's a *live toggle reflecting mod/game state*, re-applied every relevant re-render
-  (`markFollowLabels`/`markFollow`) rather than a static "current choice" — ARM/SAFE want a
+  (`markToggleLabels`/`markFollow`) rather than a static "current choice" — ARM/SAFE want a
   `markMasterArms()` following that exact shape, run every WPN data tick.
 - **Transport — one new field on the existing `'wpn'` message, a new command mirroring
   `declutter.set`.** `TelemetrySnapshot`/`TelemetryServer` gain `MasterArmsOn` (live state) riding
@@ -286,7 +286,7 @@ the SET page ([settings-page.md](settings-page.md)), and the binds are spread by
    (`CommandDispatcher.cs`, `env.on` idiom); `placeWpnNavLabels()`/`renderSplitLabels()` (`mfd.js`)
    and `f35-wpn-paging.js` place ARM/SAFE unconditionally, alongside MAIN/PREV/NEXT; a
    `markMasterArms()` toggles `.on`/`.nav-item.on` on whichever matches live state, mirroring
-   `markFollowLabels`/`markFollow`; F-35's `canDo()`/`dispatch()` gain a case for the new action.
+   `markToggleLabels`/`markFollow`; F-35's `canDo()`/`dispatch()` gain a case for the new action.
 10. **WPN SAFE overlay** — `wpn.js`/`wpn.css` draw a full-screen X with a centered **SAFE** label
     underneath whenever `masterArmsOn` is false, independent of the ARM/SAFE nav controls above.
 11. **KEY page — "Immersion options" section** — all eight binds and three settings from steps 2

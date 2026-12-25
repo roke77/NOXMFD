@@ -177,8 +177,11 @@ horizontal distance for its darts and shows no missile label.
 
 ## In-game checks
 
-- TTI counts down to about 0 at impact, for radar and IR missiles.
-- `--` appears while a missile is opening, and its row goes away once it loses the lock.
+Confirmed in flight: TTI counts down to about 0 at impact; `--` appears while a missile is opening, and its
+row goes away once it loses the lock.
+
+Still to check:
+
 - Switching Metric/Imperial in the game changes every `RNG` row and scope label together.
 - Range agrees with the game's own threat list, with a missile well above or below.
 - The numbers on the darts match the rows while the order changes, and don't flicker.

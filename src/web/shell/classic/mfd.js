@@ -731,10 +731,7 @@ function renderSplitLabels() {
   renderPaneMainPageInd();   // main-prev/next (mfdButton) calls renderSplitLabels directly, not
                              // refreshFollowIndicator, so the chip needs its own call here too.
   renderSoiCursor();         // same reason: the labels this just rebuilt carry the cursor mark
-  markFollowLabels();        // ...and the FLW label carries the follow state
-  markGridLabels();          // ...and the GRID label carries the grid-overlay state
-  markSlewLabels();          // ...and the SLEW label carries the armed state
-  markRwrListLabels();       // ...and RWR's LIST label carries whether the list is shown
+  markToggleLabels();        // ...and FLW, GRID, SLEW and LIST carry their state
   syncCursorFocus();         // a pane may have paged onto/off MAP under the focused surface
 }
 
@@ -1160,7 +1157,7 @@ function forwardWpnLayoutToFrame() {
 // right[1..4] (weapon rows occupy left[1..5]; right[1..4] are otherwise unused in full-view WPN).
 // Since this whole function reruns every loadout tick (not just on a page change), passing `mark`
 // from the current wpnData.masterArmsOn/combatMode here IS the live update — no separate
-// re-apply-in-place step is needed the way FLW's markFollowLabels needs one (FLW's labels persist
+// re-apply-in-place step is needed the way FLW's markToggleLabels needs one (FLW's labels persist
 // across ticks; WPN's don't).
 // Rebuilding this tears down and recreates every label (see the comment on renderSoiCursor() below),
 // so it's worth skipping when nothing that actually affects the output moved — it otherwise reruns
@@ -1470,7 +1467,7 @@ pageFrame.addEventListener('load', function() {
 // shape), or null when nothing is pinned. indicatorOrder records the chronological order indicators were turned on — the first activated
 // stays at the right edge and later arrivals stack to its left, matching how chips render with
 // flex-direction:row-reverse on #mfd-indicators. (FOLLOW was once a chip here too; it now lights
-// its own FLW label instead — markFollowLabels.)
+// its own FLW label instead — markToggleLabels.)
 const indicatorsEl = document.getElementById('mfd-indicators');
 let pinnedLayout  = null;
 // Map follow state, mirrored from the map iframe(s) via postMessage: one for the full-view map,
@@ -1542,7 +1539,7 @@ function clearPin() {
 
 function indicatorVisible(name) {
   // PINNED shows while the screen matches the pinned arrangement. (FOLLOW is shown on the FLW
-  // label itself — see markFollowLabels.)
+  // label itself — see markToggleLabels.)
   if (name === 'pinned') {
     return pinnedLayout !== null && LayoutPin.sameArrangement(captureArrangement(), pinnedLayout);
   }
@@ -1557,48 +1554,24 @@ function indicatorVisible(name) {
 //
 // Toggles the class in place instead of re-rendering: the labels are rebuilt often (page changes,
 // loadout ticks), and this is called from those same paths.
-function markFollowLabels() {
+//
+// GRID, SLEW and RWR's LIST report the same way. SLEW blinks, so the pilot sees the map is waiting for a
+// click.
+const TOGGLE_LABELS = {
+  flw:        { cls: 'on',    full: function() { return followOn; },  panes: function() { return paneFollowOn; } },
+  grid:       { cls: 'on',    full: function() { return gridOn; },    panes: function() { return paneGridOn; } },
+  slew:       { cls: 'blink', full: function() { return slewOn; },    panes: function() { return paneSlewOn; } },
+  'rwr-list': { cls: 'on',    full: function() { return rwrListOn; }, panes: function() { return paneRwrListOn; } },
+};
+function markToggleLabels() {
   ['left', 'right'].forEach(function(side) {
     (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'flw') return;
-      // In a split each pane's FLW reports its own pane; in full view there is one map.
-      const on = splitMode ? !!paneFollowOn[k.dataset.pane === 'bot' ? 1 : 0] : followOn;
+      const t = TOGGLE_LABELS[k.dataset.action];
+      if (!t) return;
+      // In a split each pane's label reports its own pane; in full view there is one page.
+      const on = splitMode ? !!t.panes()[k.dataset.pane === 'bot' ? 1 : 0] : t.full();
       const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('on', on);
-    });
-  });
-}
-// GRID's twin of markFollowLabels — same "light the label, not a corner chip" reasoning.
-function markGridLabels() {
-  ['left', 'right'].forEach(function(side) {
-    (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'grid') return;
-      const on = splitMode ? !!paneGridOn[k.dataset.pane === 'bot' ? 1 : 0] : gridOn;
-      const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('on', on);
-    });
-  });
-}
-// SLEW's twin of markGridLabels: lit amber while armed, and blinking so the pilot sees the map is
-// waiting for a click.
-function markSlewLabels() {
-  ['left', 'right'].forEach(function(side) {
-    (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'slew') return;
-      const on = splitMode ? !!paneSlewOn[k.dataset.pane === 'bot' ? 1 : 0] : slewOn;
-      const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('blink', on);
-    });
-  });
-}
-// RWR's twin of markGridLabels.
-function markRwrListLabels() {
-  ['left', 'right'].forEach(function(side) {
-    (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'rwr-list') return;
-      const on = splitMode ? !!paneRwrListOn[k.dataset.pane === 'bot' ? 1 : 0] : rwrListOn;
-      const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('on', on);
+      if (el) el.classList.toggle(t.cls, on);
     });
   });
 }
@@ -1618,10 +1591,7 @@ function renderPaneMainPageInd() {
 // Re-apply follow state to the FLW label(s). Called whenever follow state, pane pages, or split
 // mode change — the name is kept because those call sites all mean "follow may have changed".
 function refreshFollowIndicator() {
-  markFollowLabels();
-  markGridLabels();
-  markSlewLabels();
-  markRwrListLabels();
+  markToggleLabels();
   renderIndicators();
   renderPaneMainPageInd();
 }
@@ -2255,7 +2225,7 @@ window.addEventListener('message', function(e) {
     else if (e.source === paneIframes[0].contentWindow) paneRwrListOn[0] = on;
     else if (e.source === paneIframes[1].contentWindow) paneRwrListOn[1] = on;
     else return;
-    markRwrListLabels();
+    markToggleLabels();
   } else if (m.type === 'lyt-act') {
     if (e.source !== pageFrame.contentWindow || currentPage !== 'lyt' || splitMode) return;
     if (m.act === 'classic' || m.act === 'f35') chooseShell(m.act);
