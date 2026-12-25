@@ -9,7 +9,7 @@ and how to build the mod from source.
   [issue](https://github.com/roke77/NOXMFD/issues). Include your game and NO XMFD versions,
   and steps to reproduce for bugs.
 - **Mod-compatibility reports** (a conflict with another BepInEx mod) — open an issue too;
-  see the [README's mod compatibility section](README.md#mod-compatibility) for what to
+  see the [README's compatibility section](README.md#compatibility) for what to
   include.
 - **Security issues** don't go through a public issue — see
   [SECURITY.md](SECURITY.md#verifying-and-reporting).

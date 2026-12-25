@@ -312,6 +312,11 @@ namespace NOXMFD
         // does rather than requiring MAP to poll /rates-config itself.
         public bool MapShowPlayerNames;
 
+        // MAP CFG's "CALLSIGN COLORS" toggle (RatesConfig.MapCallsignColors, issue #116), top-level
+        // for the same reason as MapShowPlayerNames. Units carry `cg` regardless; this only gates
+        // what MAP draws, so flipping it changes no unit data.
+        public bool MapCallsignColors;
+
         // Time.timeSinceLevelLoad — the exact clock the game's own internal MFD radar sweep
         // (TacScreen.ScanRadar: scanLine rotation = sin(t * 0.5 * PI) * 26deg, a 4s period) is
         // driven by. RDR's sweep caret phase-locks to it on its first "radar just turned on" tick,
@@ -640,6 +645,11 @@ namespace NOXMFD
         // own plane (which isn't in this array at all — MAP draws it via a separate own-ship path).
         // MAP renders it in the squad's teal instead of its plain faction color.
         public bool   SquadMember;
+
+        // The pilot's callsign group relative to the viewer's own callsign (issue #116,
+        // PlayerRoster.CallsignGroupOf): same callsign and flight, or same callsign only. None for
+        // everyone else, including any pilot not running NOXMFD. Sent as `cg` only when set.
+        public CallsignGroup CallsignGroup;
 
         // The controlling pilot's display name, for any faction — Aircraft.pilots[0].player.Get-
         // DisplayName, the same call TgpOverlay already uses for a locked target's pilot readout, so

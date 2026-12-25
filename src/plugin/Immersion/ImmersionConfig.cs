@@ -3,8 +3,8 @@ using System.Threading;
 
 namespace NOXMFD
 {
-    // The KEY page's Immersion Options: persisted, hidden from the F1 menu, controlled from the KEY
-    // page instead. The four *OnOnStart defaults are read once per spawn (HarmonyPatches,
+    // The immersion settings: persisted, hidden from the F1 menu, controlled from the SET
+    // page (docs/settings-page.md) instead. The four *OnOnStart defaults are read once per spawn (HarmonyPatches,
     // ImmersionState), so in-flight Radar/Engine toggles are unaffected; HudFiltersOnCombatMode is
     // read on each combat-mode change and BattleDamage on every fast telemetry tick.
     internal static class ImmersionConfig

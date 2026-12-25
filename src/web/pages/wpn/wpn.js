@@ -223,7 +223,7 @@ function renderSelIcon() {
     if (sel !== wpSelIconKey) {
       wpSelIconKey = sel;
       wpSelIconImg.style.visibility = '';
-      wpSelIconImg.src = '/weapon?name=' + encodeURIComponent(sel);
+      retryImage(wpSelIconImg, '/weapon?name=' + encodeURIComponent(sel));
     }
     wpSelIconWrap.classList.add('show');
   } else {
@@ -231,8 +231,8 @@ function renderSelIcon() {
     wpSelIconKey = null;
   }
 }
-wpSelIconImg.onerror = function() { wpSelIconImg.style.visibility = 'hidden'; };
-wpSelIconImg.onload  = function() { wpSelIconImg.style.visibility = ''; };
+wpSelIconImg.addEventListener('error', function() { wpSelIconImg.style.visibility = 'hidden'; });
+wpSelIconImg.addEventListener('load', function() { wpSelIconImg.style.visibility = ''; });
 
 function repositionRows() {
   for (let i = 0; i < wpnItemEls.length; i++) positionRow(i, wpnItemEls[i].item);

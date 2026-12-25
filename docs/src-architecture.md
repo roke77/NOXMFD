@@ -387,6 +387,13 @@ generically), and silently did nothing in the classic shell's full view. **Fixed
 `layout-pages.js` `CLASSIC_FULL` entry is missing either line — run it (or the whole suite,
 `find src -iname '*.test.js' | xargs -n1 node`) after adding a page, before manual browser testing.
 
+**Nav labels, in both layouts.** A page whose content reaches the screen's edges needs its labels
+upright: add it to `isVmainPage` and `LABEL_INSET_PAGES` in `mfd.js` and to `UPRIGHT_LABELS` in
+`f35.js`. `src/web/shell/shared/upright-labels.test.js` fails by name when a shell misses one, and
+lists the pages that keep horizontal labels. Then look at the page, and at every page whose menu
+gained the entry, on `/f35` with four portals and on a 1024px-wide screen: the labels have to clear each
+other and the corner grips, and the page has to fit a portal about 170px wide.
+
 **If the new page opens a live resource of its own** (an `EventSource`, an MJPEG/multipart
 `<img>` stream, a `WebSocket` — anything that stays open past the initial load), add it to
 `STREAMING_FRAME_PAGES` in `mfd.js` and close that resource on the page's own `pagehide`. Leaving

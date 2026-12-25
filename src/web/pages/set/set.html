@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NO XMFD — SETTINGS</title>
+<!--
+  Settings page served at /set (CFG > SET): the mod's plain ON/OFF settings, one lit tile each
+  (docs/settings-page.md). Values come with /keybinds-config, relayed by the shell as
+  keybinds-config-push; a tile POSTs its keybind.set-* command (send-command.js → CommandDispatcher).
+  REMOTE KEYBINDS is the exception: it is this browser's own, kept in localStorage.
+-->
+<link rel="stylesheet" href="/assets/shared/font.css">
+<link rel="stylesheet" href="/assets/shared/theme.css">
+<link rel="stylesheet" href="/assets/shared/lit-panel.css">
+<link rel="stylesheet" href="/assets/pages/set/set.css">
+</head>
+<body>
+
+<div class="set-panel" id="set-panel">
+  <h1 class="set-title">SETTINGS</h1>
+  <div id="set-groups"><!-- built by set.js --></div>
+  <!-- shown while /keybinds-config is unreachable (plugin not running) -->
+  <div class="mfd-empty"><span class="mfd-empty-title">SETTINGS</span>&mdash; UNAVAILABLE &mdash;</div>
+</div>
+
+<script src="/assets/services/send-command.js"></script>
+<script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
+<script src="/assets/services/remote-keybinds.js"></script>
+<script src="/assets/pages/set/set.js"></script>
+</body>
+</html>

@@ -4,7 +4,9 @@ Full-screen tactical map showing friendly/hostile units and your own position. C
 target it; right-click a targeted unit to drop it (or use the **Cursor Deselect**
 [keybind](keybinds.md#pad-cursor)). Your own plane always renders green; while you're in a
 [squad](sqd.md), every other squad member's plane renders in the squad's teal instead of its plain
-friendly/hostile color, so you can spot them at a glance. [MAP CFG](mapcfg.md)'s SHOW PLAYER NAMES
+friendly/hostile color, so you can spot them at a glance. Pilots who share your callsign show in
+gold (your flight) or blue (your package) by default — see [MAP CFG](mapcfg.md)'s CALLSIGN COLORS.
+[MAP CFG](mapcfg.md)'s SHOW PLAYER NAMES
 toggle adds a pilot name label above any player-controlled aircraft — friendly or enemy — wherever
 it's visible as a contact; off by default.
 

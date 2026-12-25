@@ -33,18 +33,16 @@ namespace NOXMFD
         private static ConfigEntry<bool>? _hideTopBoxes;
         private static ConfigEntry<bool>? _hideKillFeed;
 
-        // Top-right readouts: weapon name + ammo (WeaponIndicator) and the countermeasure
-        // count "48 / IR Flares" (CountermeasureIndicator). Both hidden by this one flag.
+        // Weapon name + ammo and the countermeasure count, wherever the game's HUD Weapons setting
+        // puts them. Both hidden by this one flag.
         public static bool HideWeaponAmmo => _hideWeaponAmmo?.Value ?? false;
 
         // Bottom-left corner minimap only (game class: DynamicMap). The full-screen M-key map and
         // the airbase-selection map at spawn are the same object maximized, and stay available.
         public static bool HideMinimap => _hideMinimap?.Value ?? false;
 
-        // The boxed numeric readouts flanking the heading tape: heading (Bearing, "188°"),
-        // airspeed (SpeedGauge, "1km/h") and radar/abs altitude (Altitude, "R[0,0m]").
-        // Only the BOXED copies are hidden (the ones with an assigned 'border' Image); the
-        // borderless boresight-following center readouts and the heading tape itself are kept.
+        // The flight readouts shown on the visor when looking away from the nose (heading, attitude,
+        // speed, altitude). The cockpit-fixed ones seen looking forward are kept.
         public static bool HideTopBoxes => _hideTopBoxes?.Value ?? false;
 
         // The native kill-feed ticker (MessageUI.killFeedText) — hidden once the AKF page replaces
@@ -68,11 +66,11 @@ namespace NOXMFD
         {
             const string section = "HUD Declutter";
             _hideWeaponAmmo = config.Bind(section, "HideWeaponAmmo", false,
-                new ConfigDescription("Hide the top-right weapon name / ammo and countermeasure count readouts.", null, Hidden));
+                new ConfigDescription("Hide the weapon name / ammo and countermeasure count readouts.", null, Hidden));
             _hideMinimap = config.Bind(section, "HideMinimap", false,
                 new ConfigDescription("Hide the bottom-left corner minimap. The full-screen M-key map and airbase-selection map stay available.", null, Hidden));
             _hideTopBoxes = config.Bind(section, "HideTopBoxes", false,
-                new ConfigDescription("Hide the boxed heading / airspeed / altitude readouts flanking the heading tape. The center boresight readouts are kept.", null, Hidden));
+                new ConfigDescription("Hide the flight readouts shown on the visor when looking away from the nose. The readouts around the nose are kept.", null, Hidden));
             _hideKillFeed = config.Bind(section, "HideKillFeed", false,
                 new ConfigDescription("Hide the native kill-feed ticker. The general message feed (join/disconnect/HQ messages) is unaffected.", null, Hidden));
         }

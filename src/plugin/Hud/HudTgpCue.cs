@@ -19,9 +19,6 @@ namespace NOXMFD
         // edge remains the controlling margin when the cue is pinned near a screen boundary.
         private const float EdgeInset = 36f;
 
-        // Same amber family as the WPT heading bug; deliberately distinct from the game's green
-        // centre-view diamond and unit markers when all three overlap.
-        private static readonly Color Amber = new Color(1f, 0.6667f, 0f, 1f);
         private static Font? _font;
 
         private Transform? _iconLayer;
@@ -111,7 +108,7 @@ namespace NOXMFD
             label.alignment = TextAnchor.MiddleCenter;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.color = Amber;
+            label.color = PhysicalHudOverlay.Amber;
             label.raycastTarget = false;
 
             SetVisible(false);
@@ -163,7 +160,7 @@ namespace NOXMFD
 
         private static void ConfigureImage(Image image)
         {
-            image.color = Amber;
+            image.color = PhysicalHudOverlay.Amber;
             image.raycastTarget = false;
         }
 

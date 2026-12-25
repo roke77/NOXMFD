@@ -2,7 +2,8 @@
 
 An MFD page for binding the mod's *extended keybinds*: cockpit functions the game has no native
 keybind for. It is the only keybind UI — the F1 (ConfigurationManager) menu shows none of these
-entries, though the values still persist in the plugin `.cfg`.
+entries. The binds are kept in input layers ([input-layers.md](input-layers.md)); the `.cfg` entries
+are read once, to create the first one.
 
 Reached from **KEY** on MAIN in both layouts. It is a frame-hosted page exactly like HUD — it
 requests the shell's cached configuration, receives later changes through the shell's SSE relay, and
@@ -24,20 +25,22 @@ rail starts collapsed when the pane is 1152px wide or less and follows the width
 name, description and the bound key/button). The button beside it listens for a key or joystick
 button and filters to exactly the binds using it: the key is read in the browser, the joystick
 button by the plugin's search probe (`keybind.arm-joy` with the reserved id `__search__`), which
-publishes it as `lastPress` in `/keybinds-config` instead of writing it into a bind. The column opens with **00 SETTINGS** — one
-tile per plain on/off setting — then the binds in six numbered groups in flight order: 01 Systems,
-02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. Each group has one
-table (one row per function); a section header inside it can carry a note for behaviour shared by
-its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds.js` maps the
+publishes it as `lastPress` in `/keybinds-config` instead of writing it into a bind. The column holds the binds in six
+numbered groups in flight order: 01 Systems, 02 Combat, 03 Sensors, 04 Display Control, 05 Navigation, 06 MFD Setup. The groups are one
+table (one row per function) under a single header that stays at the top while they scroll; a section header inside it can carry a note for behaviour shared by
+its binds (WEAPONS uses it for how the cycle keys work). `GROUPS` in `keybinds-groups.js` maps the
 registry's sections (and a few bind ids, for the Power/Engine/Radar, Master Arm and combat-mode
 pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER group. Axis rows show `AXIS ONLY` in the keyboard column and the axis cell with an
-`INV` toggle in the joystick column; key-only rows show `KEYBOARD ONLY` in the joystick column.
+`INV` toggle in the device columns; key-only rows show `KEYBOARD ONLY` there.
 
 | column | content |
 |---|---|
 | **Function** | the function name with a one-line description beneath it |
 | **Keyboard** | current key; click to capture, `Esc` cancels, `×` clears |
-| **Joystick / HOTAS** | current button as `J<stick> B<button>`; click to arm capture, `×` clears |
+| **One per device** | that device's button as `B<button>`; click to arm capture on that device only, `×` clears |
+
+Every known device has a column, connected or not. The table scrolls sideways; the function, keyboard
+and first device columns are sticky. A header's menu renames, fills, hides or resets its device.
 
 ## The binds
 
@@ -47,8 +50,9 @@ pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER grou
 | Jammer | select + activate the radar jammer; HOLD to jam | held |
 | Jamming Pod | select + activate a weapon-mounted ECM pod (e.g. the Medusa's); HOLD to keep jamming — see below | held |
 | Gear Up / Gear Down | dedicated raise/lower (stock bind is a toggle); no-op if already there, mid-transition, or on the ground | edge |
-| Cycle Guns / Missiles / Bombs / Cargo | select within the class — see below | edge |
+| Cycle Guns / Missiles / Bombs / Cargo / JATO | select within the class — see below | edge |
 | Deploy Cargo | two-stage like the fire keys, but one release per press — see below | edge |
+| Fire JATO | two-stage like the fire keys; one press fires every rocket of the type — see below | edge |
 | Gun Trigger / Weapon Release | two-stage class fire keys — see below | held |
 | Master Arm ON / OFF, Radar ON / OFF, Engine ON / OFF | plain dedicated pairs — see below | edge |
 | A/A / A/G | restrict Cycle Missile to one class; hold either to reset to ALL — see below | held (tap/hold) |
@@ -56,16 +60,17 @@ pairs) onto those groups; a bind it doesn't claim lands in a trailing OTHER grou
 ### Weapon selectors (WeaponSelectors.cs)
 
 Alongside the game's single active-weapon selection, the mod remembers a **gun** choice, a
-**missile-or-bomb** choice, a **jamming pod** choice, and a **cargo** choice ("soft selections", pointing at the
-same aggregated loadout entries the WPN page lists). Classification uses the game's public
-`WeaponInfo` flags: `gun`; `bomb`/`glideBomb`; missiles are the `missile` flag plus flagless
-launched ordnance (rockets carry no flag); `jammer` is a weapon-mounted ECM pod (e.g. the
-Medusa's Radar Jamming Pod — distinct from the airframe `RadarJammer` countermeasure behind
-the "Jammer" keybind above); `cargo`/`troops`/`sling`, or any item on the shared cargo-mount
-station (`WeaponStation.Cargo`), is cargo — checked first, since that station's `WeaponInfo`
-becomes whichever item is next in the bay. The jamming pod has no cycle key —
-same two-stage switch-then-fire model as Gun Trigger/Weapon Release, just one soft selection
-and no need to advance through a list.
+**missile-or-bomb** choice, a **jamming pod** choice, a **cargo** choice, and a **JATO** choice
+("soft selections", pointing at the same aggregated loadout entries the WPN page lists).
+Classification uses the game's public `WeaponInfo` flags: `gun`; `bomb`/`glideBomb`; missiles are
+the `missile` flag plus flagless launched ordnance (rockets carry no flag); `jammer` is a
+weapon-mounted ECM pod (e.g. the Medusa's Radar Jamming Pod — distinct from the airframe
+`RadarJammer` countermeasure behind the "Jammer" keybind above); `cargo`/`troops`/`sling`, or any
+item on the shared cargo-mount station (`WeaponStation.Cargo`), is cargo — checked first, since
+that station's `WeaponInfo` becomes whichever item is next in the bay; `jato` is the booster
+rockets (JATO Rockets for takeoff, JAL Rockets for landing), which set no other class flag. The
+jamming pod has no cycle key — same two-stage switch-then-fire model as Gun Trigger/Weapon
+Release, just one soft selection and no need to advance through a list.
 
 - **Cycle keys select.** With the active weapon in the key's class, each press advances to
   the next entry and makes it active; from another class, the first press recalls the
@@ -79,6 +84,9 @@ and no need to advance through a list.
 - **Deploy Cargo is edge-driven.** Same switch-then-release as the fire keys, but one action per
   press: one vehicle/container, one troop deployment, or one sling hook step
   (deploy → release → retract). Holding never repeats, so a hold can't empty the bay.
+- **Fire JATO is edge-driven.** `WeaponManager.Fire()` ignites every rocket on the active JATO
+  station at once. JATO is outside the missile bucket: Cycle Missiles, Weapon Release and the
+  A/A / A/G modes never touch it. Master Arm OFF blocks it, like every `WeaponManager.Fire()` call.
 - **Selectors follow the pilot.** Selecting a weapon by any means (stock cycle, WPN page
   tap) snaps the matching selector to it, so the fire keys always commit the most recent
   choice. Stale names after an aircraft change fall back to the first of the class.
@@ -89,16 +97,11 @@ and no need to advance through a list.
 
 ### Immersion options (docs/radar-master-arms.md)
 
-The immersion start-state settings are tiles under **00 SETTINGS → ON AT SPAWN**, and their binds
+The immersion settings are on the SET page ([settings-page.md](settings-page.md)), and their binds
 are spread across the groups above (Power/Engine/Radar and Master Arm in 01 Systems, A/A and A/G in
 02 Combat) — see [docs/radar-master-arms.md](radar-master-arms.md) for the full design and known
 limitations (e.g. the dedicated-server gap for Engine).
 
-- **Four settings** (not binds — same shape as **Unfocused Input**): Radar, Engine, Master Arm and
-  Power on start. All default ON (today's behaviour); switch one OFF for the corresponding system to
-  start off on every new aircraft. **HUD By Mode** (INPUT & DISPLAY) makes combat mode drive the HUD page's own
-  filter presets; default OFF. **Battle Damage** (INPUT & DISPLAY) takes FCR/HSD/TGP offline with their
-  systems ([docs/battle-damage.md](battle-damage.md)); default OFF.
 - **Master Arm ON / OFF, Radar ON / OFF, Engine ON / OFF** — plain dedicated pairs, no tap/hold
   (the game already has its own single-toggle bind for Radar/Engine). Master Arm OFF blocks all
   gun/missile/bomb fire, including the stock trigger.
@@ -144,8 +147,9 @@ Capture is split by source, because each side can only see its own input:
   `ignoreInputWhenAppNotInFocus` so the stick stays live with the browser focused, and
   restores both on disarm. Buttons already held at arm time are excluded — a latched
   toggle switch (VPC mode selectors etc.) would otherwise be "captured" instantly; flip it
-  off and on again while armed to bind it deliberately. Each bind pins its own joystick
-  number (`0` = any), so a multi-device HOTAS can spread binds across sticks.
+  off and on again while armed to bind it deliberately. The button is
+  saved on the device whose column was clicked, in the layer shown, so each controller keeps its own
+  ([input-layers.md](input-layers.md)).
 - **Unfocused Input is HOTAS-only.** `ignoreInputWhenAppNotInFocus` is global, so with it off
   Rewired would also read the keyboard from the background and fire the game's key binds while
   the pilot types elsewhere. `Keybinds.MuteBackgroundKeyboard` disables the Rewired keyboard
@@ -153,12 +157,47 @@ Capture is split by source, because each side can only see its own input:
   `enabled` on refocus. It works on the controller, not the maps, so it never fights the game's
   own chat-time map disabling.
 
+## Pressed highlight
+
+A press turns its cell and the function's name amber for a second, then they fade. Only the press counts:
+a HOTAS switch can stay on for good, and its cell would stay amber with it. Each cell with a value
+carries a `data-src` (`key:<key name>`, `<device id>:B<button>` or `<device id>:A<axis>`), and a press is a string in the same form.
+
+- **Keys** come from the page's own `keydown`, and from the shell's document when the page is embedded,
+  because the focus often stays there. A chord's cell takes the press from the bare key's, as in game.
+- **Joystick buttons**, and the bound keys while the game has focus, come from the plugin.
+  `Keybinds.TrackPresses` reads them each frame into `PressedInputs`, but only within a second of the
+  last `GET /keybinds-pressed`, so a closed KEY page costs nothing. The page asks every 100 ms and stops
+  while hidden.
+- **Axes** come from the plugin the same way. One counts as pressed when it has moved by 0.05 on
+  Rewired's -1 to 1 scale, and for a second after that with every 0.01, so its cell stays lit while it
+  moves, ends on the value it stopped at, and a throttle at rest stays dark wherever it is. Where
+  it was is forgotten while no page asks or Rewired ignores the joysticks, and its first three frames
+  after that only set the starting point.
+- **The axis bar.** Each axis press carries its value, before `INV`, in the answer's `"ax"` object. The
+  cell shows it as a bar and a percentage after `INV`: from the middle for Cursor Horizontal/Vertical,
+  from the left end for Cursor Zoom Axis, whose position is the zoom level. The function decides which,
+  because Rewired reports sliders and sticks on the same scale. The page asks every 50 ms while an axis
+  moves, and CSS moves the bar between answers. A pane 860px wide or less shows the bar without the number.
+- **The answer** is `{"seq":N,"on":{"<press>":n}}`: the presses of the last second, each with its own
+  number, and the latest number. The page shows the ones above the last `seq` it saw, so each shows once;
+  the first answer only gives it that number. `"deaf":true` means Rewired is ignoring the joysticks
+  because the game is unfocused with **UNFOCUSED INPUT** off.
+- The page scrolls to a new press only when none of its cells is in view, and not during a capture, a
+  prompt or an open menu. Keys typed in the search box are no presses.
+- In the harness, `GET /__pressed?on=p1:B4,p2:A3=0.42,key:G` presses those once; `&deaf=1` adds that state.
+
+To check in game: a button on each device lights its own column with the browser focused, a switch
+left on lights only when it is switched on, a bound axis shows a bar that follows it while it moves
+and not when the game gets the focus back, a key pressed with the game focused shows on another device's
+browser, and the note appears with **UNFOCUSED INPUT** off.
+
 ## Remote keybind listener
 
-The page also owns the opt-in **LISTEN FOR KEYBINDS (REMOTE)** setting. Unlike the bind registry
-and immersion toggles, this is deliberately per browser: `keybinds.js` stores it in
-`localStorage` under `noxmfd.remoteKeybinds.enabled` and notifies the parent shell with
-`postMessage`, so only that browser begins listening.
+The opt-in **REMOTE KEYBINDS** setting is on the SET page ([settings-page.md](settings-page.md)). It
+is deliberately per browser: `remote-keybinds.js` stores it in `localStorage` under
+`noxmfd.remoteKeybinds.enabled`, and the browser's other documents hear the change from the `storage`
+event. KEY reads it to show the input layer this browser uses.
 
 `src/web/services/remote-keybinds.js` owns one top-level bootstrap fetch, builds keyboard maps from
 the same configured bind ids, and distributes the snapshot to every loaded document. Later changes
@@ -169,36 +208,37 @@ held-state commands instead: `cursor.set` / `cursor.select` and `fire.set`, with
 expiry so a closed tab or lost keyup cannot leave an input stuck on.
 
 `/keybinds-config` also reports `remoteKeybindsSamePc`, computed from the request's remote address
-against loopback and local interface addresses. The KEY page shows a warning when true because the
+against loopback and local interface addresses. The SET page shows a warning when true because the
 game PC already polls the physical keyboard/HOTAS locally; enabling the browser listener on that
 same machine can send the same keypress twice.
 
 ## Export and import
 
-Moves a keybind setup between installs and PCs (a WSO bringing their binds to the game PC) and
-backs one up. **EXPORT** is a plain download link to
-`GET /keybinds-export` (`Keybinds.Export`, format in `KeybindFile.cs`): every bind id with its
-key, joystick button and axis, each with its full `JoystickIdentity`, unset sources left out.
-**IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format, version,
-the 16 KB command limit, how many ids this version knows) and asks before sending it as
-`keybind.import`. `Keybinds.Import` is all or nothing: a bad file or an unknown key name refuses
-it before any value changes. Otherwise each listed bind gets exactly the file's sources, unlisted
-binds keep theirs, the `.cfg` is backed up and saved once (`WriteBatch`), and `RepinJoysticks`
-runs again to move the imported stick numbers to their devices on this PC.
+Moves an input layer between installs and PCs (a WSO bringing their binds to the game PC) and
+backs one up. **EXPORT** is a plain download of `GET /keybinds-export?layer=<id>` (`Keybinds.Export`,
+format in `KeybindFile.cs`, version 2): the layer's name, every bind id with its keyboard key, and every
+device's binds. **IMPORT** reads a picked file in the page, pre-checks it (`keybinds-file.js`: format,
+version, the 16 KB command limit, how many ids this version knows) and asks whether to load it as a new
+layer or over the one shown. It then sends `keybind.import`. `Keybinds.Import` is all or nothing: a bad
+file or an unknown key name refuses it before any value changes. Otherwise each listed bind gets exactly
+the file's key and unlisted binds keep theirs. The devices follow as `inputdevice.import` commands, as
+many in each as the command limit allows; each replaces that device's binds in the layer. A version 1 file
+carries one joystick source per bind instead, which `InputLayerStore.Import` puts on the devices it names.
 
 The import does not apply the Layout Preset duplicate rule (`KeybindConflict`): a file exported
 from a valid setup can't break it, and a hand-edited one only makes two binds share a key.
 
-A remote browser's own keyboard keys (the WSO keeping theirs while the pilot keeps the game PC's)
-are keyboard layers, a separate store: [keyboard-layers.md](keyboard-layers.md). In a layer,
-EXPORT and IMPORT act on that layer, as that doc describes.
+A remote browser can use its own layer (the WSO keeping their keys while the pilot keeps the game's):
+[input-layers.md](input-layers.md).
 
 ## Plumbing
 
 - `GET /keybinds-config` — the bind registry (id, section title, label, description,
-  current key + joy button/stick), the per-section `notes`, which bind is armed for capture, and
-  `remoteKeybindsSamePc` for the remote-listener warning, and the keyboard `layers`
-  ([keyboard-layers.md](keyboard-layers.md)). A standalone page makes one bootstrap
+  current key, and `joy` / `axis`: one entry per device that has it, all from the layer the game uses),
+  that layer's id (`layer`) and every layer with its binds (`layers`), the known devices (`devices`) and the
+  connected ones not known yet (`newDevices`), the per-section `notes`, which bind is armed for capture and
+  on which device (`capturingDevice`), and `remoteKeybindsSamePc` for the remote-listener warning
+  ([input-layers.md](input-layers.md)). A standalone page makes one bootstrap
   request; an embedded page asks its shell for the SSE cache. `SseHub` emits a version-gated
   `keybinds-config` event after any bind,
   capture-state, or immersion-setting change. While joystick/axis capture is armed, the KEY page
@@ -209,11 +249,14 @@ EXPORT and IMPORT act on that layer, as that doc describes.
   the plugin to check whether another bind already uses the value. A clash that doesn't involve a
   Layout Preset (those are refused outright) is held in `Keybinds.PendingConflict` instead of being
   applied, and `/keybinds-config` reports it as `conflict` (`bind`, `label`, `kind`, `key` or
-  `joy`/`button`, `with`: the labels already using it). The page shows a keep both / replace /
+  `button`, `with`: the labels already using it). The page shows a keep both / replace /
   cancel prompt (the shared preset dialog's box and buttons, as the LYT dialogs use) and answers with `keybind.resolve { group }`; a clash nobody answers is dropped after two minutes. Callers that don't send `on` (the LYT
   page's key boxes) keep the old behavior of silently sharing the key.
-- `POST /command`: `keybind.set-key { bind, key }` (`""`/`"None"` clears),
-  `keybind.arm-joy { bind }`, `keybind.cancel-joy`, `keybind.clear-joy { bind }`. Commands
+- `POST /command`: `keybind.set-key { layer, bind, key }` (`""`/`"None"` clears),
+  `keybind.arm-joy { layer, bind, group }`, `keybind.cancel-joy`, `keybind.clear-joy { layer, bind, group }`
+  (`layer` = a layer id, without it the game's; `group` = a device id, without it any connected device),
+  `inputlayer.create` / `.rename` / `.delete` / `.select`, and `inputdevice.rename` / `.hide` / `.reset` /
+  `.assign` / `.release` / `.import`. Commands
   drain on the main thread from `MissionLifecycle.Update` (persistent), so the page works
   at the main menu too.
 - The registry lives in `Keybinds.cs`: one `BindDef` row per function (config entries,
@@ -221,6 +264,7 @@ EXPORT and IMPORT act on that layer, as that doc describes.
   JSON and the change notification all pick it up from the registry.
 - `tools/serve_web.py` carries a stateful mock of the endpoint and commands (including a
   simulated stick capture), so the whole page is drivable in the harness without the game.
+  `GET /__devices?set=normal|all|many|new|asks|none` changes which controllers are connected.
 - Every `config.Bind(section, key, KeyboardShortcut.Empty, ...)` in `Keybinds.cs` uses
   `KeyboardShortcut.Empty`, never a bare `new KeyboardShortcut()` — the latter compiles to an
   `initobj`, which Mono doesn't reliably run the struct's static constructor for (the constructor

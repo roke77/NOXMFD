@@ -106,7 +106,9 @@ runs on Unity's main thread.
   for every visible unit, 10×/sec (`:935`). Units don't move far in
   100 ms at map scale, so this rate is overkill.
 - **`ScanWorld`'s `FindObjectsByType<Unit>`** (`:150`) — the classic
-  expensive call, but gated to 1 Hz, so it's a secondary target.
+  expensive call, but gated to 1 Hz, so it's a secondary target. The scan
+  now copies the game's unit registry instead
+  ([plugin-scan-capture-cost.md](plugin-scan-capture-cost.md)).
 
 ### Browser → RWR & MAP lag
 
@@ -710,8 +712,6 @@ Left as found:
   edits included); not worth it at that size.
 - **`TargetListSelector.CheckExclusions`** runs per unit in the 4 Hz contact scan. Not decompiled
   here, so its cost is unconfirmed; the game calls it per map icon itself.
-- **DIAG98** (issue 98) builds a string with three reflection reads on every snapshot push. It is
-  temporary and goes with the rest of the DIAG98 lines.
 
 ## 2026-10-03 — post-0.69.3 code scan: WPT rework
 

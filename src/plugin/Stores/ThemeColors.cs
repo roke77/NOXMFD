@@ -21,7 +21,7 @@ namespace NOXMFD
             "--no-green-rgb", "--no-white-rgb", "--no-red-rgb", "--no-amber-rgb", "--no-gray-rgb",
             "--no-bg", "--no-panel-border", "--no-ink", "--no-label-rgb",
             // Accents
-            "--no-squad-rgb", "--no-purple-rgb", "--no-blue-rgb", "--no-friendly-blue", "--no-hud-friendly",
+            "--no-squad-rgb", "--no-flight-rgb", "--no-package-rgb", "--no-purple-rgb", "--no-blue-rgb", "--no-friendly-blue", "--no-hud-friendly",
             // Threats
             "--no-threat-white", "--no-threat-yellow", "--no-threat-red", "--no-jam-yellow-rgb",
             // Map & scope symbology
@@ -54,7 +54,7 @@ namespace NOXMFD
             "primary", "instrument", "alert", "caution", "inactive",
             "background", "panel-border", "text-on-highlight", "nav-label",
             // Accents
-            "squad", "mod-controls", "mod-accent", "friendly-tgt-td", "friendly-hud",
+            "squad", "flight", "package", "mod-controls", "mod-accent", "friendly-tgt-td", "friendly-hud",
             // Threats
             "search", "track", "lock", "jamming",
             // Map & scope symbology

@@ -1,11 +1,10 @@
 # KEY
 
-Optional dedicated keybinds for cockpit functions the game has no native bind for, plus a handful
-of settings. Reach it from **MAIN → CFG → KEY**. Each function takes a keyboard/mouse key, a
+Optional dedicated keybinds for cockpit functions the game has no native bind for. Reach it from **MAIN → CFG → KEY**. Each function takes a keyboard/mouse key, a
 joystick/HOTAS button, or both — click a cell on the page and press the key or button to bind it.
-Multi-stick HOTAS setups are supported; each bind remembers which device it came from, so binds
-stay on the right stick when Windows numbers your controllers differently after a restart. Hover a
-joystick cell to see which device it's on; if a bind sits on the wrong stick, bind it again.
+Every controller has its own column, so you can swap sticks, throttles and gamepads, or use several
+at once, without losing any: see [Devices](#devices). A whole set of binds is an
+[input layer](#input-layers), and you can keep several.
 
 The page keeps itself short: a name and a one-line description per function. This manual is where
 the detail lives — what each bind does exactly, and when it does nothing.
@@ -14,11 +13,10 @@ the detail lives — what each bind does exactly, and when it does nothing.
 
 ## The page
 
-- **Header** — the page title and `51 / 76 BOUND`: how many functions have a key, a button or an
+- **Header** — the page title and `51 / 81 BOUND`: how many functions have a key, a button or an
   axis, out of all of them.
 - **Sidebar** — a link for every group, numbered in the order below, with how many of its
   functions are bound and a bar showing it. Its section links jump straight to a sub-section.
-  **SETTINGS** is at the top.
 
   ![Sidebar](images/KEY_SIDEBAR.png)
 
@@ -30,10 +28,12 @@ the detail lives — what each bind does exactly, and when it does nothing.
   ![Collapsed sidebar](images/KEY_SIDEBAR_COLLAPSED.png)
 - **Search** — the box above the list filters it as you type. It matches a function's name, its
   description, and whichever key or button is bound to it, so `gear` finds the gear binds and
-  `j2` finds everything on your second stick. The settings tiles are hidden while you search. To
-  find what a particular key or button does, use [Find by key press](#find-by-key-press).
+  `j2` finds everything on your second stick. The
+  **×** at the right end of the box clears it. To find what a particular key or button does, use
+  [Find by key press](#find-by-key-press).
 - **Narrow displays** — at 860 px or less the descriptions are hidden and the columns tighten, so
-  a phone or a small pane still shows every function and its binds.
+  a phone or a small pane still shows every function and its binds. In the narrowest panes only the function
+  stays in view while you scroll sideways.
 
 ### Find by key press
 
@@ -53,8 +53,7 @@ name, and `SHIFT+G` is a different key from `G`.
   button shows `SHIFT+…` while you hold Shift and the key is still to come.
 - **Joystick / HOTAS** — the game reads the button, so it works while the browser has focus. The
   box fills with the stick and button, such as `J2 B11`. A button already held when you click is
-  ignored, the same as when binding, and a function bound to the same button on "any stick" is
-  found too.
+  ignored, the same as when binding.
 
   ![Searching by a stick button](images/KEY_FIND_JOY.png)
 - **Nothing bound** — the list is empty and says `NO MATCHING FUNCTION`, so that key or button is
@@ -64,55 +63,111 @@ name, and `SHIFT+G` is a different key from `G`.
 - **Cancelling** — `Esc`, or click the button again, stops listening and leaves the box as it was.
   Typing in the box switches back to the ordinary text search.
 
+### See what a button does
+
+Press any bound key or joystick/HOTAS button, or move a bound axis, while KEY is open, with nothing to
+click first: every cell it is bound in turns amber for a moment, with the function's name, and then
+fades. If none of them is on screen, the list scrolls to one. A toggle switch lights up when you switch
+it on, not for as long as it stays on.
+
+- **Nothing lights up** — that key, button or axis isn't bound in the layer shown, or your search is hiding
+  its function.
+- **It still works in the game** — the press does what it is bound to, so don't try Weapon Release in
+  flight unless you mean it.
+- **Joystick on the game PC** — with **UNFOCUSED INPUT** off, joystick buttons and axes light up only
+  while the game has focus. The page says so when that is the case.
+
+An axis shows a bar that follows it while you move it, with its value beside the axis number:
+
+![Moving two axes](images/KEY_AXIS.png)
+
+- **Cursor Horizontal** and **Cursor Vertical** fill from the middle, where the axis is centered. Plus is
+  right, or down.
+- **Cursor Zoom Axis** fills from the left: 0% is zoomed out, 100% zoomed in.
+- The bar already counts **INV**, so switching it flips the bar. Use it to check that an axis goes the way
+  you want, centers at 0% and reaches 100%.
+- A narrow display shows the bar without the number.
+
+### Input layers
+
+An input layer is a complete set of binds: the keyboard keys plus the buttons and axes of every
+device. Keep one per aircraft type, or one per player, and switch between them.
+
+The **INPUT LAYER** picker above the search box shows the layer in use. The table below shows and
+edits that one. Picking another switches the game to it right away.
+
+- **NEW** makes a layer, either a copy of the one shown or empty, and switches to it.
+- **RENAME** and **DELETE** act on the layer shown. The last layer can't be deleted.
+- You can have up to 8. They are saved on the game PC, so every browser sees the same ones.
+- After updating from a version without input layers, everything you had is in **DEFAULT**. Keyboard
+  layers you made there are input layers with the same names, holding only their keyboard keys.
+
+**On another device.** A browser with REMOTE KEYBINDS on (on [SET](settings.md#input--display)) picks its
+own layer, and the page says `THIS BROWSER ONLY`: the game stays on the one it has. That suits a
+two-seat setup, where the pilot's keys and the WSO's are different layers. A function that layer has no
+key for does nothing from that device. The game PC's controllers always use the game's layer.
+
 ### Export and import
 
-**EXPORT**, in the keyboard layer row at the top, saves every keybind (keyboard keys,
-joystick/HOTAS buttons and axes) to a file, `noxmfd-keybinds.json`. Keep it as a backup, or send it
-to another player. Both buttons act on the [keyboard layer](#keyboard-layers) shown.
+**EXPORT** saves the layer shown, keyboard and all devices, to a file such as
+`noxmfd-input-layer-default.json`. Keep it as a backup, or send it to another player.
 
-**IMPORT** loads such a file. Pick it and the page says how many functions it will change before
-anything happens; **IMPORT** applies it, **CANCEL** or `Esc` leaves your keybinds as they were.
+**IMPORT** loads such a file. Pick it and the page lists what is in it before anything happens:
 
-- Every function the file lists gets exactly the file's keybinds, including "not bound".
-  Functions the file doesn't list, such as ones added in a newer version of the mod, keep yours.
-- Joystick/HOTAS binds follow their device: on the PC that made the file they land on the same
-  stick even if it is now numbered differently, and on another PC on a stick of the same model.
-  A bind whose stick isn't connected keeps the file's stick number, so it can answer whichever
-  stick has that number until you bind it again.
-- The keybinds you had before the import are kept as a backup in
-  `BepInEx/config/com.roque.NOXMFD.cfg.bak`, until the next keybind change replaces that backup.
+- **NEW LAYER** adds it as another layer, with the name you give it, and switches to it. Everything you
+  have stays.
+- **REPLACE** puts its binds over the layer shown. Every function the file lists gets exactly the
+  file's key, including "not bound", and each device in the file gets exactly the file's binds.
+  Functions and devices the file doesn't have keep yours.
+- Devices are matched to the same controller, or to one of the same model on another PC. One that isn't
+  connected gets a column and starts working when you plug it in.
+- Files exported by older versions of the mod still import.
 - A file that isn't a keybinds export, or that comes from a newer version of the mod, is refused
   and nothing changes.
 
-### Keyboard layers
+The mod also keeps the state before the last change in `BepInEx/config`, in
+`com.roque.NOXMFD.input-layers.json.bak`.
 
-A second device that sends keybinds to the game (REMOTE KEYBINDS, under
-[Settings](#input--display)) can use its own keyboard keys instead of the game PC's. That suits a
-two-seat setup: the pilot keeps their keys on the game PC, and a WSO on another PC uses theirs.
+### Devices
 
-The **KEYBOARD LAYER** picker above the search box chooses whose keys this browser uses:
-**DEFAULT** (the game PC's keys) or a layer. It is also what the Keyboard column shows and edits.
+Each joystick, throttle or gamepad the mod has seen is a column, whether or not it is plugged in, and
+the same columns are in every layer. Every connected device works at the same time, so there is nothing
+to switch: unplug one and its binds wait for it, plug it back in and they return. One function can
+have a button on each of them.
 
-- **NEW** makes a layer as a copy of the one shown, names it, and picks it for this browser. Pick
-  it the same way on the device that should use it.
-- In a layer, change keys the usual way. A function the layer has no key for does nothing from that
-  device: it doesn't fall back to the game PC's key. A key already used in the layer asks to keep
-  both or replace, as on the game PC.
-- Joystick/HOTAS binds always belong to the game PC and stay editable in any view. SAVE/LOAD
-  LAYOUT keys are shared by every browser and show `SET IN DEFAULT` in a layer.
-- **RENAME** and **DELETE** act on the layer shown. A device using a deleted layer goes back to
-  DEFAULT.
-- Layers are saved on the game PC (`BepInEx/config/com.roque.NOXMFD.key-layers.json`), so clearing
-  a browser's data only forgets which layer it picked. Up to 8 layers.
-- **EXPORT** in a layer saves the same file as on DEFAULT with the layer's keyboard keys in place
-  of the game PC's (`noxmfd-keybinds-<layer>.json`). **IMPORT** in a layer takes only the keyboard
-  keys of the layer's functions from the file; joystick/HOTAS binds and SAVE/LOAD LAYOUT keys in it
-  are left alone. Any keybinds file works in either view.
+The columns are numbered `J1`, `J2` and so on, and the numbers stay the same whatever order Windows
+finds the devices in. When they don't all fit, scroll the table sideways: the function, the keyboard and
+the first device stay in view. An unplugged device's column is dimmed and marked `UNPLUGGED`; its
+binds can be seen and cleared, not set.
+
+Click a column's header for its menu:
+
+- **RENAME** gives the device a name you recognize.
+- **USE BINDS FROM…** gives this device another one's binds. **COPY** gives it the same binds in this
+  layer, and each keeps its own from then on. **SAME DEVICE** is for a controller the mod no longer
+  recognizes, after new firmware for example: its binds in every layer move over. Functions this
+  device already has bound stay as they are.
+- **HIDE** takes the column off the page. The binds are kept, and a connected device's still work.
+  **HIDDEN** in the input layer row lists the hidden devices, with a green dot for a
+  connected one and `UNPLUGGED` for the rest; pick one to show it again. A device you hid while it was
+  unplugged comes back by itself when you plug it in.
+- **RESET** deletes the device's binds, in this layer or in every layer, after asking. The device keeps
+  its column and name. To swap devices, just unplug the old one: its binds are kept.
+
+A controller the mod hasn't seen before is marked `NEW` until you bind something on it.
+
+**…'S BINDS ARE RUNNING ON …** can appear above the search box after updating from a version without
+devices: the mod can't tell whether a controller is the one these binds were made on. They work
+meanwhile. **KEEP** if it is the same controller; **NOT THIS DEVICE** stops them here and keeps them
+for the right one.
+
+Gamepads (Xbox-style) can only be told apart by the order they connect in, so two of them can trade
+binds if you plug them in the other way round.
 
 ## Binding a function
 
-Every row shows its function, then a **KEYBOARD** cell and a **JOYSTICK / HOTAS** cell. An unbound
-cell shows `—`. Click a cell to bind it; a function can have a key, a button, or both.
+Every row shows its function, then a **KEYBOARD** cell and one cell per device. An unbound
+cell shows `—`. Click a cell to bind it; a function can have a key, a button on each device, or both.
 
 ![Binding states, top to bottom: bound, unbound, waiting for a key, a modifier held, waiting for a button, a refused key](images/KEY_BINDING.png)
 
@@ -125,23 +180,23 @@ cell shows `—`. Click a cell to bind it; a function can have a key, a button, 
   is `1` and another is `ALT+1`, Alt+1 fires only the second. With nothing bound to the
   combination, `1` still fires while a modifier is held, so a held key never blocks it. Browser
   shortcuts the browser keeps for itself (Ctrl+W, Ctrl+T, Alt+F4) can't be captured on this page.
-- **Joystick / HOTAS** — click the cell, then press the button; the cell shows `PRESS A BUTTON…`
-  while it waits. The game reads the button, not the browser, and your stick keeps working while
+- **Joystick / HOTAS** — click the cell in the device's column, then press the button on that device;
+  the cell shows `PRESS…` while it waits. The game reads the button, not the browser, and your stick keeps working while
   the browser has focus. Buttons already held when you click are ignored, so a latched toggle
-  switch isn't bound by accident — flip it off and on again to bind it on purpose. The cell shows
-  the stick as well as the button (`J2 B11`), since one button number can exist on several sticks.
-- **Clear** — hover a bound row; an `×` beside the cell clears it.
+  switch isn't bound by accident — flip it off and on again to bind it on purpose. Other devices are
+  ignored while the cell waits.
+- **Clear** — hover a bound row; the `×` in a cell clears it.
 - **Axes** — a few functions (the cursor's horizontal/vertical movement and zoom) take a
   continuous HOTAS axis instead of a button. They show `AXIS ONLY` in the keyboard column; click
-  the joystick cell and move the axis (`MOVE THE AXIS…`). **INV** flips its direction, and lights
+  the device's cell and move the axis (`MOVE AXIS…`). **INV** flips its direction, and lights
   when on.
-- **Keyboard only** — SAVE and LOAD LAYOUT show `KEYBOARD ONLY` in the joystick column: see
+- **Keyboard only** — SAVE and LOAD LAYOUT show `KEYBOARD ONLY` in the device columns: see
   [Layout](#layout).
 
 ### Conflicts
 
-Binding a key or button another function already uses opens a prompt instead of quietly sharing
-it. It names the key or button and lists every function already using it.
+Binding a key or button another function already uses in the same layer (for a button, on the same
+device) opens a prompt instead of quietly sharing it. It names the key or button and lists every function already using it.
 
 ![Key already in use](images/KEY_CONFLICT.png)
 
@@ -163,72 +218,16 @@ counts as a clash on the same stick, or when either function is bound to "any st
 - An unanswered prompt is dropped after two minutes, so it won't be waiting the next time you open
   the page.
 
-## Settings
-
-The first block on the page, **00 SETTINGS**, is a set of lit buttons rather than binds. A lit
-lamp means ON. They sit in two groups.
-
-![Settings](images/KEY_SETTINGS.png)
-
-### Input & Display
-
-- **Unfocused Input** — keeps your HOTAS live while the browser window has focus. Turn it on if
-  you run the display in a browser on the same PC as the game; otherwise the game has to keep
-  focus for the stick to work, and a tap on the browser parks the throttle at its resting value
-  until you click back into the game. A tablet used as an extra monitor (Super Display, spacedesk,
-  Duet) counts as the same PC. Off by default; leave it off for a tablet or phone running its own
-  browser, where the game keeps focus anyway. Only the HOTAS stays live: the game ignores the keyboard while another
-  window has focus, so typing in the browser or a chat app never fires a game key bind.
-- **Remote Keybinds** — lets this browser send the keyboard binds configured on this page back to
-  the game, so a tablet, laptop, or WSO station can operate the same MAP/TGT/SOI/weapon actions
-  without physical access to the game PC. It is off by default and stored per browser. Keep it
-  enabled only on the browser you intend to use for input. If the page detects it is running on
-  the game PC it shows an amber warning under the tile, because the game also receives the same
-  physical keypress and an action can fire twice.
-
-  On the game PC, the game reads keyboard binds only while its own window has focus; a click into a
-  browser there takes the keyboard with it. To use keyboard binds (SOI Next/Prev, say) while a
-  browser on the game PC has focus, turn Remote Keybinds on in that browser. Unfocused Input covers
-  the HOTAS only.
-
-  Keyboard and mouse binds also go quiet while the in-game chat box is open, so typing a message
-  never fires a weapon. HOTAS buttons still work, the same as the game's own binds.
-- **HUD By Mode** — off by default. Turn it on to have switching to A/A or A/G automatically force
-  [HUD](hud.md)'s matching preset (the same NAV/GUN/A2A/A2G/EW/LOG tabs HUD's own mode row
-  applies), restoring whatever you had set yourself on returning to ALL. Pressing an
-  already-active A/A or A/G again re-forces that preset, discarding any HUD tweaks made since it
-  last applied — a quick way to reset back to it without leaving WPN. See
-  [Combat mode](#combat-mode).
-- **Battle Damage** — off by default. Turn it on and an MFD page goes offline when the aircraft
-  system it shows is destroyed: [RDR](rdr.md)'s FCR and HSD show RADAR FAIL when you lose the
-  radar, and [TGP](tgp.md) shows TGP FAIL when you lose the targeting camera. The page goes
-  blank straight away; its bezel labels keep working, so you can still page away. If only the
-  laser designator is lost, TGP keeps its picture and shows LASER FAIL. An aircraft that never
-  had the system shows the page's usual "not available" instead. Respawning or repairing brings
-  the pages back. Every other page (ADI, ENG, HSI, HUD, SYS, MAIN, settings) never fails.
-
-### Immersion Options
-
-The **ON AT SPAWN** group: whether radar, engine, master arm and power start on when you spawn
-into a new aircraft. All four are ON by default, which matches the game's own behavior. Turn any
-of them off for more immersion — that system starts off, and you arm, start or power it up
-yourself.
-
-- **Radar**, **Engine** — start on or off. When you join someone else's server, the engine
-  starts on and switches off a moment later.
-- **Master Arm** — off means guns, missiles and bombs are blocked until you arm.
-- **Power** — off means no in-cockpit HUD until you power up.
-
-The in-flight ON/OFF binds for all four are in [Systems](#systems), so you can flip any of them
-mid-flight too.
-
 ## Systems
 
 ### Power, engine & radar
 
 Plain ON/OFF pairs — **Power ON / Power OFF**, **Engine ON / Engine OFF**, **Radar ON / Radar
-OFF** — on top of the [on-spawn settings](#immersion-options). The game already has a single
+OFF** — on top of the [on-spawn settings](settings.md#on-at-spawn). The game already has a single
 toggle for radar and engine; these set a state instead of flipping it.
+
+**Engine ON** works like the game's own engine key: on a landed cockpit spawn waiting for throttle
+input, it starts the engine and plays the cockpit boot sequence.
 
 **Power OFF** hides the entire in-cockpit HUD — every element, not a subset — simulating no power
 to drive any display or symbology. The mod's own web pages keep working, so a pilot can still fly
@@ -264,11 +263,11 @@ either mode, and bombs only cycle in A/G.
   neither showing lit already means ALL.
 
 [WPN](wpn.md)'s A/A · A/G controls mirror and drive the same state. With
-[HUD By Mode](#input--display) on, the mode also drives the HUD page's preset.
+[HUD By Mode](settings.md#input--display) on, the mode also drives the HUD page's preset.
 
 ### Weapons
 
-- **Cycle guns / missiles / bombs / cargo** — select the last soft-selected weapon of that type, or the
+- **Cycle guns / missiles / bombs / cargo / JATO** — select the last soft-selected weapon of that type, or the
   first in the list; repeated presses cycle to the next one, skipping depleted weapons. Cycling to
   a different type leaves the current one soft-selected.
 - **Gun trigger / Weapon release** — per-class fire keys (hold for continuous fire). If the active
@@ -285,6 +284,11 @@ either mode, and bombs only cycle in A/G.
   troops, or works the sling hook (deploy, release the load, retract) — one action per press.
   With another weapon selected, the first press only switches to cargo; press again to deploy.
   Use **Cycle cargo** to pick which cargo type goes next.
+- **Fire JATO** — fires the booster rockets: JATO Rockets for takeoff, JAL Rockets for landing. All
+  rockets of the selected type fire together. With another weapon selected, the first press only
+  switches to the rockets; press again to fire. Use **Cycle JATO** to pick between the two types,
+  for example to move on to the landing rockets once the takeoff ones are spent. Blocked while Master
+  Arm is off.
 
 ### Countermeasures
 
@@ -384,15 +388,17 @@ to that zoom level; Zoom In/Out still work between axis moves.
 ### PAD cursor
 
 When a display's focused page is interactible — [MAP](map.md), [HUD](hud.md), [TGT](tgt.md),
-[FCR](rdr.md#fcr), [HSD](rdr.md#hsd), [WPT, RTD and SPD](wpt.md), [AKF](akf.md) or [DOC](doc.md) — a crosshair can move over
-it and act on whatever's underneath, the same thing a mouse click or touch tap already does, but
-from the HOTAS, without touching the screen. The green crosshair on the map above is the PAD cursor.
+[FCR](rdr.md#fcr), [HSD](rdr.md#hsd), [WPT, RTD and SPD](wpt.md), [SQD](sqd.md), [STAT](stat.md),
+[TD](td.md), [AKF](akf.md) or [DOC](doc.md) — a crosshair can move over it and act on whatever's
+underneath, the same thing a mouse click or touch tap already does, but from the HOTAS, without
+touching the screen. The green crosshair on the map above is the PAD cursor.
 
 - **Cursor Up/Down/Left/Right** (or a bound analog axis) slews it.
 - **Cursor Select** picks whatever it's over: a contact on MAP, a toggle on HUD, a filter or
   target row on TGT (holding it also mirrors that page's own long-press action, where it has one),
-  a waypoint row or button on WPT, a file name on DOC, or the density toggle on AKF (holding it over AKF's pane divider
-  drags the split instead, and a tap there while collapsed restores it). On TGT specifically, after
+  a waypoint row or button on WPT, a file name on DOC, a pilot on STAT, or the density toggle on AKF
+  (holding it over AKF's pane divider drags the split instead, and a tap there while collapsed
+  restores it). On TGT specifically, after
   Next/Previous Target, Select instead deselects the focused row directly until the cursor moves
   again — see [Target list](#target-list) above.
 - On **FCR** or **HSD**, Select locks whichever contact the cursor is nearest to — like MAP, it
@@ -402,7 +408,8 @@ from the HOTAS, without touching the screen. The green crosshair on the map abov
   cluster of contacts apart to pick them out individually; hold again to zoom back out.
 - **Cursor Deselect** — MAP/FCR/HSD only: removes whichever locked contact the cursor is nearest to.
   No effect on any other page.
-- **Zoom In/Out** zoom the MAP view as usual, or scroll the page up/down on HUD/TGT.
+- **Zoom In/Out** zoom the MAP view as usual, or scroll the page up/down on HUD, TGT, TD, WPT, SQD
+  and STAT.
 - On MAP, pushing the cursor against the edge with FLW off pans the view to reveal more terrain.
 
 It only acts on whichever display currently has both SOI focus and one of these pages open.
@@ -446,7 +453,8 @@ which also drives [manual TGP camera](tgp.md#manual-camera-control) zoom.
 ![Layout binds](images/KEY_LAYOUT.png)
 
 No joystick/HOTAS for these two — whichever browser window has keyboard focus when the key is
-pressed is the one that acts, and the key you set here applies to every connected browser. They can
+pressed is the one that acts, and the key you set here applies to every connected browser. A browser
+with [its own input layer](#input-layers) uses that layer's keys. They can
 also be set on [the LYT page](layouts.md#the-lyt-page), under KEYBINDS.
 
 ### Layout Presets

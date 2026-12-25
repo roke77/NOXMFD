@@ -93,6 +93,7 @@ namespace NOXMFD
             // MAP CFG's "SHOW PLAYER NAMES" toggle (TelemetrySnapshot.MapShowPlayerNames) — top-level
             // for the same reason as metric above.
             sb.Append("\"showPlayerNames\":").Append(JsonBool(s.MapShowPlayerNames)).Append(',');
+            sb.Append("\"callsignColors\":").Append(JsonBool(s.MapCallsignColors)).Append(',');
             // weaponManager.GetTargetList()'s own order (TargetFocus.cs) — lets TGT sort its own
             // selected-target list to match, so it visibly walks in the same order Next/Previous
             // steps focus through, rather than the list's own (unrelated) contact-scan order.
@@ -667,6 +668,8 @@ namespace NOXMFD
                     sb.Append(",\"psn\":\"").Append(JsonLite.EscapeJson(u.PilotSteamName)).Append('"');
                 // TGT-filtered (UnitInfo.Excluded) — only when set, same reasoning as psn above.
                 if (u.Excluded) sb.Append(",\"ex\":1");
+                // Callsign group (UnitInfo.CallsignGroup) — only when set, same reasoning.
+                if (u.CallsignGroup != CallsignGroup.None) sb.Append(",\"cg\":").Append((int)u.CallsignGroup);
                 sb.Append('}');
             }
             return sb.Append(']').ToString();

@@ -93,6 +93,10 @@ namespace NOXMFD
             // makes that documented behavior actually happen instead of waiting for a reader that no
             // longer exists.
             PlayerRoster.Refresh();
+            // Same reason: these cached states are otherwise rebuilt only by the reader's 1 Hz scan, so
+            // SQD and STAT would show the finished mission's aircraft, fuel and munitions as live.
+            SquadStatusStore.Clear();
+            Squad.RebuildState();
             Plugin.Log?.LogInfo("Mission ended -> telemetry reader OFF.");
         }
     }

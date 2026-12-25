@@ -4,6 +4,7 @@ using System.Reflection;
 using NuclearOption.Networking;
 using NuclearOption.SavedMission;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace NOXMFD
 {
@@ -13,7 +14,7 @@ namespace NOXMFD
         // page's TLM slider, so PushSnapshot's fast group — own-ship, weapons, RWR/MW, TGT,
         // BDF/PAL — moves together.
         internal static float FastInterval = 0.1f; // 10 Hz — position / speed
-        private const  float SlowInterval  = 1.0f; // 1 Hz  — world scan + map metadata (FindObjectsByType is expensive)
+        private const  float SlowInterval  = 1.0f; // 1 Hz  — world scan + map metadata
         // Not a const either: RatesConfig.SetContactHz (rates.set group "contact", MAP CFG page's
         // own CONTACTS slider) writes this live, independently of FastHz above.
         internal static float ContactInterval = 0.25f; // 4 Hz default — MAP/RDR/HSD contacts are expensive and don't need 10 Hz
@@ -38,7 +39,8 @@ namespace NOXMFD
         private readonly List<string> _failureScratch = new List<string>();
 
         // Cached unit list from the 1 Hz scan; positions are sampled into contact snapshots at 4 Hz.
-        private Unit[] _units = Array.Empty<Unit>();
+        private readonly List<Unit> _units = new List<Unit>();
+        private readonly HashSet<Unit> _unitsSeen = new HashSet<Unit>();
 
         // Contacts are rebuilt at 4 Hz, then reused by the fast snapshots. Own-ship, RWR, and MW stay
         // on FastInterval; full unit, radar, and HSD datalink contact lists are visually fine at map
@@ -61,8 +63,7 @@ namespace NOXMFD
         // source, Radar.IsJammed() doesn't remember it — so we hook every radar-equipped unit once
         // and remember its last jammer. Radar.IsJammed() (polled fresh each scan) gates whether a
         // unit is CURRENTLY jammed; _jammedBy just answers "by whom" once it is.
-        // Hooked units are never unhooked (a despawned unit's entry just sits inert) — bounded by
-        // total units spawned in one mission, not worth pruning for a HOTAS MFD mod.
+        // Never unsubscribed: Unit.OnDestroy clears onJam itself. DropDestroyedUnits removes the entries.
         private readonly HashSet<Unit> _jamHooked = new HashSet<Unit>();
         private readonly Dictionary<Unit, Unit> _jammedBy = new Dictionary<Unit, Unit>();
 
@@ -77,7 +78,7 @@ namespace NOXMFD
         // position already freezes once a datalink track goes stale (TrackingInfo.GetPosition()
         // keeps returning lastKnownPosition), but heading was still read live every frame, which
         // could reveal a maneuver the faction's tracking database no longer actually knows about.
-        // Same unpruned-cache tradeoff as _jammedBy above.
+        // DropDestroyedUnits removes the entries of destroyed units.
         private readonly Dictionary<Unit, float> _lastHeading = new Dictionary<Unit, float>();
 
         // fresh: true while the contact should track the unit's live heading (friendly, actively
@@ -246,6 +247,9 @@ namespace NOXMFD
                 // A lock only changes on select/deselect, so 1 Hz is ample, same reasoning as the
                 // roster refresh above.
                 try { SquadTargets.Tick(); } catch (Exception ex) { StepGuard.Failed("SquadTargets.Tick", ex); }
+                // Squad fuel and munitions for the leader's STAT page (docs/flight-lead-page.md). Cleared on
+                // a failure: dashes are safer there than old numbers that look current.
+                try { SquadStatus.Tick(); } catch (Exception ex) { SquadStatusStore.Clear(); StepGuard.Failed("SquadStatus.Tick", ex); }
             }
 
             if (_fastTimer >= FastInterval)
@@ -266,13 +270,17 @@ namespace NOXMFD
 
         private void ScanWorld()
         {
-            Unit[] units = UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
-            _units = units;
+            // Copied, not aliased: the game edits its registry as units spawn and die, while _units is
+            // read between scans. It can list a unit twice: a client that joins after a building was
+            // destroyed registers it on join and again when it is repaired.
+            _units.Clear();
+            _unitsSeen.Clear();
+            foreach (Unit u in UnitRegistry.allUnits)
+                if (u != null && u.gameObject.activeInHierarchy && _unitsSeen.Add(u)) _units.Add(u);
 
             int iconBudget = AssetCapture.IconsPerScan;
-            foreach (Unit u in units)
+            foreach (Unit u in _units)
             {
-                if (u == null) continue;
                 // Pre-extract each unit type's map icon (a few per scan so it doesn't hitch).
                 if (iconBudget > 0 && _assets.TryCaptureIcon(u.definition)) iconBudget--;
                 // Remember who last jammed this unit's radar (see _jammedBy declaration).
@@ -282,6 +290,8 @@ namespace NOXMFD
                     u.onJam += e => _jammedBy[jammed] = e.jammingUnit;
                 }
             }
+
+            DropDestroyedUnits();
 
             _assets.CaptureMissileWarningIcon();   // one-time: the real missile-warning sprite for the MAP page
             _assets.TryCaptureVehicleTypeIcons();  // one-time per type: the TGT page's vehicle-filter icons
@@ -327,6 +337,7 @@ namespace NOXMFD
                 _assets.TryCaptureCmIcons(ac);
                 _assets.TryLogPartLayout(ac);
                 _assets.TryLogWeaponInfo(ac);
+                _assets.UpdateFailureIndicators(ac);   // before the capture, whose log line lists them
                 _assets.TryCaptureAirframe(ac);
                 _assets.TryCaptureFrontalSilhouette(ac);
                 var pylonStates = _assets.ReadFrontalMarkerStates(ac);
@@ -546,15 +557,37 @@ namespace NOXMFD
             ammo = total; max = totalMax;
         }
 
-        // PowerSupply.maxCharge is private; cache the FieldInfo and read it via reflection.
+        // A private field a game update renamed or removed. Logged once each, so a tile that went dark
+        // can be traced to its cause.
+        private static readonly HashSet<string> _warnedMissing = new HashSet<string>();
+        private static void WarnMissing(string member, string effect)
+        {
+            if (_warnedMissing.Add(member))
+                Plugin.Log?.LogWarning($"[NOXMFD] {member} not found in this game version; {effect}.");
+        }
+
+        // Capacity is the airframe's own maxCharge plus whatever mounted capacitors add, both private;
+        // cache the FieldInfos and read them via reflection.
         private static FieldInfo? _powerMaxField;
+        private static FieldInfo? _powerExtraField;
         private static float GetEwMaxKJ(PowerSupply ps)
         {
             if (ps == null) return -1f;
             if (_powerMaxField == null)
                 _powerMaxField = typeof(PowerSupply).GetField("maxCharge", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_powerMaxField == null) return -1f;
-            try { return _powerMaxField.GetValue(ps) is float f ? f : -1f; }
+            if (_powerExtraField == null)
+                _powerExtraField = typeof(PowerSupply).GetField("extraCapacitance", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_powerExtraField == null) WarnMissing("PowerSupply.extraCapacitance", "EW maximum leaves out mounted capacitors");
+            if (_powerMaxField == null)
+            {
+                WarnMissing("PowerSupply.maxCharge", "EW maximum is unavailable");
+                return -1f;
+            }
+            try
+            {
+                if (!(_powerMaxField.GetValue(ps) is float max)) return -1f;
+                return _powerExtraField?.GetValue(ps) is float extra ? max + extra : max;
+            }
             catch { return -1f; }
         }
 
@@ -567,7 +600,11 @@ namespace NOXMFD
             if (wm == null) return false;
             if (_gunsLinkedField == null)
                 _gunsLinkedField = typeof(WeaponManager).GetField("gunsLinked", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_gunsLinkedField == null) return false;
+            if (_gunsLinkedField == null)
+            {
+                WarnMissing("WeaponManager.gunsLinked", "the GUNS tile stays off");
+                return false;
+            }
             try { return _gunsLinkedField.GetValue(wm) is bool b && b; }
             catch { return false; }
         }
@@ -582,44 +619,22 @@ namespace NOXMFD
             return hud != null && hud.turretAutoControl;
         }
 
-        // NightVision.nightVisActive is private on the (HUD-wide) singleton; reflect it (cached).
-        private static FieldInfo? _nvgActiveField;
+        // NightVision keeps no flag of its own: it is on while its private post-processing Volume is
+        // enabled. Reflect the Volume (cached).
+        private static FieldInfo? _nvgVolumeField;
         private static bool GetNightVisionActive()
         {
             NightVision nv = NightVision.i;
             if (nv == null) return false;
-            if (_nvgActiveField == null)
-                _nvgActiveField = typeof(NightVision).GetField("nightVisActive", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (_nvgActiveField == null) return false;
-            try { return _nvgActiveField.GetValue(nv) is bool b && b; }
-            catch { return false; }
-        }
-
-        // DIAG98 (issue 98, temporary): raw game state behind the GEAR/GUNS/NVG tiles, read the same
-        // way the snapshot reads it. Remove with the other DIAG98 lines.
-        private static FieldInfo? _nvgSelectedField;
-        private static string? _diag98Last;
-        internal static string Diag98State(Aircraft ac)
-        {
-            try
+            if (_nvgVolumeField == null)
+                _nvgVolumeField = typeof(NightVision).GetField("postProcessing", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_nvgVolumeField == null)
             {
-                WeaponManager? wm = ac.weaponManager;
-                NightVision nv = NightVision.i;
-                if (_nvgActiveField == null)
-                    _nvgActiveField = typeof(NightVision).GetField("nightVisActive", BindingFlags.NonPublic | BindingFlags.Instance);
-                if (_nvgSelectedField == null)
-                    _nvgSelectedField = typeof(NightVision).GetField("nightVisSelected", BindingFlags.NonPublic | BindingFlags.Instance);
-                if (_gunsLinkedField == null)
-                    _gunsLinkedField = typeof(WeaponManager).GetField("gunsLinked", BindingFlags.NonPublic | BindingFlags.Instance);
-                string guns = wm == null ? "wm=null"
-                    : _gunsLinkedField == null ? "gunsLinked=FIELD-MISSING"
-                    : $"gunsLinked={_gunsLinkedField.GetValue(wm)} multiGuns={wm.HasMultipleGuns()}";
-                string nvg = nv == null ? "nvg=NO-INSTANCE"
-                    : $"nvgSelected={(_nvgSelectedField == null ? "FIELD-MISSING" : _nvgSelectedField.GetValue(nv))} " +
-                      $"nvgActive={(_nvgActiveField == null ? "FIELD-MISSING" : _nvgActiveField.GetValue(nv))} nvgId={nv.GetInstanceID()}";
-                return $"gearDeployed={ac.gearDeployed} gearState={ac.gearState} {guns} {nvg} cursor={CursorManager.GetFlags()}";
+                WarnMissing("NightVision.postProcessing", "the NVG tile stays off");
+                return false;
             }
-            catch (Exception ex) { return "diag threw: " + ex; }
+            try { return _nvgVolumeField.GetValue(nv) is Volume v && v != null && v.enabled; }
+            catch { return false; }
         }
 
         // Nav-light state is Aircraft.navLights (private) -> NavLights.isOn (private); reflect both
@@ -730,7 +745,7 @@ namespace NOXMFD
                 System.Collections.IList? list = CmReflection.GetStations(mgr);
                 if (list == null || list.Count == 0) return 0;
 
-                int idx = mgr.activeIndex;
+                int idx = mgr.activeIndex ?? -1;   // null = none selected
                 if (idx < 0 || idx >= list.Count) return 0;
 
                 object station = list[idx];
@@ -903,10 +918,6 @@ namespace NOXMFD
 
             var factionOverride = IconColorRegistry.FactionOverride;
 
-            // DIAG98: log the tiles' game state and the values sent, whenever either changes.
-            string diag98 = $"state {Diag98State(aircraft)} | sent gear={aircraft.gearDeployed} guns={GetGunsLinked(wm)} nvg={GetNightVisionActive()}";
-            if (diag98 != _diag98Last) { _diag98Last = diag98; Plugin.Log?.LogInfo("[NOXMFD] DIAG98 " + diag98); }
-
             TelemetryServer.Push(new TelemetrySnapshot
             {
                 Valid          = true,
@@ -1027,6 +1038,7 @@ namespace NOXMFD
                 Pitbull        = _cachedPitbull,
                 RdrMetric      = rdrMetric,
                 MapShowPlayerNames = RatesConfig.MapShowPlayerNames,
+                MapCallsignColors = RatesConfig.MapCallsignColors,
                 RdrLevelTime   = rdrLevelTime,
                 TgtPresent     = tgtOk,
                 TgtLaser       = tgtOk && tgtSel != null && tgtSel.toggleLaser      != null && tgtSel.toggleLaser.status,
@@ -1662,7 +1674,7 @@ namespace NOXMFD
 
         // Returns the names of all currently-active failure indicators (e.g. "L ENG FIRE",
         // "FUEL LOW"). The cached list of GameObjects comes from StatusDisplay's
-        // failureIndicators field captured at airframe-capture time; the game flips activeSelf
+        // failureIndicators field, re-read for each new aircraft; the game flips activeSelf
         // on the matching GO when an IReportDamage event fires.
         private string[] BuildFailures()
         {
@@ -1809,6 +1821,7 @@ namespace NOXMFD
                     Datalink = datalink,
                     Stale    = stale,
                     SquadMember = PlayerRoster.IsSquadAircraft(u.persistentID.Id),
+                    CallsignGroup = PlayerRoster.CallsignGroupOf(u.persistentID.Id),
                     PilotName = pilotName,
                     PilotSteamName = pilotSteamName,
                     HasDetail = hasDetail,
@@ -1834,6 +1847,26 @@ namespace NOXMFD
             if (_jammedBy.TryGetValue(u, out Unit source) && source != null && !source.disabled)
                 jammedBy = source.persistentID.Id;
             return true;
+        }
+
+        // Destroyed units compare equal to null but stay in the caches keyed by them, so without this a
+        // long mission keeps every unit it ever spawned.
+        private readonly List<Unit> _destroyedScratch = new List<Unit>();
+        private void DropDestroyedUnits()
+        {
+            _jamHooked.RemoveWhere(u => u == null);
+            DropDestroyedKeys(_jammedBy);
+            DropDestroyedKeys(_lastHeading);
+        }
+
+        // Two passes because a Dictionary can't be modified while it is enumerated.
+        private void DropDestroyedKeys<T>(Dictionary<Unit, T> map)
+        {
+            _destroyedScratch.Clear();
+            foreach (Unit u in map.Keys)
+                if (u == null) _destroyedScratch.Add(u!);
+            foreach (Unit u in _destroyedScratch) map.Remove(u);
+            _destroyedScratch.Clear();
         }
 
         private void OnDestroy()

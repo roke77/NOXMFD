@@ -119,19 +119,13 @@ namespace NOXMFD
             return false;
         }
 
-        // Cheap up-front check for HudSquadTargetMark.cs — lets it skip walking every native HUD
-        // marker on a frame where nobody (leader or any other member) has anything locked at all,
-        // which is the common case: outside a squad entirely, or in one where nobody's targeting
-        // anything right now.
-        internal static bool HasAnyRemoteTargets(bool isLeader)
+        // Every unit id the leader or another member has locked, so HudSquadTargetMark.cs looks up only
+        // those native markers instead of walking all of them.
+        internal static void CollectTargets(bool isLeader, HashSet<uint> into)
         {
-            if (isLeader)
-            {
-                if (_selfIds.Count > 0) return true;
-                foreach (var kv in _memberIds) if (kv.Value.Count > 0) return true;
-                return false;
-            }
-            return _relayedLeaderIds.Count > 0 || _relayedOtherIds.Count > 0;
+            into.UnionWith(isLeader ? _selfIds : _relayedLeaderIds);
+            if (!isLeader) into.UnionWith(_relayedOtherIds);
+            else foreach (var kv in _memberIds) into.UnionWith(kv.Value);
         }
 
         // ── Squad lifecycle ──────────────────────────────────────────────────────────

@@ -1,5 +1,8 @@
 # HUD: squad target marks
 
+> On Nuclear Option 0.35 this draws on the 3D HUD, which replaces the canvas objects described below.
+> See [no-0.35-compat.md](no-0.35-compat.md#the-3d-hud) for the current implementation.
+
 [Issue #49](https://github.com/roke77/NOXMFD/issues/49).
 
 ## Status

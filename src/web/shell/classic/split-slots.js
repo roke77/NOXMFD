@@ -27,9 +27,8 @@
     // docs/doc-page.md) grew NAV.akf etc. to 7 items (NAV.doc to 10), past the budget — mfd.js's
     // mdPaneSlice paginates that group instead.
     //
-    // TGP / RWR / TGT in a split pane each expose their single MAIN back-button on the pane's
-    // top-left slot (L0 for top, physically L3 for bottom); it navigates only that pane. TGT's
-    // filter toggles are clickable inside the pane iframe, so it needs no key labels beyond MAIN.
+    // Every page's first item (MAIN, or the way back) takes the pane's top-left slot (L0 for top,
+    // physically L3 for bottom); it navigates only that pane.
     //
     // The Avionics hub (ADI/AFM/HSI/SYS, docs/adi-hsi-pages.md): MAIN plus the four-way switch,
     // the CFG group's fill below. SYS is the `avn` page; its status tiles are clickable in the pane.
@@ -56,32 +55,31 @@
     // this list doesn't need to change if NAV.hsd's own item order does — only its length matters.
     rdr: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 } ],
     hsd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 }, { side: 'right', slot: 2 } ],
-    // CFG group: MAIN/HUD/KEY/LYT/UI switch directly between each other, the same left-then-right
-    // fill as AKF/BDF/PAL/MIS/OBJ (see the header comment above) with five items: three on the left,
-    // two on the right. Index-aligned with NAV.hud/NAV.keys/NAV.ui.
-    hud:   [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 } ],
-    keys:  [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 } ],
-    ui:    [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 } ],
+    // CFG group: MAIN/HUD/KEY/LYT/SET/UI switch directly between each other, the same left-then-right
+    // fill as AKF/BDF/PAL/MIS/OBJ (see the header comment above) with six items: three on the left,
+    // three on the right. Index-aligned with NAV.hud/NAV.keys/NAV.set/NAV.ui.
+    hud:   [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 }, { side: 'right', slot: 2 } ],
+    keys:  [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 }, { side: 'right', slot: 2 } ],
+    set:   [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 }, { side: 'right', slot: 2 } ],
+    ui:    [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 }, { side: 'right', slot: 1 }, { side: 'right', slot: 2 } ],
     // WPT/RTD/SPD: MAP back plus the three-way switch, three on the left and one on the right,
     // the CFG group's fill. Index-aligned with NAV.wpt/NAV.rtd/NAV.spd.
     wpt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
     rtd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
     spd: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 }, { side: 'right', slot: 0 } ],
-    // SQD (docs/squadron-transport.md), same single-back-button shape as WPT above.
-    sqd: [ { side: 'left', slot: 0 } ],
+    // SQD (docs/squadron-transport.md) and STAT (docs/flight-lead-page.md) — see tgt below.
+    sqd:  [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
+    stat: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
     // MAP's and TGP's own CFG pages get the same single MAIN-equivalent back-button shape, back to
     // the page that reached them (NAV.mapcfg/NAV.tgpcfg).
     mapcfg: [ { side: 'left', slot: 0 } ],
     tgpcfg: [ { side: 'left', slot: 0 } ],
-    // TD (issue #47, docs/target-designator.md) — same single-back-button shape, back to TGT
-    // (NAV.td).
-    td: [ { side: 'left', slot: 0 } ],
-    // TGT declares 2 slots even though its static NAV.tgt (nav-model.js) is MAIN alone: td-nav.js
-    // appends a live TD entry to NAV.tgt at runtime once a squad exists, something no other split
-    // page does — without slot 1 reserved here, that append had nowhere to land and silently
-    // dropped (mfd.js's own "has no SPLIT_SLOTS entry — not placed" warning, never surfaced because
-    // nothing was watching the console). split-slots.test.js special-cases 'tgt' for the same reason.
-    tgt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 } ],
+    // TGT/TD and SQD/STAT declare 3 slots even though their static NAV lists (nav-model.js) hold one
+    // item: while leading a squad td-nav.js gives each a MAIN-plus-pair switch, and an entry with no
+    // slot reserved here is dropped with only a console warning (mfd.js's "has no SPLIT_SLOTS entry —
+    // not placed"). split-slots.test.js special-cases them for the same reason.
+    tgt: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
+    td:  [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 }, { side: 'left', slot: 2 } ],
     // WPN is a valid split page but places no NAV labels: its MAIN/PREV + NEXT depend on the
     // pane's pagination state, so renderSplitLabels' list branch owns them (NAV.wpn is empty to
     // match).

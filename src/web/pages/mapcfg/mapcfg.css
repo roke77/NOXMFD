@@ -66,6 +66,9 @@ html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; 
 
 .mcfg-name { font-size: 14px; letter-spacing: 1px; color: var(--no-green); }
 .mcfg-desc { font-size: 10px; letter-spacing: 0.5px; color: var(--no-green-dim); margin-top: 3px; }
+.mcfg-hint { font-size: 10px; letter-spacing: 0.5px; color: var(--no-amber); margin-top: 5px; }
+.mcfg-flight  { color: var(--no-flight); }
+.mcfg-package { color: var(--no-package); }
 
 .mcfg-slider-row {
   display: flex;
@@ -129,6 +132,7 @@ html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; 
   color: var(--no-amber);
 }
 
+#mcfg-callsign-colors,
 #mcfg-show-player-names {
   display: flex;
   align-items: center;

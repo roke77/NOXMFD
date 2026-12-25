@@ -126,6 +126,9 @@ free.
 
 ## Nav visibility
 
+**Superseded** by "Leader only" in the rework below: TGT and TD share a `MAIN / TGT / TD` switch, for the
+squad leader only, pushed rather than polled. The original design:
+
 TD only appears in TGT's own nav row while the pilot is in a squad (leader or member) — the "New TD
 sub-page under TGT" scope item. `nav-model.js`'s `NAV.tgt` keeps a static `[MAIN]`-only baseline;
 `src/web/shell/shared/td-nav.js` (mirrors `ext-nav.js`'s "presence discovered at runtime" shape)
@@ -227,8 +230,9 @@ column. DESIGNATE sends only the waiting (CHANGED/UNSENT) members, including an 
 withdraws that member's pending designation. CLEAR keeps `sent`, so cleared columns read CHANGED
 until the next DESIGNATE.
 
-**Leader only.** `td-nav.js` adds the TD nav item only for `role === 'leader'`; the page itself
-shows a notice to anyone else. The member view (table, AQUIRE, member REFRESH/CLEAR) is removed.
+**Leader only.** `td-nav.js` gives TGT and TD a shared `MAIN / TGT / TD` switch only for
+`role === 'leader'`, redrawn the moment leadership changes; the page itself shows a notice to anyone
+else. The member view (table, AQUIRE, member REFRESH/CLEAR) is removed.
 
 **Member: the TGT dock.** A pending designation (`TdStore.designated`) shows as an amber bar
 absolutely positioned at the bottom of `.tgt-list`, layered over rows, sticky header and scrollbar

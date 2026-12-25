@@ -253,6 +253,41 @@ public sealed class WeaponSelectorLogicTests
             loadout, WeaponSelectorBucket.Release, WeaponSelectorCombatMode.All, softName: null));
     }
 
+    [Fact]
+    public void JatoBucket_CyclesOnlyJatoAndIgnoresCombatMode()
+    {
+        WeaponSelectorLoadoutItem[] loadout =
+        [
+            Jato("JATO Rockets", 2),
+            Missile("AGM-48", 2),
+            Jato("JAL Rockets", 2),
+        ];
+
+        WeaponSelectorCycleResult result = WeaponSelectorLogic.Cycle(
+            loadout,
+            WeaponSelectorBucket.Jato,
+            WeaponSelectorCombatMode.AirToAir,
+            currentName: "JATO Rockets",
+            softName: "JATO Rockets");
+
+        Assert.Equal("JAL Rockets", result.TargetName);
+    }
+
+    [Fact]
+    public void MissileAndReleaseBuckets_ExcludeJato()
+    {
+        WeaponSelectorLoadoutItem[] loadout =
+        [
+            Jato("JATO Rockets", 2),
+            Missile("AGM-48", 2),
+        ];
+
+        Assert.Equal("AGM-48", WeaponSelectorLogic.FirstAvailable(
+            loadout, WeaponSelectorBucket.Missile, WeaponSelectorCombatMode.All));
+        Assert.Equal("AGM-48", WeaponSelectorLogic.Effective(
+            loadout, WeaponSelectorBucket.Release, WeaponSelectorCombatMode.All, softName: "JATO Rockets"));
+    }
+
     private static WeaponSelectorLoadoutItem Gun(string name, int ammo) =>
         new(name, WeaponSelectorRole.Gun, ammo);
 
@@ -264,4 +299,7 @@ public sealed class WeaponSelectorLogicTests
 
     private static WeaponSelectorLoadoutItem Cargo(string name, int ammo) =>
         new(name, WeaponSelectorRole.Cargo, ammo);
+
+    private static WeaponSelectorLoadoutItem Jato(string name, int ammo) =>
+        new(name, WeaponSelectorRole.Jato, ammo);
 }

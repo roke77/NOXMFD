@@ -30,11 +30,12 @@ namespace NOXMFD
                                 // wpt.* : route/waypoint/steer-point display name
                                 // preset.save / preset.rename : preset name
                                 // rates.set TGP resolution/quality groups: their stable wire names
-                                // rates.set (group "tgpSuppressNative" / "mapShowPlayerNames") : "on" | anything else
+                                // rates.set (group "tgpSuppressNative" / "mapShowPlayerNames" / "mapCallsignColors") : "on" | anything else
                                 // soi.page : the page name the reported pane is showing
         public string? group;  // tgt.set / tgt.only : "faction" | "category" | "vehicle"
                                 // combat-mode.set : "all" | "aa" | "ag"
                                 // keybind.resolve : "keep" | "replace" | "cancel"
+                                // keybind.arm-* / clear-* / set-axis-invert : device id ("" = any)
                                 // avn.toggle : "gear" | "radar" | "guns" | "eng" | "assist" | "nvg" |
                                 //              "lights" | "turret"
         public int    index;   // tgt.set / tgt.only : toggle index within the group
@@ -64,6 +65,7 @@ namespace NOXMFD
                                 // sqd.favorite-callsign : true = pin, false = unpin
         public string? bind;   // keybind.* : BindDef id ("flares", "gear-up", ...)
                                 // wpt.* : route or steer-point id ("" = clear selection)
+        public string? layer;  // keybind.* / inputdevice.* : the input layer an edit belongs to ("" = the game's)
         public string? key;    // keybind.set-key : Unity KeyCode name ("" or "None" clears)
                                 // tgt.sort : "" (lock order) | "n" | "src" | "r"
         public string? cid;    // soi.panes / soi.page / soi.include / ext.view : which instance is reporting
@@ -109,6 +111,7 @@ namespace NOXMFD
                 { "weapon.select",   WeaponSelect },
                 { "weapon.cycle",    WeaponCycle },
                 { "weapon.deploy-cargo", WeaponDeployCargo },
+                { "weapon.fire-jato", WeaponFireJato },
                 { "cm.deploy",       CountermeasureDeploy },
                 { "gear.set",        GearSet },
                 { "tgt.set",         TgtSet },
@@ -125,7 +128,6 @@ namespace NOXMFD
                 { "declutter.set",   DeclutterSet },
                 { "avn.toggle",      AvnToggle },
                 { "avn.set",         AvnSet },
-                { "diag.log",        DiagLog },   // DIAG98
                 // MAP CFG's and TGP CFG's controls. The old tgpQuality group remains a resolution
                 // alias so an older page can still switch between native and the mirror feed.
                 { "rates.set",       e => {
@@ -135,6 +137,7 @@ namespace NOXMFD
                     else if (e.group == "tgpJpegQuality") RatesConfig.SetTgpJpegQuality(e.wname ?? "mid");
                     else if (e.group == "tgpSuppressNative") RatesConfig.SetTgpSuppressNative(e.wname == "on" || e.on);
                     else if (e.group == "mapShowPlayerNames") RatesConfig.SetMapShowPlayerNames(e.wname == "on" || e.on);
+                    else if (e.group == "mapCallsignColors") RatesConfig.SetMapCallsignColors(e.wname == "on" || e.on);
                     else RatesConfig.SetFastHz(e.hz);
                 } },
                 { "master-arms.set", e => ImmersionState.MasterArmsOn = e.on },
@@ -239,30 +242,35 @@ namespace NOXMFD
                         "ag" => CombatMode.AirToGround,
                         _    => CombatMode.All,
                     }) },
-                { "keybind.set-key",    e => Log("set-key",    e.bind, Keybinds.SetKeyBind(e.bind ?? string.Empty, e.key ?? string.Empty, e.on)) },
-                { "keybind.arm-joy",    e => Log("arm-joy",    e.bind, Keybinds.ArmJoyCapture(e.bind ?? string.Empty, e.on)) },
+                // `layer` is the input layer an edit belongs to ("" = the game's), `group` the device.
+                { "keybind.set-key",    e => Log("set-key",    e.bind, Keybinds.SetKeyBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.key ?? string.Empty, e.on)) },
+                { "keybind.arm-joy",    e => Log("arm-joy",    e.bind, Keybinds.ArmJoyCapture(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group ?? string.Empty, e.on)) },
                 { "keybind.resolve",    e => Log("resolve",    e.bind, Keybinds.ResolveConflict(e.group ?? string.Empty)) },
                 { "keybind.cancel-joy", e => Keybinds.CancelJoyCapture() },
-                { "keybind.clear-joy",  e => Log("clear-joy",  e.bind, Keybinds.ClearJoyBind(e.bind ?? string.Empty)) },
+                { "keybind.clear-joy",  e => Log("clear-joy",  e.bind, Keybinds.ClearJoyBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group)) },
                 // Analog axis capture/clear/invert — the MAP cursor's Horizontal/Vertical rows only;
                 // same arm/cancel/clear shape as the joystick-button commands above.
-                { "keybind.arm-axis",       e => Log("arm-axis",       e.bind, Keybinds.ArmAxisCapture(e.bind ?? string.Empty)) },
+                { "keybind.arm-axis",       e => Log("arm-axis",       e.bind, Keybinds.ArmAxisCapture(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group ?? string.Empty)) },
                 { "keybind.cancel-axis",    e => Keybinds.CancelAxisCapture() },
-                { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.bind ?? string.Empty)) },
-                { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.bind ?? string.Empty, e.on)) },
-                { "keybind.import",          e => Keybinds.Import(e.text) },   // logs its own refusal reason
-                // Keyboard layers for remote browsers (docs/keyboard-layers.md, KeyLayerStore): `group`
-                // is the layer id, which the browser picks on create.
-                { "keylayer.create",  e => Log("layer-create",  e.group, KeyLayerStore.Create(e.group, e.wname, e.text)) },
-                { "keylayer.rename",  e => Log("layer-rename",  e.group, KeyLayerStore.Rename(e.group, e.wname)) },
-                { "keylayer.delete",  e => Log("layer-delete",  e.group, KeyLayerStore.Delete(e.group)) },
-                { "keylayer.set-key", e => Log("layer-set-key", e.bind,  KeyLayerStore.SetKey(e.group, e.bind, e.key)) },
-                { "keylayer.import",  e => Log("layer-import",  e.group, KeyLayerStore.Import(e.group, e.text)) },
-                // Input-while-unfocused toggle — the /keybinds page's first entry, not a bind (no
-                // key/joy/axis source of its own).
+                { "keybind.clear-axis",     e => Log("clear-axis",     e.bind, Keybinds.ClearAxisBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group)) },
+                { "keybind.set-axis-invert", e => Log("set-axis-invert", e.bind, Keybinds.SetAxisInvert(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group, e.on)) },
+                { "keybind.import",          e => Log("import", e.layer, Keybinds.Import(e.layer ?? string.Empty, e.text)) },   // names a bad file's fault itself
+                // Input layers and the devices in them (docs/input-layers.md, InputLayerStore). `group` is
+                // the layer id, which the browser picks on create, or the device id; `text` the layer to
+                // copy, or a connected device's key; assign's `on` = copy, reset's = every layer.
+                { "inputlayer.create",  e => Log("layer-create",  e.group, InputLayerStore.Create(e.group, e.wname, e.text)) },
+                { "inputlayer.rename",  e => Log("layer-rename",  e.group, InputLayerStore.RenameLayer(e.group, e.wname)) },
+                { "inputlayer.delete",  e => Log("layer-delete",  e.group, InputLayerStore.DeleteLayer(e.group)) },
+                { "inputlayer.select",  e => Log("layer-select",  e.group, InputLayerStore.SelectLayer(e.group)) },
+                { "inputdevice.rename",  e => Log("device-rename",  e.group, InputLayerStore.Rename(e.group, e.wname)) },
+                { "inputdevice.hide",    e => Log("device-hide",    e.group, InputLayerStore.Hide(e.group, e.on)) },
+                { "inputdevice.reset",   e => Log("device-reset",   e.group, InputLayerStore.Reset(e.layer, e.group, e.on)) },
+                { "inputdevice.assign",  e => Log("device-assign",  e.group, InputLayerStore.Assign(e.layer, e.group, e.text, e.on)) },
+                { "inputdevice.release", e => Log("device-release", e.group, InputLayerStore.Release(e.group)) },
+                { "inputdevice.import",  e => { if (!InputLayerStore.ImportDevices(e.layer, e.text, out string error)) Plugin.Log?.LogWarning($"[NOXMFD] device import refused: {error}."); } },
+                // The SET page's ON/OFF settings (docs/settings-page.md): input while unfocused first.
                 { "keybind.set-bg-input", e => Keybinds.SetBackgroundInput(e.on) },
-                // Immersion start-state toggles — the KEY page's other non-bind rows, same shape as
-                // keybind.set-bg-input.
+                // Immersion start-state settings.
                 { "keybind.set-radar-on-start",       e => ImmersionConfig.SetRadarOnOnStart(e.on) },
                 { "keybind.set-engine-on-start",      e => ImmersionConfig.SetEngineOnOnStart(e.on) },
                 { "keybind.set-master-arms-on-start", e => ImmersionConfig.SetMasterArmsOnOnStart(e.on) },
@@ -646,6 +654,7 @@ namespace NOXMFD
                 case "missiles": WeaponSelectors.CycleMissile(ac); break;
                 case "bombs":    WeaponSelectors.CycleBomb(ac);    break;
                 case "cargo":    WeaponSelectors.CycleCargo(ac);   break;
+                case "jato":     WeaponSelectors.CycleJato(ac);    break;
                 default:
                     Plugin.Log?.LogInfo($"[NOXMFD] weapon.cycle: unknown group '{env.group}' — ignored.");
                     break;
@@ -655,6 +664,11 @@ namespace NOXMFD
         private static void WeaponDeployCargo(CommandEnvelope env)
         {
             if (LocalAircraft("weapon.deploy-cargo", out Aircraft ac)) WeaponSelectors.DeployCargo(ac);
+        }
+
+        private static void WeaponFireJato(CommandEnvelope env)
+        {
+            if (LocalAircraft("weapon.fire-jato", out Aircraft ac)) WeaponSelectors.FireJato(ac);
         }
 
         private static void CountermeasureDeploy(CommandEnvelope env)
@@ -1006,8 +1020,8 @@ namespace NOXMFD
         }
 
         // The mod's OWN HudDeclutter flags (HudDeclutterConfig), not the game's HUDOptions. env.group
-        // is "weapon" (top-right weapon/ammo/CM cluster), "minimap" (bottom-left corner map), "boxes"
-        // (boxed heading/speed/alt readouts) or "feed" (native kill-feed ticker).
+        // is "weapon" (weapon/ammo/CM readouts), "minimap" (bottom-left corner map), "boxes"
+        // (the flight readouts that follow the head onto the visor) or "feed" (native kill-feed ticker).
         // Writing the ConfigEntry persists it and fires SettingChanged, so the in-game F1 checkbox
         // follows; HudDeclutter reads the flag each tick and hides/restores within ~0.5s (the minimap
         // within a frame), so there's nothing to apply here. env.on is the desired HIDE state.
@@ -1038,17 +1052,16 @@ namespace NOXMFD
             GameManager.GetLocalAircraft(out Aircraft ac);
             if (ac == null || ac.disabled)
             {
-                Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group}: no live aircraft (null={ac == null}) — ignored.");
+                Plugin.Log?.LogInfo($"[NOXMFD] avn.toggle {env.group}: no live aircraft — ignored.");
                 return;
             }
-            Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group} before: radarAlt={ac.radarAlt:0.00} {TelemetryReader.Diag98State(ac)}");
 
             switch (env.group)
             {
                 case "gear":   Keybinds.DriveGear(ac, up: true, down: true); break;
                 case "radar":  ac.CmdToggleRadar(); break;
                 case "guns":   ac.weaponManager?.ToggleGunsLinked(); break;
-                case "eng":    ac.CmdToggleIgnition(); break;
+                case "eng":    ImmersionState.ToggleIgnition(ac); break;
                 case "assist": ac.TogglePitchLimiter(); break;
                 case "nvg":    NightVision.Toggle(); break;
                 case "lights": ac.ToggleNavLights(); break;
@@ -1058,19 +1071,6 @@ namespace NOXMFD
                     return;
             }
             Plugin.Log?.LogInfo($"[NOXMFD] avn.toggle {env.group}.");
-            // NVG only applies on NightVision's next Update, so its after-state shows in the reader's
-            // DIAG98 state line instead.
-            Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 avn.toggle {env.group} after: {TelemetryReader.Diag98State(ac)}");
-        }
-
-        // DIAG98 (issue 98, temporary): what a browser's GEAR/GUNS/NVG icons received and painted,
-        // so one BepInEx log covers game → telemetry → icon. Remove with the other DIAG98 lines.
-        // The text comes from any LAN client, so it is capped before it reaches the log.
-        private static void DiagLog(CommandEnvelope env)
-        {
-            string text = env.group ?? "";
-            if (text.Length > 200) text = text.Substring(0, 200);
-            Plugin.Log?.LogInfo($"[NOXMFD] DIAG98 web: {text}");
         }
 
         private static void AvnSet(CommandEnvelope env)

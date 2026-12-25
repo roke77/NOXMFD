@@ -1,0 +1,60 @@
+/* SET page (CFG > SET): groups of lit ON/OFF tiles. The lamp, colours and press feedback of a tile
+   come from shared/lit-panel.css (.lit), as on HUD and TGT. */
+
+html, body { height: 100%; margin: 0; }
+
+.set-panel {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--page-top) 14px 18px;
+  max-width: calc(1100px + 2 * 14px);   /* HUD's: the padding counts toward it */
+  margin: 0 auto;
+  font-family: var(--no-font);
+  scrollbar-width: thin;
+  scrollbar-color: var(--no-gray) transparent;
+}
+.set-panel::-webkit-scrollbar { width: 6px; height: 6px; }
+.set-panel::-webkit-scrollbar-track { background: transparent; }
+.set-panel::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
+
+/* The title sits over a rule, like TGT's header (tgt.css .tgt-head). */
+.set-title {
+  margin: 0;
+  padding-bottom: var(--page-head-gap);
+  border-bottom: 1px solid var(--no-green-dark);
+  font-size: var(--page-title-size);
+  font-weight: normal;
+  letter-spacing: var(--page-title-tracking);
+  color: var(--no-green);
+}
+
+.set-group { padding-top: 20px; }
+.set-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 10px; }
+.set-heading { margin: 0; font-size: 12px; font-weight: normal; letter-spacing: 0.35em; color: var(--no-white-dim); }
+.set-note { font-size: 11px; color: var(--no-text-faint); }
+
+/* Four to a row at full width; 240px fits the longest label. */
+.set-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px 12px; }
+.set-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.set-tile { --lamp-w: 3.4em; width: 100%; height: 84px; gap: 14px; padding: 0 12px; font-size: 15px; }
+.set-tile::before { height: 0.3em; }
+.set-tile .lbl { display: flex; align-items: center; gap: 12px; white-space: nowrap; letter-spacing: 3px; }
+.set-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.set-desc { padding: 0 2px; font-size: 11px; line-height: 1.45; color: var(--no-white-dim); }
+.set-warning { padding: 0 2px; font-size: 11px; line-height: 1.45; color: var(--no-amber); }
+
+/* Nothing is drawn until the first values arrive: a tile showing the wrong state is worse than none. */
+#set-groups, .set-panel .mfd-empty { display: none; }
+.set-panel.ready #set-groups { display: block; }
+.set-panel.unavailable .mfd-empty { display: block; }
+
+/* One F-35 portal of four: the longest label has to fit a tile about 190px wide. */
+@media (max-width: 280px) {
+  .set-tile { font-size: 12px; }
+  .set-tile .lbl { gap: 8px; letter-spacing: 1px; }
+}
+/* The same portal on a tablet: the label needs the icon's room. */
+@media (max-width: 190px) {
+  .set-icon { display: none; }
+}

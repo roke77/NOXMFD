@@ -27,8 +27,9 @@ namespace NOXMFD
         }
 
         // The keybind registry as JSON for the KEY page and the change-gated SSE snapshot. Safe off
-        // the main thread: the registry list is built once at Awake and never mutated, and the values
-        // are plain ConfigEntry/capture-state reads (worst case one snapshot stale).
+        // the main thread: the registry list is built once at Awake and never mutated, the binds come from
+        // InputLayerStore's published snapshot, and the rest are plain capture-state reads (worst case
+        // one snapshot stale).
         internal static void ServeKeybindsConfig(HttpListenerContext ctx)
         {
             try
@@ -39,10 +40,23 @@ namespace NOXMFD
             finally { try { ctx.Response.Close(); } catch { } }
         }
 
-        // The KEY page's EXPORT file (KeybindFile). The page's link names the download.
+        // The latest key and joystick presses, for the KEY page's highlight. Asked for ten to twenty times a second.
+        internal static void ServeKeybindsPressed(HttpListenerContext ctx)
+        {
+            try { TelemetryServer.WriteJson(ctx, Keybinds.Pressed(), "/keybinds-pressed"); }
+            catch (Exception ex) { TelemetryServer.LogHttpFailure(ctx, "/keybinds-pressed", ex); }
+            finally { try { ctx.Response.Close(); } catch { } }
+        }
+
+        // The KEY page's EXPORT file (KeybindFile): the input layer named by ?layer=, or the game's. The
+        // page's link names the download.
         internal static void ServeKeybindsExport(HttpListenerContext ctx)
         {
-            try { TelemetryServer.WriteJson(ctx, Keybinds.Export(), "/keybinds-export"); }
+            try
+            {
+                if (Keybinds.Export(ctx.Request.QueryString["layer"]) is string file) TelemetryServer.WriteJson(ctx, file, "/keybinds-export");
+                else ctx.Response.StatusCode = 404;
+            }
             catch (Exception ex) { TelemetryServer.LogHttpFailure(ctx, "/keybinds-export", ex); }
             finally { try { ctx.Response.Close(); } catch { } }
         }
@@ -52,6 +66,8 @@ namespace NOXMFD
         internal static string BuildKeybindsConfig(HttpListenerContext ctx)
         {
             var sb = new StringBuilder(16384);
+            InputLayersSnapshot layers = InputLayerStore.Current;   // one read: the store replaces it whole
+            InputLayersSnapshot.View game = layers.Game;
             sb.Append("{\"binds\":[");
             bool first = true;
             foreach (var b in Keybinds.Binds)
@@ -63,27 +79,16 @@ namespace NOXMFD
                   .Append("\",\"label\":\"").Append(TelemetryServer.EscapeJson(b.Label))
                   .Append("\",\"description\":\"").Append(TelemetryServer.EscapeJson(b.Description)).Append('"');
                 // Digital source — absent for an axis-only bind (docs/map-cursor.md); the page
-                // renders no key/joy cell for a row that has no key/joyButton field. The two are
+                // renders no key/joy cell for a row that has no key/joy field. The two are
                 // independently optional: a key-only bind (issue #51's SAVE/LOAD LAYOUT — browser-
-                // side only, no joystick/HOTAS) has KeyEntry but no JoyEntry, so joyButton/joyNum
-                // are omitted too — the page renders one wide key cell for that row instead of an
-                // always-empty joystick cell next to it.
-                if (b.KeyEntry != null)
-                {
-                    sb.Append(",\"key\":\"").Append(TelemetryServer.EscapeJson(Keybinds.KeyName(b.KeyEntry.Value))).Append('"');
-                    if (b.JoyEntry != null)
-                        sb.Append(",\"joyButton\":").Append(b.JoyEntry.Value.ToString(CultureInfo.InvariantCulture))
-                          .Append(",\"joyNum\":").Append(b.JoyNumEntry!.Value.ToString(CultureInfo.InvariantCulture))
-                          .Append(",\"joyDevice\":\"").Append(TelemetryServer.EscapeJson(JoystickIdentity.Name(b.JoyDevEntry!.Value))).Append('"');
-                }
+                // side only, no joystick/HOTAS) has no "joy" — the page renders one wide key cell
+                // for that row instead of an always-empty joystick cell next to it.
+                if (b.HasKey)
+                    sb.Append(",\"key\":\"").Append(TelemetryServer.EscapeJson(game.Keys.TryGetValue(b.Id, out string? key) ? key : string.Empty)).Append('"');
+                // One entry per device that has it (InputLayersSnapshot.View).
+                if (b.HasJoy) sb.Append(",\"joy\":").Append(game.Joy.TryGetValue(b.Id, out string? joy) ? joy : "[]");
                 // Analog source — present only for the MAP cursor's axis-capable rows.
-                if (b.AxisEntry != null)
-                {
-                    sb.Append(",\"axis\":").Append(b.AxisEntry.Value.ToString(CultureInfo.InvariantCulture))
-                      .Append(",\"axisNum\":").Append(b.AxisJoyNumEntry!.Value.ToString(CultureInfo.InvariantCulture))
-                      .Append(",\"axisDevice\":\"").Append(TelemetryServer.EscapeJson(JoystickIdentity.Name(b.AxisJoyDevEntry!.Value))).Append('"')
-                      .Append(",\"axisInvert\":").Append(b.AxisInvertEntry!.Value ? "true" : "false");
-                }
+                if (b.HasAxis) sb.Append(",\"axis\":").Append(game.Axis.TryGetValue(b.Id, out string? axis) ? axis : "[]");
                 sb.Append('}');
             }
             // Per-section notes (shared behaviour text under a section header), keyed by the
@@ -106,13 +111,14 @@ namespace NOXMFD
             string? capKind = Keybinds.CapturingKind;
             sb.Append("},\"capturing\":").Append(cap == null ? "null" : "\"" + TelemetryServer.EscapeJson(cap) + "\"")
               .Append(",\"capturingKind\":").Append(capKind == null ? "null" : "\"" + TelemetryServer.EscapeJson(capKind) + "\"")
+              .Append(",\"capturingDevice\":\"").Append(TelemetryServer.EscapeJson(Keybinds.CapturingDevice)).Append('"')
               .Append(",\"rejected\":{\"seq\":").Append(Keybinds.LastRejected.Seq.ToString(CultureInfo.InvariantCulture))
               .Append(",\"bind\":\"").Append(TelemetryServer.EscapeJson(Keybinds.LastRejected.Bind))
               .Append("\",\"by\":\"").Append(TelemetryServer.EscapeJson(Keybinds.LastRejected.By)).Append("\"}")
               .Append(",\"conflict\":").Append(ConflictJson(Keybinds.Conflict))
               .Append(",\"lastPress\":{\"seq\":").Append(Keybinds.LastPress.Seq.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"joy\":").Append(Keybinds.LastPress.Joy.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"button\":").Append(Keybinds.LastPress.Button.ToString(CultureInfo.InvariantCulture)).Append('}')
+              .Append(",\"label\":\"").Append(TelemetryServer.EscapeJson(Keybinds.LastPress.Label))
+              .Append("\",\"binds\":[").Append(string.Join(",", Array.ConvertAll(Keybinds.LastPress.Binds, id => "\"" + TelemetryServer.EscapeJson(id) + "\""))).Append("]}")
               .Append(",\"bgInput\":").Append(Keybinds.BackgroundInput ? "true" : "false")
               .Append(",\"radarOnOnStart\":").Append(ImmersionConfig.RadarOnOnStart ? "true" : "false")
               .Append(",\"engineOnOnStart\":").Append(ImmersionConfig.EngineOnOnStart ? "true" : "false")
@@ -121,7 +127,11 @@ namespace NOXMFD
               .Append(",\"hudFiltersOnCombatMode\":").Append(ImmersionConfig.HudFiltersOnCombatMode ? "true" : "false")
               .Append(",\"battleDamage\":").Append(ImmersionConfig.BattleDamage ? "true" : "false")
               .Append(",\"remoteKeybindsSamePc\":").Append(IsSameMachineRequest(ctx) ? "true" : "false")
-              .Append(",\"layers\":").Append(KeyLayerStore.LayersJson)
+              .Append(",\"devices\":").Append(layers.Devices)
+              .Append(",\"newDevices\":").Append(layers.NewDevices)
+              // The layer the game uses, which is the one "binds" shows, and all of them.
+              .Append(",\"layer\":\"").Append(TelemetryServer.EscapeJson(layers.Layer))
+              .Append("\",\"layers\":").Append(layers.Layers)
               .Append('}');
             return sb.ToString();
         }
@@ -135,9 +145,8 @@ namespace NOXMFD
               .Append("\",\"label\":\"").Append(TelemetryServer.EscapeJson(c.BindLabel))
               .Append("\",\"kind\":\"").Append(c.Kind)
               .Append("\",\"key\":\"").Append(TelemetryServer.EscapeJson(c.KeyName))
-              .Append("\",\"joy\":").Append(c.Joy.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"button\":").Append(c.Button.ToString(CultureInfo.InvariantCulture))
-              .Append(",\"with\":[");
+              .Append("\",\"button\":\"").Append(TelemetryServer.EscapeJson(c.ButtonLabel))
+              .Append("\",\"with\":[");
             for (int i = 0; i < c.With.Count; i++)
             {
                 if (i > 0) sb.Append(',');
@@ -283,11 +292,14 @@ namespace NOXMFD
             try
             {
                 string json = string.Format(CultureInfo.InvariantCulture,
-                    "{{\"fastHz\":{0},\"contactHz\":{1},\"tgpHz\":{2},\"tgpResolution\":\"{3}\",\"tgpJpegQuality\":\"{4}\",\"tgpQuality\":\"{5}\",\"tgpSuppressNative\":{6},\"mapShowPlayerNames\":{7}}}",
+                    "{{\"fastHz\":{0},\"contactHz\":{1},\"tgpHz\":{2},\"tgpResolution\":\"{3}\",\"tgpJpegQuality\":\"{4}\",\"tgpQuality\":\"{5}\",\"tgpSuppressNative\":{6},\"mapShowPlayerNames\":{7},\"mapCallsignColors\":{8},\"callsignSet\":{9}}}",
                     RatesConfig.FastHz, RatesConfig.ContactHz, RatesConfig.TgpHz, RatesConfig.TgpResolutionName,
                     RatesConfig.TgpJpegQualityName, RatesConfig.TgpLegacyQualityName,
                     RatesConfig.TgpSuppressNative ? "true" : "false",
-                    RatesConfig.MapShowPlayerNames ? "true" : "false");
+                    RatesConfig.MapShowPlayerNames ? "true" : "false",
+                    RatesConfig.MapCallsignColors ? "true" : "false",
+                    // MAP CFG hints that the callsign colours need a callsign set in SQD.
+                    SelfCallsign.IsSet ? "true" : "false");
                 TelemetryServer.WriteJson(ctx, json, "/rates-config");
             }
             catch (Exception ex) { TelemetryServer.LogHttpFailure(ctx, "/rates-config", ex); }

@@ -14,6 +14,10 @@
                TelemetryReader.cs's ContactInterval.
     SHOW PLAYER NAMES — a pilot name label above player-controlled aircraft on MAP itself
                (RatesConfig.MapShowPlayerNames); off by default.
+    CALLSIGN COLORS — aircraft whose pilots share the viewer's callsign and flight, or callsign
+               name, drawn in their own colours on MAP (RatesConfig.MapCallsignColors,
+               docs/map-callsign-colors.md); on by default. Needs a callsign set in SQD, which
+               /rates-config reports as callsignSet so the page can say so.
   TGP's own feed-rate/quality settings live on their own CFG page instead (/tgpcfg) — each page
   only carries the setting relevant to it.
   Fetch-driven like /keybinds: reads /rates-config once on load to set the slider position and
@@ -64,6 +68,19 @@
       </div>
       <span class="mcfg-val" id="mcfg-contact-val">4 Hz</span>
     </div>
+  </div>
+
+  <div class="mcfg-setting" id="mcfg-callsign-colors">
+    <div class="mcfg-setting-text">
+      <div class="mcfg-name">CALLSIGN COLORS</div>
+      <div class="mcfg-desc">When ON, friendly aircraft flown by NOXMFD pilots who share your
+        callsign and flight (PHANTOM 1-x) show in the <span class="mcfg-flight">FLIGHT</span> color,
+        and those who share only your callsign name (PHANTOM x-x) in the
+        <span class="mcfg-package">PACKAGE</span> color (both set in CFG &gt; UI).
+        Your flight outranks the squad color; your package doesn't. ON by default.</div>
+      <div class="mcfg-hint" id="mcfg-callsign-hint" hidden>Set your callsign in SQD to use this.</div>
+    </div>
+    <button class="mcfg-toggle" id="mcfg-callsign-colors-btn">ON</button>
   </div>
 
   <div class="mcfg-setting" id="mcfg-show-player-names">

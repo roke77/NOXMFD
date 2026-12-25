@@ -26,5 +26,10 @@ namespace NOXMFD
         // family rather than a near-empty file of its own.
         internal static void ServeTd(HttpListenerContext ctx) =>
             TelemetryServer.WriteJson(ctx, "{\"ready\":" + (Squadron.Ready ? "true" : "false") + ",\"state\":" + TdStore.StateJson + "}", "/td-state");
+
+        // Squad fuel and munitions for the STAT page (docs/flight-lead-page.md). Bare JSON: whether the
+        // squad exists and who leads it is /squad's to say, and an empty list covers the rest.
+        internal static void ServeStat(HttpListenerContext ctx) =>
+            TelemetryServer.WriteJson(ctx, SquadStatusStore.StateJson, "/stat-state");
     }
 }

@@ -20,9 +20,10 @@ namespace NOXMFD
     //   4. (background) optional alpha synth + ImageConversion.EncodeArray* → onEncoded(bytes).
     //
     // So neither the GPU readback wait nor the encode runs on the main-thread critical path.
-    // onEncoded is invoked on a BACKGROUND thread (TelemetryServer's setters are lock-guarded,
+    // onEncoded normally runs on a BACKGROUND thread (TelemetryServer's setters are lock-guarded,
     // so registering there is safe); it receives null on any failure so callers can register a
-    // fallback. Falls back to a fully synchronous path on the rare GPU without async readback.
+    // fallback, and Fail logs the sprite and the reason. Falls back to a fully synchronous path on
+    // the rare GPU without async readback.
     internal static class SpriteCapture
     {
         internal enum Encoding { Png, Jpg }
@@ -31,12 +32,15 @@ namespace NOXMFD
         // needed and the byte order handed to EncodeArray* is exactly R,G,B,A.
         private const GraphicsFormat Fmt = GraphicsFormat.R8G8B8A8_SRGB;
 
-        // Kick off a capture. maxDim>0 caps the longer side (downscale); 0 = native size.
-        // quality is JPEG 0–100 (ignored for PNG). Returns true if a capture was started/done.
+        // Start a capture. maxDim>0 caps the longer side (downscale); 0 = native size.
+        // quality is JPEG 0–100 (ignored for PNG). Returns false, with no callback, if the sprite
+        // has no texture; once started, every later failure arrives as onEncoded(null).
         public static bool Request(Sprite sprite, Encoding enc, bool synthAlpha, int quality,
                                    int maxDim, Action<byte[]?> onEncoded)
         {
             if (sprite == null || sprite.texture == null) return false;
+            // Read now: a failure can surface on a background thread, or after the sprite is unloaded.
+            string name = sprite.name;
 
             Texture2D tex = sprite.texture;
             Rect r = sprite.textureRect;
@@ -57,36 +61,42 @@ namespace NOXMFD
             if (SystemInfo.supportsAsyncGPUReadback)
             {
                 var rt = new RenderTexture(tw, th, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                rt.Create();
-                Graphics.Blit(tex, rt, scale, offset);
-                AsyncGPUReadback.Request(rt, 0, Fmt,
-                    req => OnReadback(req, rt, tw, th, enc, synthAlpha, quality, onEncoded));
+                try
+                {
+                    rt.Create();
+                    Graphics.Blit(tex, rt, scale, offset);
+                    AsyncGPUReadback.Request(rt, 0, Fmt,
+                        req => OnReadback(req, name, rt, tw, th, enc, synthAlpha, quality, onEncoded));
+                }
+                catch (Exception ex)
+                {
+                    rt.Release();
+                    UnityEngine.Object.Destroy(rt);
+                    Fail(name, $"start failed: {ex.Message}", onEncoded);
+                }
                 return true;
             }
 
             // Synchronous fallback (GPU without async readback): same result, on the main thread.
-            return RequestSync(tex, scale, offset, tw, th, enc, synthAlpha, quality, onEncoded);
+            RequestSync(name, tex, scale, offset, tw, th, enc, synthAlpha, quality, onEncoded);
+            return true;
         }
 
-        private static void OnReadback(AsyncGPUReadbackRequest req, RenderTexture rt, int w, int h,
+        private static void OnReadback(AsyncGPUReadbackRequest req, string name, RenderTexture rt, int w, int h,
                                        Encoding enc, bool synthAlpha, int quality, Action<byte[]?> onEncoded)
         {
             try
             {
-                if (req.hasError) { Deliver(onEncoded, null); return; }
+                if (req.hasError) { Fail(name, "GPU readback error", onEncoded); return; }
 
                 // The NativeArray is only valid during this callback — copy out before scheduling.
                 var data = req.GetData<byte>();
                 byte[] bytes = new byte[data.Length];
                 data.CopyTo(bytes);
 
-                _ = Task.Run(() => EncodeAndDeliver(bytes, w, h, enc, synthAlpha, quality, onEncoded));
+                _ = Task.Run(() => EncodeAndDeliver(name, bytes, w, h, enc, synthAlpha, quality, onEncoded));
             }
-            catch (Exception ex)
-            {
-                Plugin.Log?.LogWarning($"[NOXMFD] SpriteCapture readback failed: {ex.Message}");
-                Deliver(onEncoded, null);
-            }
+            catch (Exception ex) { Fail(name, $"readback failed: {ex.Message}", onEncoded); }
             finally
             {
                 rt.Release();
@@ -94,7 +104,7 @@ namespace NOXMFD
             }
         }
 
-        private static bool RequestSync(Texture2D tex, Vector2 scale, Vector2 offset, int w, int h,
+        private static void RequestSync(string name, Texture2D tex, Vector2 scale, Vector2 offset, int w, int h,
                                         Encoding enc, bool synthAlpha, int quality, Action<byte[]?> onEncoded)
         {
             RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
@@ -109,15 +119,9 @@ namespace NOXMFD
                 readable.Apply();
 
                 byte[] bytes = readable.GetRawTextureData();
-                EncodeAndDeliver(bytes, w, h, enc, synthAlpha, quality, onEncoded);
-                return true;
+                EncodeAndDeliver(name, bytes, w, h, enc, synthAlpha, quality, onEncoded);
             }
-            catch (Exception ex)
-            {
-                Plugin.Log?.LogWarning($"[NOXMFD] SpriteCapture (sync) failed: {ex.Message}");
-                Deliver(onEncoded, null);
-                return false;
-            }
+            catch (Exception ex) { Fail(name, $"sync readback failed: {ex.Message}", onEncoded); }
             finally
             {
                 RenderTexture.active = prev;
@@ -128,7 +132,7 @@ namespace NOXMFD
 
         // Pure-CPU: safe on a background thread. ImageConversion.EncodeArray* operate on raw
         // pixel data (no UnityEngine.Object access), so they don't need the main thread.
-        private static void EncodeAndDeliver(byte[] rgba, int w, int h, Encoding enc,
+        private static void EncodeAndDeliver(string name, byte[] rgba, int w, int h, Encoding enc,
                                              bool synthAlpha, int quality, Action<byte[]?> onEncoded)
         {
             try
@@ -139,11 +143,13 @@ namespace NOXMFD
                     : ImageConversion.EncodeArrayToPNG(rgba, Fmt, (uint)w, (uint)h, 0);
                 Deliver(onEncoded, outp);
             }
-            catch (Exception ex)
-            {
-                Plugin.Log?.LogWarning($"[NOXMFD] SpriteCapture encode failed: {ex.Message}");
-                Deliver(onEncoded, null);
-            }
+            catch (Exception ex) { Fail(name, $"encode failed: {ex.Message}", onEncoded); }
+        }
+
+        private static void Fail(string name, string reason, Action<byte[]?> onEncoded)
+        {
+            Plugin.Log?.LogWarning($"[NOXMFD] SpriteCapture '{name}': {reason}");
+            Deliver(onEncoded, null);
         }
 
         private static void Deliver(Action<byte[]?> onEncoded, byte[]? bytes)

@@ -952,7 +952,7 @@ namespace NOXMFD
         // PlayerRoster.AircraftFor for the leader) otherwise freeze at whatever was true when the last
         // squad message arrived, not the aircraft the pilot is actually in right now. The SSE layer
         // already change-gates the push by string comparison, so a no-op tick costs nothing extra on
-        // the wire.
+        // the wire. MissionLifecycle calls it once more when a mission ends and that tick stops.
         internal static void RebuildState() { StateJson = BuildStateJson(); }
 
         // Every other squad in the faction, for SQD's list of squads this pilot isn't in (issue #106,

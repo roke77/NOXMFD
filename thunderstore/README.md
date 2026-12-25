@@ -5,6 +5,8 @@ multi-function display (MFD). It moves the game's HUD readouts onto a second mon
 or phone, the way a flight-sim rig spreads its instruments across dedicated screens, with
 HOTAS-friendly keybinds to match.
 
+**Requires Nuclear Option 0.35 or later.**
+
 Developed with AI assistance (Claude).
 
 ![NO XMFD running on a flight-sim rig](https://raw.githubusercontent.com/roke77/NOXMFD/main/docs/images/SIM.png)

@@ -38,31 +38,55 @@
   ];
 
   function isBound(b) {
-    return !!b.key || (b.joyButton !== undefined && b.joyButton >= 0) || (b.axis !== undefined && b.axis >= 0);
+    return !!b.key || !!(b.joy && b.joy.length) || !!(b.axis && b.axis.length);
   }
 
-  function joyText(b) {
-    return b.joyNum > 0 ? 'J' + b.joyNum + ' B' + b.joyButton : 'JOY ' + b.joyButton;
+  // Joystick sources (docs/input-layers.md). A bind's `joy` / `axis` is a list with one
+  // entry per device that has it: {d, b} or {d, a, inv}, where d is the device's 1-based place in the
+  // config's `devices` (0 = answers to every device).
+  function sourceText(s) {
+    const button = s.b !== undefined;
+    if (s.d === 0) return (button ? 'JOY ' : 'AXIS ') + (button ? s.b : s.a);
+    return 'J' + s.d + (button ? ' B' + s.b : ' A' + s.a);
   }
 
-  function axisText(b) {
-    return b.axisNum > 0 ? 'J' + b.axisNum + ' A' + b.axis : 'AXIS ' + b.axis;
+  // The table's device columns: the connected devices, those with no binds yet last, then the unplugged
+  // ones, so the column that stays in view is one in use. ANY DEVICE ends the list when a bind answers
+  // to every controller. Hidden devices are left out. `n` is the source's d (-1 = none yet),
+  // `id` what a command names the device by.
+  function columns(binds, devices, newDevices) {
+    const cols = devices.map(function (d, i) { return { n: i + 1, id: d.id, name: d.name, device: d.device, on: !!d.on, hidden: !!d.hidden }; })
+      .filter(function (c) { return !c.hidden; });
+    newDevices.forEach(function (n) { cols.push({ n: -1, id: n.key, name: n.name, device: n.name, on: true, isNew: true }); });
+    cols.sort(function (a, b) { return b.on - a.on; });
+    if (binds.some(function (b) { return !!sourceOn(b, 0); })) cols.push({ n: 0, id: 'any', name: 'Any device', device: '', on: true });
+    return cols;
   }
 
-  // Hover text for a bound joystick/axis cell: the device it's pinned to. A pinned bind with no
-  // saved device (its stick wasn't connected when the plugin last recorded devices) follows the raw
-  // stick number until one is recorded.
-  function deviceTitle(device, num) {
-    if (device) return device;
-    return num > 0 ? 'Device not recorded. Bind again to keep it on this stick.' : '';
+  // The button or axis a bind has on the device at place n, or null.
+  function sourceOn(b, n) {
+    return (b.joy || b.axis || []).filter(function (s) { return s.d === n; })[0] || null;
+  }
+
+  // The binds with one input layer's values; copies, so an optimistic edit on the page never alters
+  // the received config. A row keeps its shape: what it can't take (`joy` on a key-only row) stays absent.
+  function layerView(binds, layer) {
+    return binds.map(function (b) {
+      const v = Object.assign({}, b);
+      if (b.key !== undefined) v.key = layer ? layer.keys[b.id] || '' : b.key;
+      ['joy', 'axis'].forEach(function (k) {
+        if (b[k]) v[k] = (layer ? layer[k][b.id] || [] : b[k]).map(function (s) { return Object.assign({}, s); });
+      });
+      return v;
+    });
   }
 
   // What the search box matches against: label, description and whichever bindings are set.
   function searchText(b, displayName) {
     var parts = [b.label, b.description || ''];
     if (b.key) parts.push(displayName(b.key));
-    if (b.joyButton >= 0) parts.push(joyText(b));
-    if (b.axis >= 0) parts.push(axisText(b));
+    (b.joy || []).forEach(function (s) { parts.push(sourceText(s)); });
+    (b.axis || []).forEach(function (s) { parts.push(sourceText(s)); });
     return parts.join(' ').toLowerCase();
   }
 
@@ -99,18 +123,21 @@
   }
 
   // "Find by key press" and the clash check match a press against the binds using exactly it, not a
-  // substring (a typed "g" would match every name containing a g). A bind pinned to stick 0 answers
-  // to any stick, as the plugin's KeybindConflict.JoyMatches does.
+  // substring (a typed "g" would match every name containing a g). For a joystick button the plugin
+  // names the binds itself (cfg.lastPress.binds).
   function usesKey(key) { return function (b) { return !!key && b.key === key; }; }
-  function usesJoy(stick, button) {
-    return function (b) {
-      return button >= 0 && b.joyButton === button && (b.joyNum === 0 || b.joyNum === stick);
-    };
-  }
   // Whether giving `key` to bind `id` would share it with another bind.
   function keyClash(binds, id, key) { return binds.some(function (b) { return b.id !== id && usesKey(key)(b); }); }
 
-  const api = { GROUPS, build, isBound, joyText, axisText, deviceTitle, searchText, usesKey, usesJoy, keyClash };
+  // An axis cell's bar for a value of -1 to 1, in percent of the cell, and its text. It runs from the
+  // middle, or for a slider from the left end.
+  function axisBar(value, inverted, slider) {
+    var at = 50 + 50 * (inverted ? -value : value), from = slider ? 0 : 50;
+    var n = Math.round(slider ? at : (at - 50) * 2) || 0;   // || 0: never "-0"
+    return { left: Math.min(from, at), width: Math.abs(at - from), text: (n > 0 && !slider ? '+' : '') + n + '%' };
+  }
+
+  const api = { GROUPS, build, isBound, sourceText, sourceOn, columns, layerView, searchText, usesKey, keyClash, axisBar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KeybindsGroups = api;
 })(typeof self !== 'undefined' ? self : this);

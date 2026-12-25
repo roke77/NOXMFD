@@ -1,5 +1,8 @@
 # Power Toggle
 
+> On Nuclear Option 0.35 this draws on the 3D HUD, which replaces the canvas objects described below.
+> See [no-0.35-compat.md](no-0.35-compat.md#the-3d-hud) for the current implementation.
+
 [Issue #69](https://github.com/roke77/NOXMFD/issues/69).
 
 ## Goal
@@ -19,7 +22,7 @@ the aircraft is in cockpit view).
 Radar/Engine/Master Arm already let a pilot simulate partial system loss or a deliberate cold
 start. Power goes one step further: no HUD at all, as if the jet has no electrical power to drive
 any display or symbology. It's a purely mod-side concept — the game has no such switch — kept
-consistent with how [Master Arm](../man/keybinds.md#immersion-options) already works (no native
+consistent with how [Master Arm](../man/settings.md#on-at-spawn) already works (no native
 field to patch, tracked in `ImmersionState` instead of `HarmonyPatches`' spawn-time field writes).
 
 ## What the game already gives us
@@ -61,10 +64,9 @@ right after Master Arm ON/OFF — `DefFree` setting `ImmersionState.PowerOn`, sa
   Until then, the native camera-state transition into cockpit view will show the HUD itself, same
   as it would for any other pilot.
 
-**Web (KEY page)**: `keybind.set-power-on-start` command, `powerOnOnStart` field on
-`/keybinds-config` (`ConfigEndpoint.cs`), and a 4th `ENABLE POWER ON START` row alongside the
-existing three in `keybinds.html`/`keybinds.js` — identical shape via the existing
-`makeSettingToggle` factory, no new JS abstraction needed.
+**Web (SET page, [settings-page.md](settings-page.md))**: `keybind.set-power-on-start` command,
+`powerOnOnStart` field on `/keybinds-config` (`ConfigEndpoint.cs`), and a POWER tile alongside the
+other three under ON AT SPAWN.
 
 ## Non-goals for this pass
 

@@ -70,8 +70,8 @@ up in the other over the existing `keybinds-config-push`.
 
 `KeybindConflict.cs` (pure, unit-tested in `KeybindConflictTests.cs`): when a Layout Preset slot is
 on either side, a key or joystick button another bind already uses is refused. That covers giving a
-slot a taken key and giving another bind a slot's key. Joystick number 0 ("any device") overlaps
-every pinned device. `SetKeyBind` checks before writing. `CaptureJoyButton` checks before writing
+slot a taken key and giving another bind a slot's key. A joystick button counts as taken
+only on the same device ([input-layers.md](input-layers.md)). `SetKeyBind` checks before writing. `CaptureJoyButton` checks before writing
 and disarms on a refusal. The previous value stays.
 
 Each refusal is recorded in `/keybinds-config`'s `rejected: {seq, bind, by}` (`by` is the other

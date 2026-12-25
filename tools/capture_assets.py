@@ -6,8 +6,8 @@ serves telemetry and the map/icons exist). Pulls from http://localhost:5005:
 one telemetry frame (/stream), map image (/map), unit/weapon/BDF-PAL icons (the
 unit types include every type the plugin has captured this session per
 /icon-types, which is what picks up squadmates' aircraft — never a "contact"
-but already captured server-side from just being spawned in the mission), HUD
-vehicle/building/category icons, airframe silhouette, one TGP frame, and the
+but already captured server-side from just being spawned in the mission), faction
+logos, HUD vehicle/building/category icons, airframe silhouette, one TGP frame, and the
 raw HUD/WPT/RTS config (inlined into the manifest).
 
 Each run writes its own timestamped folder under preview/captures/ — a library,
@@ -36,17 +36,25 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-BASE = "http://localhost:5005"
+# 127.0.0.1, because Windows tries IPv6 first for "localhost" and the plugin's IPv4 listener makes
+# that cost about 2 s per request. The Host header stays "localhost": without LAN access the plugin
+# only accepts that name.
+BASE = "http://127.0.0.1:5005"
+HOST = {"Host": "localhost:5005"}
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LIBRARY = ROOT / "preview" / "captures"
 PING_LIMIT = 30   # give up after this many "no mission" pings
+
+
+def open_url(path, timeout):
+    return urllib.request.urlopen(urllib.request.Request(BASE + path, headers=HOST), timeout=timeout)
 
 
 def grab_frame():
     """Read /stream until a real (non-ping) telemetry frame arrives."""
     url = BASE + "/stream"
     try:
-        resp = urllib.request.urlopen(url, timeout=15)
+        resp = open_url("/stream", timeout=15)
     except urllib.error.URLError as e:
         sys.exit(f"ERROR: can't reach {url}\n  Is the game running with the mod? ({e})")
 
@@ -75,7 +83,7 @@ def grab_frame():
 def fetch(path):
     """GET a binary asset; return bytes or None on 404."""
     try:
-        with urllib.request.urlopen(BASE + path, timeout=10) as r:
+        with open_url(path, timeout=10) as r:
             return r.read()
     except urllib.error.HTTPError as e:
         if e.code == 404:
@@ -94,7 +102,7 @@ def fetch_tgp_frame():
     resolves (TGP not active) doesn't hang the capture.
     """
     try:
-        resp = urllib.request.urlopen(BASE + "/tgp.mjpg", timeout=10)
+        resp = open_url("/tgp.mjpg", timeout=10)
     except (urllib.error.URLError, OSError):
         # OSError (not just URLError) because a server that accepts the connection but never
         # writes a response within the timeout — exactly "TGP not active, feed never starts" —
@@ -181,11 +189,12 @@ def main():
         assets["weapon:" + n] = rel_prefix + fn
         print(f"  weapon  saved   {n}")
 
-    # BDF/PAL ship-type icons, keyed by the "n" field the bdf/pal telemetry blocks' ships
-    # array already carries (docs/bdf-page.md) — same shape as icon:/weapon: above.
+    # BDF/PAL ship-type icons and faction logos (one shared /bdf-icon store). Ships are keyed by the
+    # "n" field the bdf/pal telemetry blocks' ships array already carries (docs/bdf-page.md) — same
+    # shape as icon:/weapon: above.
     ships = list(dict.fromkeys(
         s["n"] for block in (frame.get("bdf") or {}, frame.get("pal") or {})
-        for s in (block.get("ships") or []) if s.get("n")
+        for s in [{"n": block.get("faction")}] + (block.get("ships") or []) if s.get("n")
     ))
     for i, n in enumerate(ships):
         data = fetch("/bdf-icon?type=" + urllib.parse.quote(n))

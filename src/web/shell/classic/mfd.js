@@ -109,8 +109,7 @@ function fullViewSlot(i) { return i < 6 ? { bank: 'left', index: i } : { bank: '
 // that wants more names them itself.
 const BEZEL_EXTRAS = {
   // CFG, MD, RDR and SQD — the layout-owned MAIN items the six shared NAV items don't
-  // cover. CFG opens the CFG group (HUD/KEY/LYT/RTS — cfg-rates experiment issue #39, HUD joined
-  // that group and, like RTS, has no MAIN entry of its own anymore), landing on HUD by default
+  // cover. CFG opens the CFG group (HUD/KEY/LYT/SET/UI), landing on HUD by default
   // (mirrors MD's own sibling group below: action names whichever sibling is the landing page,
   // same as MD staying 'akf'); MD (Mission Data) folds AKF/MIS/OBJ/BDF/PAL together
   // — landing on AKF by default (issue #34 follow-up; the other four are a switch away via
@@ -419,8 +418,8 @@ const AVIONICS_PAGES = ['adi', 'afm', 'hsi', 'avn'];
 // the page's: a page fills whatever box it is given, and the F-35 frame gives it a different one.
 // Not the pages that lay themselves out against the bezel keys (AFM, WPN) or are pictures the
 // labels sit on (MAP, TGP, RWR, RDR/HSD).
-const LABEL_INSET_PAGES = { adi: 1, hsi: 1, avn: 1, wpt: 1, rtd: 1, spd: 1, tgt: 1, td: 1, sqd: 1, akf: 1, bdf: 1,
-                            pal: 1, mis: 1, obj: 1, lyt: 1, keys: 1, hud: 1, ui: 1 };
+const LABEL_INSET_PAGES = { adi: 1, hsi: 1, avn: 1, wpt: 1, rtd: 1, spd: 1, tgt: 1, td: 1, sqd: 1, stat: 1, akf: 1, bdf: 1,
+                            pal: 1, mis: 1, obj: 1, lyt: 1, keys: 1, hud: 1, set: 1, ui: 1 };
 function syncLabelInset(iframe, page) {
   iframe.classList.toggle('label-inset', !!LABEL_INSET_PAGES[page] || ExtNav.isExtensionPage(page));
 }
@@ -459,7 +458,7 @@ new MutationObserver(function (records) {
   if (labelsChanged) fitLabelGutters();
 }).observe(overlayEl, { childList: true, subtree: true, attributeFilter: ['class'] });
 
-function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'ui'; }
+function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || p === 'stat' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'set' || p === 'ui'; }
 
 // The item count on each MAIN split page. Unlike WPN, MAIN reserves no fixed back-slot: PREV anchors
 // the first key only on pages past the first, NEXT the last key only on pages before the last, and
@@ -891,10 +890,11 @@ function forwardTgtToPanes() { forwardToPanes('tgt', tgtMsg()); }
 
 // Squad state fans out to every page that needs it (docs/sse-push-refactor.md), unlike
 // forwardToPanes' single-page filter above — SQD (its own roster), WPT (per-route share button),
-// TGT (leader-only TD column), and TD (its own squad/td tables) all read it. `if (sqdStateData)`
-// guards every sender: skip forwarding a null cache rather than sending a page a bogus empty
-// snapshot before the first push has even arrived — that page's own bootstrap fetch covers the gap.
-const SQD_STATE_PAGES = ['sqd', 'wpt', 'tgt', 'td'];
+// TGT (leader-only TD column), TD (its own squad/td tables), and STAT (names, aircraft) all read it.
+// `if (sqdStateData)` guards every sender: skip forwarding a null cache rather than sending a page a
+// bogus empty snapshot before the first push has even arrived — that page's own bootstrap fetch
+// covers the gap.
+const SQD_STATE_PAGES = ['sqd', 'wpt', 'tgt', 'td', 'stat'];
 // The navigation family (docs/wpt-rework.md): WPT manages routes and steer points, RTD and SPD are
 // their detail pages. All three read the mapinfo slice and switch between each other.
 const WPT_PAGES = ['wpt', 'rtd', 'spd'];
@@ -920,6 +920,9 @@ function forwardHudOptionsToPanes() { if (hudOptionsData) forwardToPanes('hud', 
 // options above, replacing SQD's own 2s /server-players poll.
 function forwardServerPlayersToFrame() { if (serverPlayersData) forwardToFrame(serverPlayersData); }
 function forwardServerPlayersToPanes() { if (serverPlayersData) forwardToPanes('sqd', serverPlayersData); }
+// STAT's fuel and munitions (docs/flight-lead-page.md).
+function forwardStatToFrame() { if (statData) forwardToFrame(statData); }
+function forwardStatToPanes() { if (statData) forwardToPanes('stat', statData); }
 function forwardThemesToFrame() { if (themesData) forwardToFrame(themesData); }
 // Battle damage (docs/battle-damage.md): the pages that can go offline with a system.
 const SYSDMG_PAGES = ['rdr', 'hsd', 'tgp'];
@@ -1363,9 +1366,12 @@ applyShellOrientation();
 // registered after this tab loaded.
 const extNavLoaded = ExtNav.load(NAV);
 
-// TD nav discovery (issue #47, docs/target-designator.md) — rides the relayed 'sqd-state' push and
-// keeps NAV.tgt's TD entry in sync with live squad membership.
-TdNav.start(NAV);
+// The leader's TGT/TD and SQD/STAT switches (td-nav.js) — rides the relayed 'sqd-state' push and keeps
+// them in sync with live squad leadership.
+TdNav.start(NAV, function () {
+  if (splitMode) renderSplitLabels();
+  else if (TdNav.PAGES.indexOf(currentPage) !== -1) showPage(currentPage);
+});
 
 // On pane iframe load, push the latest snapshot for whichever page that pane is
 // rendering — the page may have been mid-update at the moment its iframe started
@@ -1394,6 +1400,7 @@ paneIframes.forEach(function(iframe, idx) {
     else if (page === 'hsi')  { forwardAdiToPanes(); forwardWptToPanes(); }
     else if (page === 'wpn')  { forwardWpnToPanes(); forwardCmToPanes(); forwardWpnLayoutToPanes(); }
     else if (page === 'sqd')  forwardServerPlayersToPanes();
+    else if (page === 'stat') forwardStatToPanes();
     else if (ExtNav.isExtensionPage(page)) {
       forwardExtToPanes(page); forwardExtEventToPanes(page);
       extVisibleSent.delete(iframe.contentWindow); syncExtViews();   // a fresh document missed it
@@ -1436,6 +1443,7 @@ pageFrame.addEventListener('load', function() {
   else if (currentPage === 'adi') { forwardAdiToFrame(); }
   else if (currentPage === 'hsi') { forwardAdiToFrame(); forwardWptToFrame(); }
   else if (currentPage === 'sqd') { forwardServerPlayersToFrame(); }
+  else if (currentPage === 'stat') { forwardStatToFrame(); }
   else if (ExtNav.isExtensionPage(currentPage)) {
     forwardExtToFrame(currentPage); forwardExtEventToFrame(currentPage);
     extVisibleSent.delete(pageFrame.contentWindow); syncExtViews();   // a fresh document missed it
@@ -1694,7 +1702,7 @@ let hsdData = { metric: false, items: [], threats: [], focusedTargetId: 0 };
 let tgtData = { present: false };
 
 // Squad roster/role state and Target Designator state (docs/sse-push-refactor.md), mirrored from
-// the map iframe's SSE feed — the one relayed push SQD/WPT/TGT/TD all read instead of each polling
+// the map iframe's SSE feed — the one relayed push SQD/WPT/TGT/TD/STAT all read instead of each polling
 // /squad (and TGT/TD /td-state too) independently. null until the first push arrives (the
 // forwarders below skip a null cache rather than sending a page a bogus empty snapshot — a freshly
 // loaded page's own bootstrap fetch covers that brief gap instead).
@@ -1703,6 +1711,7 @@ let tdStateData = null;
 let hudOptionsData = null;
 let sysdmgData = null;
 let serverPlayersData = null;
+let statData = null;
 let themesData = null;
 
 // Latest BDF faction-forces state, mirrored from the map iframe's SSE feed (docs/bdf-page.md).
@@ -1910,15 +1919,15 @@ function showPage(name) {
     showFramePage('hsd');
     forwardHsdToFrame(); forwardSysdmgToFrame();
   }
-  // TGT renders in #page-frame too. Its only bezel key is the static MAIN label (NAV.tgt,
-  // placed by the generic sweep above); everything else is clickable in the page. Forward state.
+  // TGT renders in #page-frame too. Its bezel keys are NAV.tgt's (placed by the generic sweep
+  // above); everything else is clickable in the page. Forward state.
   if (name === 'tgt') {
     showFramePage('tgt');
     forwardTgtToFrame();
     forwardTgtTargetsToFrame();
   }
-  // TD (issue #47, docs/target-designator.md) renders in #page-frame too — reached from TGT's own
-  // nav row (NAV.tgt, td-nav.js), not MAIN. Self-driven for squad/assignment state (fetches /squad
+  // TD (issue #47, docs/target-designator.md) renders in #page-frame too — reached from TGT's
+  // switch (td-nav.js), not MAIN. Self-driven for squad/assignment state (fetches /squad
   // and /td-state once on load, and again on its own REFRESH button — no automatic polling); only
   // the live target-row mirror needs forwarding, same slice TGT gets.
   if (name === 'td') {
@@ -1960,6 +1969,8 @@ function showPage(name) {
   if (name === 'hud') { showFramePage('hud'); forwardHudOptionsToFrame(); }
   // KEY bootstraps itself, then receives the same configuration push shared shell services use.
   if (name === 'keys') showFramePage('keys');
+  // SET (docs/settings-page.md) reads the same configuration push.
+  if (name === 'set') showFramePage('set');
   // UI (issue #105) bootstraps from GET /themes, then follows the relayed themes push.
   if (name === 'ui') { showFramePage('ui'); forwardThemesToFrame(); }
   // MAP's and TGP's own CFG pages render in #page-frame too — same self-driven shape as KEY/HUD:
@@ -1983,6 +1994,8 @@ function showPage(name) {
   // squad-state push (SQD_STATE_PAGES below), and now also the server-players push (RELAY_MESSAGES
   // below) instead of its own 2s /server-players poll.
   if (name === 'sqd') showFramePage('sqd');
+  // STAT (docs/flight-lead-page.md) — reached from SQD's switch (td-nav.js), leader only.
+  if (name === 'stat') { showFramePage('stat'); forwardSqdStateToFrame(); forwardStatToFrame(); }
   // LYT (docs/lyt-rework.md) — the layout manager. Fetches its own list and answers to the shell
   // only through 'lyt-act' (message listener), so there is nothing to forward.
   if (name === 'lyt') showFramePage('lyt');
@@ -2022,6 +2035,7 @@ const RELAY_MESSAGES = Object.assign(Object.create(null), {
   akf:     { page: 'akf', set: function (m) { akfData     = m; }, toFrame: forwardAkfToFrame, toPanes: forwardAkfToPanes },
   'hud-options-push': { page: 'hud', set: function (m) { hudOptionsData = m; }, toFrame: forwardHudOptionsToFrame, toPanes: forwardHudOptionsToPanes },
   'server-players-push': { page: 'sqd', set: function (m) { serverPlayersData = m; }, toFrame: forwardServerPlayersToFrame, toPanes: forwardServerPlayersToPanes },
+  'stat-state-push': { page: 'stat', set: function (m) { statData = m; }, toFrame: forwardStatToFrame, toPanes: forwardStatToPanes },
   // Colour themes (issue #105): every frame repaints first (theme-live.js), so the UI page reads the
   // new effective colours when it re-renders from the relayed state.
   'themes-push': { page: 'ui', set: function (m) { ThemeLive.apply(window, m.data && m.data.css); themesData = m; }, toFrame: forwardThemesToFrame, toPanes: forwardThemesToPanes },
@@ -2255,8 +2269,8 @@ window.addEventListener('message', function(e) {
     if ((currentPage === 'tgt' || currentPage === 'td') && !splitMode) forwardTgtTargetsToFrame();
     if (splitMode) { forwardTgtTargetsToPanes(); forwardToPanes('td', tgtTargetsMsg()); }
   } else if (m.type === 'sqd-state') {
-    // Squad roster/role state (docs/sse-push-refactor.md) — replaces SQD/WPT/TGT/TD's own
-    // independent /squad polling with this one relayed push.
+    // Squad roster/role state (docs/sse-push-refactor.md) — one relayed push for every page
+    // in SQD_STATE_PAGES, instead of each polling /squad.
     sqdStateData = m.data;
     if (!splitMode && SQD_STATE_PAGES.indexOf(currentPage) !== -1) forwardSqdStateToFrame();
     if (splitMode) forwardSqdStateToPanes();
@@ -2423,13 +2437,13 @@ function reportPanes() {
 }
 
 // ── PAD cursor forwarding (docs/page-cursor.md, docs/map-cursor.md) ───────────────────
-// Pages that carry their own PAD cursor (pad-cursor.js) — MAP's canvas crosshair, and TGT/HUD/
-// RDR/HSD/WPT/SQD/AKF's DOM-hit-test cursor. AKF has its ALL/PLAYER resizer to click; BDF/PAL stay
+// Pages that carry their own PAD cursor (pad-cursor.js) — MAP's canvas crosshair, and everyone
+// else's DOM-hit-test cursor. AKF has its ALL/PLAYER resizer to click; BDF/PAL stay
 // out: read-only, nothing to click (docs/page-cursor.md). TGP is the one exception to "draws a
 // crosshair": it doesn't use pad-cursor.js at all, but still wants the raw vector while it's the
 // focused page — its on-screen joystick uses it purely to detect physical PAD Cursor input and
 // hide itself in favor of prioritizing that (docs/tgp-manual-control.md's "On-screen joystick").
-const PAD_CURSOR_PAGES = { map: true, tgt: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, akf: true, doc: true, hsd: true, tgp: true, td: true };
+const PAD_CURSOR_PAGES = { map: true, tgt: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, akf: true, doc: true, hsd: true, tgp: true, td: true, stat: true };
 
 // The focused surface is drivable as a PAD cursor only while it's actually SHOWING an eligible
 // page — the SOI ring/bezel-key cursor above frames "the recess," but the cursor needs the real
@@ -2760,6 +2774,7 @@ function mfdButton(el) {
       break;
     case 'hud':  showPage('hud');  break;
     case 'keys':  showPage('keys');  break;
+    case 'set':   showPage('set');   break;
     case 'ui':    showPage('ui');    break;
     case 'mapcfg': showPage('mapcfg'); break;
     case 'tgpcfg': showPage('tgpcfg'); break;
@@ -2773,6 +2788,7 @@ function mfdButton(el) {
     case 'td':   showPage('td');   break;
     case 'akf':  showPage('akf');  break;
     case 'sqd':  showPage('sqd');  break;
+    case 'stat': showPage('stat'); break;
     case 'bdf':  showPage('bdf');  break;
     case 'pal':  showPage('pal');  break;
     case 'mis':  showPage('mis');  break;

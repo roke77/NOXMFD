@@ -98,8 +98,8 @@ sized title ("IMMERSION OPTIONS"), a short description, the three start-state se
 table (own header row, own rows) for the eight binds — below a separator, after everything the KEY
 page already has. Existing sections/table are untouched.
 
-Current layout (the KEY page rework, docs/keybinds-page.md): the settings are lit tiles under
-SETTINGS (ON AT SPAWN, and HUD By Mode under INPUT & DISPLAY), and the binds are spread by id across
+Current layout (the KEY page rework, docs/keybinds-page.md): the settings are lit tiles on
+the SET page ([settings-page.md](settings-page.md)), and the binds are spread by id across
 01 Systems and 02 Combat rather than sitting in a section of their own.
 
 ## What already exists to reuse (read before building)
@@ -165,7 +165,7 @@ SETTINGS (ON AT SPAWN, and HUD By Mode under INPUT & DISPLAY), and the binds are
 - `WeaponSelectors.cs` already isolates guns and bombs by flag: `IsGun` (`i.gun`), `IsBomb` (`i.bomb
   || i.glideBomb`). Nothing new needed there — guns cycle/fire in any mode; `CycleBomb`/bomb release
   just needs one more guard, no-op while `CombatMode == AA`.
-- `IsMissile` is today's catch-all (not gun/bomb/jammer/cargo/troops/sling) — no AA/AG tag exists
+- `IsMissile` is today's catch-all (not gun/bomb/jammer/cargo/troops/sling/jato) — no AA/AG tag exists
   anywhere in `WeaponInfo` or the decompiled source, so this needs a maintained list, not a data
   read. Per the confirmed classification: **air-to-air, exhaustively** —
   `AAM-29 Scythe`, `AAM-36 Scimitar`, `IRM-S2`, `MMR-S3`, `IRM-S1` — and every other weapon
@@ -366,14 +366,14 @@ fields. Unlike WPN's pair, MODE has ALL as a state of its own rather than as "ho
 **Status:** in-game tested (2026-08-22), one bug found and fixed (see Related fixes below). Reusing
 the game's own A2A/A2G HUD-mode presets unmodified for now — whether they already produce the
 desired effect, or need tuning, is to be confirmed in-game before any preset values themselves
-change. Off by default behind its own KEY page toggle (see below) — a pilot has to opt in before
+change. Off by default behind its own SET page toggle (see below) — a pilot has to opt in before
 any of this runs at all.
 
 Combat mode now also drives the HUD page's own unit-icon filters
 ([docs/hud-page.md](hud-page.md)), not just weapon selection:
 
-- **Off by default — opt-in setting.** `ImmersionConfig.HudFiltersOnCombatMode` (KEY page, its own
-  toggle in the same "Immersion options" block as the three start-state settings above) gates all
+- **Off by default — opt-in setting.** `ImmersionConfig.HudFiltersOnCombatMode` (SET page, **HUD BY
+  MODE**) gates all
   of this: `HudCombatModeFilters.OnCombatModeChanged` returns immediately when it's off, so a pilot
   who hasn't turned it on gets no HUD change at all from a combat-mode switch — not a silent
   no-op-but-still-tracking, a complete skip. Unlike Radar/Engine/Master Arm' on-start settings,

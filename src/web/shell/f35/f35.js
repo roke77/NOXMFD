@@ -92,6 +92,7 @@
     // match-roster invite list now ride these relayed pushes instead of their own /squad and
     // /server-players polls.
     sqd: ['sqd-state', 'server-players-push'],
+    stat: ['sqd-state', 'stat-state-push'],   // squad fuel and munitions (docs/flight-lead-page.md)
     // UI (issue #105): saved colour themes. The glass applies each push's css to every frame
     // before relaying it, so the page re-renders from the new effective colours.
     ui: ['themes-push'],
@@ -114,7 +115,7 @@
   // doesn't use pad-cursor.js, but still wants the raw vector while focused — its on-screen
   // joystick uses it to detect physical PAD Cursor input and hide itself
   // (docs/tgp-manual-control.md's "On-screen joystick").
-  const PAD_CURSOR_PAGES = { map: true, tgt: true, td: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, akf: true, doc: true, hsd: true, tgp: true };
+  const PAD_CURSOR_PAGES = { map: true, tgt: true, td: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, stat: true, akf: true, doc: true, hsd: true, tgp: true };
 
   const WPN_MAX_DISPLAY = ROWS - 1;   // row 1 is the nav + CM band; rows 2..6 carry the weapons
   const WPN_ICON_INSET  = 20;         // keeps the image off its band edges, as the bezel does
@@ -124,9 +125,8 @@
   // bezel is unaffected (there CFG, MD, RDR and SQD are their own BEZEL_EXTRAS keys). Each of
   // these has an F35_PAGES entry and renders as a real page (docs/bdf-page.md, src-architecture.md).
   // CFG, MD, RDR and SQD are frame pages with an F35_PAGES entry — CFG opens the CFG group
-  // (HUD/KEY/LYT/RTS — cfg-rates experiment issue #39), landing on HUD by default (mirrors MD
-  // staying 'akf' — the action names whichever sibling is the landing page; HUD joined this group
-  // and no longer has a MAIN entry of its own, same as RTS). LYT in that group opens the LYT page
+  // (HUD/KEY/LYT/SET/UI), landing on HUD by default (mirrors MD staying 'akf' — the action names
+  // whichever sibling is the landing page). LYT in that group opens the LYT page
   // in the portal it was pressed in, like any other page. All match where the bezel keeps them
   // — MAIN — so a pilot finds the same names in the same place in either layout.
   //
@@ -292,9 +292,9 @@
   // Pages whose edge labels stand upright (.osb-v, f35.css), so their OSB columns shrink to one
   // glyph and the page gets the width. The same pages the bezel stands up (mfd.js isVmainPage);
   // extension pages join them in renderNav.
-  const UPRIGHT_LABELS = { adi: true, afm: true, hsi: true, avn: true, tgt: true, td: true, sqd: true,
+  const UPRIGHT_LABELS = { adi: true, afm: true, hsi: true, avn: true, tgt: true, td: true, sqd: true, stat: true,
                            wpt: true, rtd: true, spd: true, akf: true, bdf: true, pal: true, mis: true,
-                           obj: true, keys: true, hud: true, ui: true, lyt: true };
+                           obj: true, keys: true, hud: true, set: true, ui: true, lyt: true };
 
   const slices  = Object.create(null);   // the tap's latest message, by type — shared by all portals
   // Not the source of orientation — a portal measures its own box for that (forwardOrientation).
@@ -1031,7 +1031,7 @@
       page: function () { return currentPage; },
       // This portal's frame window regardless of what page it's showing — unlike cursorWin() below,
       // not gated to PAD_CURSOR_PAGES. Used to identify which portal a page-originated message
-      // (e.source) came from (issue #47 follow-up: TD's DESIGNATE-returns-to-TGT redirect).
+      // (e.source) came from.
       frameWin: function () { return frameWin(); },
       navItems: function () { return [].slice.call(grid.querySelectorAll('.nav-item:not([disabled])')); },
       // docs/page-cursor.md — this portal's frame window, but only while it's showing a page with its
@@ -1097,11 +1097,10 @@
   // after anything that changes the glass — a merge, a split, full or restore.
   function refreshGlass() {
     const cs = cells();
-    portals.forEach(function (p, i) {
-      p.applySpan();
-      p.setGrips(F35Glass.gripsFor(cs, i));
-      p.resized();
-    });
+    // Every span is applied before any portal measures: a portal's width depends on its
+    // neighbours' flex-grow, so measuring mid-loop places decorators against a stale layout.
+    portals.forEach(function (p, i) { p.applySpan(); p.setGrips(F35Glass.gripsFor(cs, i)); });
+    portals.forEach(function (p) { p.resized(); });
     // The glass just changed shape — a portal was added or destroyed. Tell the server the new
     // surface count (SOI cycles portals), and re-apply the ring/cursor: a destroyed portal may have
     // held focus, and a merge shifts indices until the server's clamped target arrives.
@@ -1531,10 +1530,6 @@
       el.classList.add(AvnStatusPolicy.tileClass(el.dataset.kind, active));
       el.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    // DIAG98 (issue 98, temporary): report what the strip was painted with to the BepInEx log.
-    sendCommand('diag.log', { group: 'f35 strip painted ' + stripFlags.filter(function (el) {
-      return el.dataset.kind === 'gear' || el.dataset.kind === 'guns' || el.dataset.kind === 'nvg';
-    }).map(function (el) { return el.dataset.kind + '=' + m[el.dataset.field] + ' (' + el.className + ')'; }).join(' ') }).catch(function () {});
   }
 
   // THRL + FUEL, off the same 'avn' slice as the flags — fuel and throttle were already in it, so
@@ -2025,9 +2020,11 @@
   // re-run every time EXT is clicked (dispatch's 'ext' case) to pick up an extension that
   // registered after this tab loaded.
   const extNavLoaded = ExtNav.load(NAV);
-  // TD nav discovery (issue #47, docs/target-designator.md) — rides the relayed 'sqd-state' push
-  // and keeps NAV.tgt's TD entry in sync with live squad membership.
-  TdNav.start(NAV);
+  // The leader's TGT/TD and SQD/STAT switches (td-nav.js) — rides the relayed 'sqd-state' push and
+  // keeps them in sync with live squad leadership.
+  TdNav.start(NAV, function () {
+    portals.forEach(function (p) { if (TdNav.PAGES.indexOf(p.page()) !== -1) p.refreshNav(); });
+  });
   // Each window keeps its own glass and strip across a reload, and a new window starts from the
   // defaults: sessionStorage is per tab and survives a reload but not a close. Written once on
   // pagehide (which a reload and a hard reload both fire) rather than on every change. Guarded

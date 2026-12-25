@@ -23,7 +23,7 @@ any web browser, on the same PC or on another device on the same network.
 - [Features](#features)
 - [Extensions](#extensions)
 - [Reporting](#reporting)
-- [Mod compatibility](#mod-compatibility)
+- [Compatibility](#compatibility)
 - [Security & privacy](#security--privacy)
 - [Credits](#credits)
 - [Other mods](#other-mods)
@@ -31,7 +31,7 @@ any web browser, on the same PC or on another device on the same network.
 
 ## Requirements
 
-- **Nuclear Option** (PC, via Steam). Currently tested against game version 0.34.6.
+- **Nuclear Option** (PC, via Steam). Requires game version 0.35 or later.
 - **BepInEx 5** (x64) installed into the game.
 - A device with a modern web browser — the same PC, or a tablet/phone on the
   same local network.
@@ -50,8 +50,7 @@ NO XMFD for you, and keeps it up to date.
    — on Windows, the `portable.exe` or the `.msi` installer.
 2. **Find "Nuclear Option eXternal MFD"** in NOMM's mod list and install it. NOMM pulls in
    BepInEx automatically if it isn't already present.
-3. **Launch the game** and open `http://localhost:5005/` in a browser. From a tablet or phone on
-   your network, open `http://noxmfd.local:5005/` — see [NETWORKING.md](NETWORKING.md).
+3. **Launch the game.**
 
 </details>
 
@@ -69,11 +68,12 @@ NO XMFD for you, and keeps it up to date.
    BepInEx/plugins/NOXMFD/
    ```
 
-4. **Launch the game.** Open `http://localhost:5005/` in a browser to see the
-   display. From a tablet or phone on your network, open `http://noxmfd.local:5005/` — see
-   [NETWORKING.md](NETWORKING.md).
+4. **Launch the game.**
 
 </details>
+
+**To open NO XMFD:** start the game, open a web browser and type **`localhost:5005`** in the address bar.
+On a tablet or phone, type **`noxmfd.local:5005`** instead ([not working?](NETWORKING.md)).
 
 Your own files — `callsigns.txt`, kneeboard documents, theme files and kill logs — live in
 `BepInEx/config/NOXMFD/`, outside the plugin folder, so reinstalling or updating the mod keeps them.
@@ -97,6 +97,7 @@ pilot, with HOTAS-friendly keybinds to match.
   - **[HUD](man/hud.md)** — in-cockpit HUD config.
   - **[KEY](man/keybinds.md)** — extended keybinds.
   - **[LYT](man/layouts.md)** — layout chooser.
+  - **[SET](man/settings.md)** — the mod's ON/OFF settings.
   - **[UI](man/ui.md)** — colour themes for the whole MFD.
 - **[EXT](man/ext.md)** — third-party extension pages.
 - **[MAIN](man/main.md)** — landing page.
@@ -114,6 +115,7 @@ pilot, with HOTAS-friendly keybinds to match.
   - **[HSD](man/rdr.md#hsd)** — Horizontal Situation Display
 - **[RWR](man/rwr.md)** — radar warning receiver.
 - **[SQD](man/sqd.md)** — squadrons: set your own callsign, form and lead a squad, and see every squad in your faction.
+  - **[STAT](man/stat.md)** — your squad's fuel and munitions (requires leading a squad).
 - **[TGP](man/tgp.md)** — targeting-pod camera.
   - **[CFG](man/tgpcfg.md)** — feed rate, resolution, and quality settings.
 - **[TGT](man/tgt.md)** — target-selection table.
@@ -159,7 +161,7 @@ The main shared surfaces to check are:
   Arms and set radar/engine spawn defaults (see
   [SECURITY.md](SECURITY.md#what-no-xmfd-does) for the exact list). Additional patches on the same
   methods can change behavior according to Harmony's patch order.
-- **HUD declutter** — hiding native HUD elements (weapon panel, minimap, boxed
+- **HUD declutter** — hiding native HUD elements (weapon panel, minimap, visor
   readouts) works by directly toggling those elements' visibility. A second writer can conflict
   with NO XMFD over the same on/off state.
 

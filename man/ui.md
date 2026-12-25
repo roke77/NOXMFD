@@ -1,7 +1,7 @@
 # UI
 
-Display settings, reached from MAIN's CFG key alongside [HUD](hud.md), [KEY](keybinds.md) and
-[LYT](layouts.md).
+Display settings, reached from MAIN's CFG key alongside [HUD](hud.md), [KEY](keybinds.md),
+[LYT](layouts.md) and [SET](settings.md).
 
 ## THEMES
 
@@ -86,7 +86,7 @@ lower case with dashes; any colour it leaves out keeps its default:
 | Group | Keys |
 |---|---|
 | CORE PALETTE | `primary`, `instrument`, `alert`, `caution`, `inactive`, `background`, `panel-border`, `text-on-highlight`, `nav-label` |
-| ACCENTS | `squad`, `mod-controls`, `mod-accent`, `friendly-tgt-td`, `friendly-hud` |
+| ACCENTS | `squad`, `flight`, `package`, `mod-controls`, `mod-accent`, `friendly-tgt-td`, `friendly-hud` |
 | THREATS | `search`, `track`, `lock`, `jamming` |
 | MAP & SCOPE | `route`, `flown-route`, `target`, `neutral`, `nuclear-zone`, `hsd-symbology`, `hsd-aa-rings` |
 | INSTRUMENTS | `adi-sky`, `adi-ground` |

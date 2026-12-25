@@ -162,7 +162,9 @@ The menu closes when you click elsewhere, press Escape or pick an item.
   ![Renaming the squad](images/SQD_EDIT_SQUAD.png)
 - **DISBAND** ends the squad for every member.
 - **Share** routes and steer points from [WPT](wpt.md#squad-sharing), and hand targets to members
-  from [TD](td.md), which appears on TGT's nav row while you lead a squad.
+  from [TD](td.md), which sits next to TGT while you lead a squad.
+- **Check** everyone's fuel and munitions on [STAT](stat.md), one key away while you lead a squad: the
+  keys read **MAIN / SQD / STAT**.
 
 ## Fly as a member
 

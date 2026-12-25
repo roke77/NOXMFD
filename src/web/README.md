@@ -34,8 +34,8 @@ src/web/
                            conn-lost-banner.js  .test.js   # disconnect-banner dismiss/re-arm state machine (issue #79)
                            theme-live.js  .test.js        # applies a changed colour theme to every hosted frame (issue #105)
                            ext-nav.js                     # EXT hub's runtime extension nav, extension pages' declared keys and visibility
-                           td-nav.js                      # TD's runtime nav-visibility plan builder (issue #47) —
-                                                           # same shape as ext-nav.js, gated on live squad membership
+                           td-nav.js                      # the squad leader's TGT/TD and SQD/STAT switches —
+                                                           # same shape as ext-nav.js, gated on live squad leadership
                            tgp-marks.js                   # shared TGP mark-light derivation
             layout-sticky.test.js                         # the classic⇄f35 redirect handoff — belongs to neither
             layout-coverage.test.js                       # every NAV destination reachable in BOTH layouts
@@ -67,6 +67,10 @@ src/web/
             callsigns.js       .test.js   # the pickers' built-in callsign list (issue #42) and
                                            # activeCallsigns: the player's callsigns.txt list instead,
                                            # when the SQD state carries one (issue #102)
+    stat/   stat.html  stat.css  stat.js  # the squad leader's fuel and munitions list
+                                           # (docs/flight-lead-page.md), reached from SQD's nav; names and
+                                           # aircraft from 'sqd-state', the rest from 'stat-state-push'
+            stat-rows.js       .test.js   # pure: joins the two into rows, sums and the SQUAD total
     td/     td.html  td.css  td.js        # Target Designator (issue #47, docs/target-designator.md) — the
                                            # squad leader's assignment matrix (members answer a designation
                                            # on TGT's dock instead), no polling of its own by design: one
@@ -83,6 +87,8 @@ src/web/
                                            # width and spacing options; bootstraps from
                                            # GET /themes, then the shell's relayed 'themes-push'
             ui-tokens.js  .test.js        # the editable tokens, kept in step with ThemeColors.Tokens (C#)
+    set/    set.html  set.css  set.js     # CFG > SET ON/OFF settings (docs/settings-page.md), from the
+                                           # shell's relayed 'keybinds-config-push'
     wpn/  tgt/  tgp/  avn/  afm/  adi/  hsi/  rwr/  rdr/  hsd/  hud/  bdf/  mis/  obj/  akf/  mapcfg/  tgpcfg/
     doc/                                       # reactive MFD pages, one folder each (bdf.js doubles as PAL, ?pal;
                                                # akf = kill feed/session stats docs/akf-page.md; mapcfg/tgpcfg =
@@ -115,8 +121,8 @@ Logic worth checking gets split into a **pure sibling module** the page loads an
 without a DOM — the page keeps the elements and live state and passes what the module needs in. The
 same move the shell makes with `nav-model.js` / `classic-paging.js`. Named for what it does:
 `map-transform.js` (world⇄pixel maths), `bdf-funds.js` (the magnitude-band money format),
-`keybinds-keymap.js` (KeyboardEvent ⇄ Unity KeyCode names, including Ctrl/Alt/Shift chords), `keybinds-groups.js` (the KEY page's flight-order grouping, bound counts, search text and joystick-cell device hover text), `keybinds-file.js` (the KEY page's IMPORT pre-check of a picked keybinds file, and the keyboard-layer export/import mapping), `remote-keybinds.js` (the
-per-browser KEY-page listener that maps configured keys, or the chosen keyboard layer's, into `/command` posts), `wpt-route.js`
+`keybinds-keymap.js` (KeyboardEvent ⇄ Unity KeyCode names, including Ctrl/Alt/Shift chords), `keybinds-groups.js` (the KEY page's flight-order grouping, bound counts, search text, and the device columns), `keybinds-file.js` (the KEY page's IMPORT pre-check of a picked keybinds file), `remote-keybinds.js` (the
+per-browser KEY-page listener that maps configured keys, or those of the browser's own input layer, into `/command` posts), `wpt-route.js`
 (navigation display derivation — bearing/distance math, effective route/steer target selection,
 and client-side pre-validation for pasted JSON; the actual navigation data and its mutation live
 server-side in `RouteStore`, not here — see
@@ -150,7 +156,7 @@ reactive sink.
    │              │  Slices posted up: status·mapinfo·loadout·cm·tgp·targets·rwr·mw·rdr·avn·
    │              │  tgt·bdf·pal·mis·obj·follow·grid, plus the focus/input events
    │              │  soi-cid·soi·soi-act·cursor·cursor-held·cursor-select·map-act, plus the
-   │              │  change-gated SSE relays sqd-state·td-state-push·wpt-options-push·
+   │              │  change-gated SSE relays sqd-state·td-state-push·stat-state-push·wpt-options-push·
    │              │  keybinds-config-push·hud-options-push·server-players-push (docs/sse-push-
    │              │  refactor.md)·sysdmg-push (docs/battle-damage.md), plus map-frame — the raw
    │              │  frame, so a MAP pane/portal that ISN'T this one can render from it
@@ -171,7 +177,7 @@ reactive sink.
           │  postMessage  ▼ DOWN
           ▼
    WPN · TGT · TGP · AVN · AFM   pure reactive renderers — render to their own container,
-   RWR · RDR · HUD · BDF/PAL     never know full-vs-split, never touch /stream. SQD/WPT/TD
+   RWR · RDR · HUD · BDF/PAL     never know full-vs-split, never touch /stream. SQD/WPT/TD/STAT
    MIS · OBJ · KEYBINDS          also read the state/config pushes above instead of polling their
    ADI · HSI                     own REST endpoints on a timer.
 ```
@@ -206,7 +212,7 @@ selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps i
 - **Full view (bezel):** the visible page renders in the shell's single `#page-frame` iframe
   (`FRAME_PAGES` — actually `layout-pages.js`'s `CLASSIC_FULL` table — the key is the NAV action,
   the value the route, which is why `pal` maps to `/bdf?pal`, `spd` to `/rtd?spd` and `keys` to `/keybinds`; `wpt`, `rtd`, `sqd`,
-  `mapcfg`, `tgpcfg`, `td`, and `ext` are frame pages the same way). MAP is the base iframe *under*
+  `stat`, `mapcfg`, `tgpcfg`, `td`, and `ext` are frame pages the same way). MAP is the base iframe *under*
   it; MAIN's full view is the shell's own info-box chrome (not a hosted page).
 - **Split view (bezel):** two stacked pane iframes (`/<page>?bare` each). The shell forwards data
   to both.
@@ -234,7 +240,7 @@ selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps i
   (`{act, pane}`, on a HOTAS keypress) up to whichever shell hosts it; the shell reports its own
   surface count back down via `soi.panes` (below). Most pages carry no SOI-specific code — the
   shell derives their bezel/NAV cursor from their own `data-action` / `.nav-item` elements.
-- **PAD cursor (the exception):** a page in `PAD_CURSOR_PAGES` (`map`, `tgt`, `td`, `hud`, `rdr`, `wpt`, `rtd`, `spd`, `akf`, `hsd`) draws a
+- **PAD cursor (the exception):** a page in `PAD_CURSOR_PAGES` (`map`, `tgt`, `td`, `hud`, `rdr`, `wpt`, `rtd`, `spd`, `sqd`, `stat`, `akf`, `doc`, `hsd`) draws a
   real crosshair over its own content, so the shell forwards the raw `'cursor'` / `'cursor-held'` /
   `'cursor-select'` / `'map-act'` events down to whichever eligible page is focused
   (`focusedCursorWindow()`), and the page integrates them with `services/pad-cursor.js`. Each page
@@ -253,10 +259,13 @@ selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps i
   `layout.save`/`.update`/`.rename`/`.delete` (issue #51 — LOAD itself is a client-side `GET /layout-options`
   read, no command), and `avn.toggle` again from the F-35 master strip). Every handler is listed in
   [`src/plugin/README.md`](../plugin/README.md).
+- **Captured images:** `src/web/services/retry-image.js` (`retryImage(img, url, onGiveUp)`) loads a game
+  sprite the plugin may not have captured yet, retrying a 404 a handful of times. BDF, HUD, SQD, TGT
+  and WPN use it; AFM and MAP keep their own retry because it depends on their draw state.
 - **Remote keybinds:** `src/web/services/remote-keybinds.js` is loaded by shells and standalone
   pages. A shell consumes the initial SSE snapshot (with a one-shot timeout fallback); a standalone
   page makes one `/keybinds-config` bootstrap request. The top-level copy distributes that snapshot
-  and later SSE changes to every iframe. When the per-browser KEY toggle is on, each
+  and later SSE changes to every iframe. When the per-browser REMOTE KEYBINDS setting (SET page) is on, each
   focused document translates configured keys into `/command` posts and uses explicit held-state
   commands for cursor/fire actions so browser keyup/blur can release them.
 

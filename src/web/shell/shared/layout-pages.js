@@ -36,6 +36,7 @@
     mis:  '/mis',
     obj:  '/obj',
     keys: '/keybinds',
+    set:  '/set',
     ui:   '/ui',
     wpt: '/wpt',
     // Route and steer-point details (docs/wpt-rework.md) — one page, two views, the same way /bdf
@@ -45,7 +46,8 @@
     sqd: '/sqd',
     mapcfg: '/mapcfg',
     tgpcfg: '/tgp#cfg',
-    td: '/td',   // Target Designator (issue #47) — reached from TGT's own nav row, not MAIN
+    td: '/td',   // Target Designator (issue #47) — reached from TGT's switch (td-nav.js), not MAIN
+    stat: '/stat',   // squad fuel and munitions (docs/flight-lead-page.md) — reached from SQD's
     // EXT hub (docs/extensions-api.md) — the EXT dispatch's landing page regardless of how many
     // extensions are installed. Its own content distinguishes "none installed" from "pick one
     // below"; the picking itself happens via NAV.ext's per-extension entries, each its own
@@ -86,6 +88,7 @@
     obj:  '/obj?bare',
     hud:  '/hud?bare',
     keys: '/keybinds?bare',
+    set:  '/set?bare',
     ui:   '/ui?bare',
     wpt: '/wpt?bare',
     rtd: '/rtd?bare',
@@ -94,6 +97,7 @@
     mapcfg: '/mapcfg?bare',
     tgpcfg: '/tgp?bare#cfg',
     td: '/td?bare',
+    stat: '/stat?bare',
     ext: '/ext?bare',
     doc: '/doc?bare',
   };
@@ -127,6 +131,7 @@
     obj:  '/obj',
     hud:  '/hud',
     keys: '/keybinds',
+    set:  '/set',
     ui:   '/ui',
     wpt: '/wpt',
     rtd: '/rtd',
@@ -135,6 +140,7 @@
     mapcfg: '/mapcfg',
     tgpcfg: '/tgp#cfg',
     td: '/td',
+    stat: '/stat',
     ext: '/ext',
     doc: '/doc',
     // ?f35: the page marks this shell's card and lists its layouts (lyt.js).

@@ -10,8 +10,8 @@
 
   Fetch-driven like /hud: polls /keybinds-config (the plugin's bind registry) and POSTs
   keybind.* commands (send-command.js → CommandDispatcher). Layout: a header, a section rail
-  (search + group/section links) and one scrolling column — SETTINGS tiles first, then the
-  binds grouped into numbered flight-order groups. All of it is built by keybinds.js.
+  (group/section links), the input layer and search rows, and one scrolling column of binds in
+  numbered flight-order groups. All of it is built by keybinds.js.
 
   Capture is split by source:
     keyboard — captured HERE (focus is on the browser, the game never sees the key): click the
@@ -19,16 +19,15 @@
                POSTed via keybind.set-key. Esc cancels. Mouse buttons are not capturable (a
                click is how you drive this page).
     joystick — captured by the PLUGIN (only Rewired's button numbering matches playback):
-               clicking the cell POSTs keybind.arm-joy; the next stick button pressed lands in
-               the bind and comes back through the /keybinds-config poll.
+               clicking a device's cell POSTs keybind.arm-joy; the next button pressed on that
+               device lands in the shown input layer and comes back through the /keybinds-config poll.
     axis     — a few cursor rows only (docs/map-cursor.md), same plugin-side capture as
-               joystick but for a continuous HOTAS axis (keybind.arm-axis) — the row shows the
-               axis cell in the joystick column with an invert toggle alongside.
+               joystick but for a continuous HOTAS axis (keybind.arm-axis) — the row shows
+               the axis cell in the device's column with an invert toggle alongside.
 -->
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
 <link rel="stylesheet" href="/assets/shared/page-chrome.css">
-<link rel="stylesheet" href="/assets/shared/lit-panel.css">
 <link rel="stylesheet" href="/assets/shared/preset-dialog.css">
 <link rel="stylesheet" href="/assets/pages/keybinds/keybinds.css">
 </head>
@@ -54,29 +53,33 @@
     </nav>
 
     <div class="kb-content">
-    <!-- Whose keyboard keys this browser listens with and the page edits: the game PC's, or a
-         keyboard layer stored on the game PC (docs/keyboard-layers.md). Built by keybinds.js.
-         EXPORT/IMPORT act on the layer shown (KeybindFile.cs is the file format). -->
+    <!-- An input layer is a whole set of binds: the keyboard's and every device's. The picker chooses
+         the one the game uses, or, on a browser with REMOTE KEYBINDS on, the one that browser uses.
+         Built by keybinds.js. EXPORT/IMPORT act on whole layers (KeybindFile.cs is the file format). -->
     <div class="kb-layer">
-      <label class="kb-layer-l" for="kb-layer-pick">KEYBOARD LAYER</label>
+      <label class="kb-layer-l" for="kb-layer-pick">INPUT LAYER</label>
       <select id="kb-layer-pick"></select>
-      <button class="kb-find-press kb-io" id="kb-layer-new" title="A new keyboard layer, copied from the one shown">NEW</button>
-      <button class="kb-find-press kb-io" id="kb-layer-rename" hidden>RENAME</button>
-      <button class="kb-find-press kb-io" id="kb-layer-delete" hidden>DELETE</button>
-      <a class="kb-find-press kb-io" id="kb-export" href="/keybinds-export" download="noxmfd-keybinds.json" title="Save the keybinds shown to a file">EXPORT</a>
-      <button class="kb-find-press kb-io" id="kb-import" title="Load keybinds from an exported file into the layer shown">IMPORT</button>
+      <button class="kb-find-press kb-io" id="kb-layer-new" title="A new input layer, empty or copied from the one shown">NEW</button>
+      <button class="kb-find-press kb-io" id="kb-layer-rename">RENAME</button>
+      <button class="kb-find-press kb-io" id="kb-layer-delete">DELETE</button>
+      <button class="kb-find-press kb-io" id="kb-export" title="Save this layer, keyboard and all devices, to a file">EXPORT</button>
+      <button class="kb-find-press kb-io" id="kb-import" title="Load a saved layer from a file">IMPORT</button>
+      <button class="kb-find-press kb-io" id="kb-hidden" aria-haspopup="menu" title="Devices whose column is hidden" hidden></button>
+      <span class="kb-layer-note" id="kb-layer-note" hidden>THIS BROWSER ONLY</span>
       <input type="file" id="kb-import-file" accept=".json,application/json" hidden>
     </div>
+    <!-- Questions about a controller the plugin isn't sure of. -->
+    <div class="kb-dev-notes" id="kb-dev-notes" role="status"></div>
     <!-- Fixed above the scrolling column: it filters the binds below, not the rail. -->
     <div class="kb-find">
       <label class="kb-sr" for="kb-find">Find a function</label>
-      <input id="kb-find" type="search" placeholder="FIND FUNCTION OR KEY" autocomplete="off" spellcheck="false">
+      <div class="kb-find-box">
+        <input id="kb-find" type="search" placeholder="FIND FUNCTION OR KEY" autocomplete="off" spellcheck="false">
+        <button class="kb-find-clear" id="kb-find-clear" title="Clear the search" aria-label="Clear the search">×</button>
+      </div>
       <button class="kb-find-press" id="kb-find-press" title="Press a key or joystick button to list what it is bound to">FIND BY KEY PRESS</button>
     </div>
     <main class="kb-main" id="kb-main">
-      <!-- Plain on/off settings, not binds — no key/joy/axis source of their own, so they're
-           tiles above the tables. Built by keybinds.js from /keybinds-config. -->
-      <section id="kb-settings"></section>
       <div id="kb-rows"><!-- built by keybinds.js from /keybinds-config --></div>
       <div class="kb-none" id="kb-none">NO MATCHING FUNCTION</div>
     </main>
@@ -97,16 +100,20 @@
     </div>
   </div>
 
-  <!-- One dialog for IMPORT (confirm, or why the file can't be imported) and the keyboard layer
-       NEW/RENAME/DELETE prompts; filled by keybinds.js's openDlg. -->
+  <!-- The menu a device column's header opens; placed and filled by keybinds.js. -->
+  <div class="kb-menu" id="kb-menu" role="menu" hidden></div>
+
+  <!-- One dialog for IMPORT, the input layer prompts and the device ones; filled by keybinds.js's openDlg. -->
   <div class="preset-kp-scrim" id="kb-dlg" hidden>
     <div class="preset-kp kb-conflict-box" role="alertdialog" aria-modal="true" aria-labelledby="kb-dlg-title" aria-describedby="kb-dlg-body">
       <div class="preset-kp-title" id="kb-dlg-title"></div>
       <div class="kb-conflict-body" id="kb-dlg-body"></div>
+      <select class="kb-dlg-select" id="kb-dlg-select" aria-labelledby="kb-dlg-title" hidden></select>
       <input class="preset-kp-input" id="kb-dlg-input" type="text" autocomplete="off" spellcheck="false" maxlength="32" aria-labelledby="kb-dlg-title" hidden>
       <div class="preset-kp-error" id="kb-dlg-error" role="alert"></div>
       <div class="preset-kp-actions kb-conflict-actions">
         <button type="button" class="preset-kp-btn replace" id="kb-dlg-ok"></button>
+        <button type="button" class="preset-kp-btn keep" id="kb-dlg-alt" hidden></button>
         <button type="button" class="preset-kp-btn" id="kb-dlg-cancel">CANCEL</button>
       </div>
     </div>

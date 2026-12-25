@@ -2,8 +2,8 @@
 
 ## Status
 
-**Keyboard layers:** a remote browser can listen with its own keyboard keys instead of the game
-PC's — see [keyboard-layers.md](keyboard-layers.md).
+**Input layers:** a remote browser can listen with its own layer's keyboard keys instead of the
+game's — see [input-layers.md](input-layers.md).
 
 **V1 built and merged to `main`.** Requested after a player asked about a two-person cockpit setup —
 one person flying, a second person ("WSO," weapons systems officer) connected to NOXMFD from a
@@ -122,7 +122,7 @@ it.
 ## What already exists (recap — full detail in the investigation this doc is based on)
 
 - **`/keybinds-config`** already exposes NOXMFD's own bind registry as JSON: `{binds: [{id,
-  section, label, description, key, joyButton, joyNum, ...}], ...}` — `key` is a Unity `KeyCode`
+  section, label, description, key, joy, ...}], ...}` — `key` is a Unity `KeyCode`
   name, `id` is the stable action id (`"flares"`, `"cycle-guns"`, `"tgt-next"`, ...). This is the
   same registry the KEY page renders and the same data `src/web/shell/shared/layout-keybinds.js` already
   fetches to match a raw browser `KeyboardEvent` against one configured key (for SAVE/LOAD LAYOUT,
@@ -350,7 +350,7 @@ arbitrates.
   local-only, client-side toggle sitting in a section whose other rows are all shared/global) is
   why it later moved to the top of the page instead, right after INPUT WHEN GAME UNFOCUSED — the
   page's other client-only, non-bind setting — leaving IMMERSION OPTIONS to hold only real
-  server-persisted settings. It is now the REMOTE KEYBINDS tile in the INPUT & DISPLAY settings group.
+  server-persisted settings. It is now the REMOTE KEYBINDS tile on the SET page ([settings-page.md](settings-page.md)).
 - **Label and copy, brief and instructive, generic rather than WSO-specific**:
   - Label: **"LISTEN FOR KEYBINDS (REMOTE)"**, default OFF.
   - One-line description: *"Lets this browser send your configured keybinds to the game as if

@@ -2,10 +2,11 @@
 // browser-side actions — the key each browser listens for is set once (on the /keybinds page, or a
 // slot's box on the LYT page / in the LOAD list) and shared by every connected browser via the keybind
 // configuration push, the same registry gameplay binds use (Keybinds.cs's "layout-save"/
-// "layout-load" DefKeyOnly rows and "layout-preset-1..5" DefFree rows). This module tracks those
-// current key names and matches a browser KeyboardEvent against them; each shell's own keydown
-// listener (layout-keydown.js) calls it instead of hardcoding a key. A slot's joystick button is
-// never matched here — the game reads that itself and relays it to the SOI browser as a map-act.
+// "layout-load" DefKeyOnly rows and "layout-preset-1..5" DefFree rows). They come from the input layer
+// the game uses, or from the browser's own when it listens with one (docs/input-layers.md). This
+// module tracks those current key names and matches a browser KeyboardEvent against them; each shell's
+// own keydown listener (layout-keydown.js) calls it instead of hardcoding a key. A slot's joystick
+// button is never matched here — the game reads that itself and relays it to the SOI browser as a map-act.
 //
 // Also builds the keybind boxes of the LYT page, the CLASSIC LOAD popup and the F-35 LOAD LAYOUT
 // list (slotBox), and the record-only box of the save dialog (pendingKeyBox).
@@ -21,17 +22,32 @@
   const SLOT_COUNT = 5;   // KeybindConflict.LayoutSlotCount
 
   // Unity KeyCode names, or null = unbound. slots[i] is slot i+1's whole bind row
-  // ({id, key, joyButton, joyNum}) so its box can show the joystick button too.
+  // ({id, key, joy}) so its box can show the joystick buttons too.
   let saveKey = null, loadKey = null;
   let slots = [];
   let rejectSeq = null;   // last seen /keybinds-config rejected.seq
 
+  // The buttons of connected devices: {d, b} entries, d = 1-based place in `devices`, 0 = any device
+  // (docs/input-layers.md).
+  function liveJoy(joy, devices) {
+    return (joy || []).filter(function (s) { return s.d === 0 || !!(devices[s.d - 1] && devices[s.d - 1].on); });
+  }
+
+  let latest = null;       // the last config, for when this browser picks another layer
+  let layerId = '';        // the layer the boxes show and edit, '' = the one the game uses
+
   function applyConfig(data) {
+    latest = data;
+    const own = root.RemoteKeybinds ? root.RemoteKeybinds.ownLayer(data) : null;
+    layerId = own ? own.id : '';
     const next = [];
     (data.binds || []).forEach(function (b) {
-      if (b.id === 'layout-save') saveKey = b.key || null;
-      if (b.id === 'layout-load') loadKey = b.key || null;
-      if (b.id.indexOf(SLOT_PREFIX) === 0) next[+b.id.slice(SLOT_PREFIX.length) - 1] = b;
+      const key = own ? own.keys[b.id] : b.key;
+      if (b.id === 'layout-save') saveKey = key || null;
+      if (b.id === 'layout-load') loadKey = key || null;
+      if (b.id.indexOf(SLOT_PREFIX) === 0) {
+        next[+b.id.slice(SLOT_PREFIX.length) - 1] = { id: b.id, key: key, joy: liveJoy(own ? own.joy[b.id] : b.joy, data.devices || []) };
+      }
     });
     slots = next;
     onConfig(data);
@@ -42,6 +58,12 @@
     const m = e.data;
     if (m && m.mfd === true && m.type === 'keybinds-config-push') applyConfig(m.data || {});
   });
+  // Another document turned this browser's remote listening on or off (SET) or picked its layer (KEY).
+  if (typeof window !== 'undefined') window.addEventListener('storage', function () { if (latest) applyConfig(latest); });
+
+  function sendEdit(cmd, args) {
+    sendCommand(cmd, Object.assign({ layer: layerId }, args)).catch(function () {});
+  }
 
   // Pure: given the configured stored key names ({save, load, slots: [key|null, ...]}) and one
   // pressed key name (KeybindsKeymap.eventKeys form, chord or bare), decide which action (if any)
@@ -81,7 +103,7 @@
   let armSeen = false;     // the config has shown this slot's joystick capture armed
   let flash = null;        // {n, text} shown instead of the value until it times out
   let pending = null;      // modifiers held so far during capture ("ALT+…"), or null
-  // A slot holds a keyboard key or a joystick button, never both. justSet is the half a capture
+  // A slot holds a keyboard key or joystick buttons (one per device), never both. justSet is the half a capture
   // here just wrote ({n, kind: 'key'|'joy'}); the config push that shows both halves set is when
   // the other one is cleared — the write itself is only known to have landed once it shows up.
   let justSet = null;
@@ -100,7 +122,7 @@
     if (!b) return '—';
     const parts = [];
     if (b.key) parts.push(Keymap.displayName(b.key));
-    if (b.joyButton >= 0) parts.push(b.joyNum > 0 ? 'J' + b.joyNum + ' B' + b.joyButton : 'JOY ' + b.joyButton);
+    (b.joy || []).forEach(function (s) { parts.push(s.d > 0 ? 'J' + s.d + ' B' + s.b : 'JOY ' + s.b); });
     return parts.join(' · ') || '—';
   }
 
@@ -145,8 +167,8 @@
     const down = e.type === 'keydown';
     if (down && e.code === 'Escape') { stopListening(true); return; }
     if (down && (e.code === 'Delete' || e.code === 'Backspace') && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-      sendCommand('keybind.set-key', { bind: slotId(n), key: '' }).catch(function () {});
-      if (isSlot(n)) sendCommand('keybind.clear-joy', { bind: slotId(n) }).catch(function () {});
+      sendEdit('keybind.set-key', { bind: slotId(n), key: '' });
+      if (isSlot(n)) sendEdit('keybind.clear-joy', { bind: slotId(n) });
       stopListening(true);
       return;
     }
@@ -157,7 +179,7 @@
     const key = step.key;
     stopListening(true);
     if (!key) { showFlash(n, 'UNSUPPORTED'); return; }
-    sendCommand('keybind.set-key', { bind: slotId(n), key: key }).catch(function () {});
+    sendEdit('keybind.set-key', { bind: slotId(n), key: key });
     if (isSlot(n)) setJustSet(n, 'key');
   }
 
@@ -168,9 +190,9 @@
 
   function reconcile() {
     const b = justSet && slots[justSet.n - 1];
-    if (!b || !b.key || !(b.joyButton >= 0)) return;
-    if (justSet.kind === 'key') sendCommand('keybind.clear-joy', { bind: slotId(justSet.n) }).catch(function () {});
-    else sendCommand('keybind.set-key', { bind: slotId(justSet.n), key: '' }).catch(function () {});
+    if (!b || !b.key || !b.joy.length) return;
+    if (justSet.kind === 'key') sendEdit('keybind.clear-joy', { bind: slotId(justSet.n) });
+    else sendEdit('keybind.set-key', { bind: slotId(justSet.n), key: '' });
     justSet = null;
   }
 
@@ -208,7 +230,7 @@
       listening = n;
       armSeen = false;
       flash = null;
-      if (isSlot(n)) sendCommand('keybind.arm-joy', { bind: slotId(n) }).catch(function () {});
+      if (isSlot(n)) sendEdit('keybind.arm-joy', { bind: slotId(n) });
       window.addEventListener('keydown', onCaptureKey, true);
       window.addEventListener('keyup', onCaptureKey, true);
       renderBoxes();
@@ -223,7 +245,7 @@
   // slot is known). Goes through the same one-or-the-other rule as a captured key: the slot's
   // joystick button is cleared when the new key is accepted.
   function setSlotKey(n, key) {
-    sendCommand('keybind.set-key', { bind: slotId(n), key: key }).catch(function () {});
+    sendEdit('keybind.set-key', { bind: slotId(n), key: key });
     setJustSet(n, 'key');
   }
 
