@@ -50,8 +50,7 @@ NO XMFD for you, and keeps it up to date.
    — on Windows, the `portable.exe` or the `.msi` installer.
 2. **Find "Nuclear Option eXternal MFD"** in NOMM's mod list and install it. NOMM pulls in
    BepInEx automatically if it isn't already present.
-3. **Launch the game** and open `http://localhost:5005/` in a browser. From a tablet or phone on
-   your network, open `http://noxmfd.local:5005/` — see [NETWORKING.md](NETWORKING.md).
+3. **Launch the game.**
 
 </details>
 
@@ -69,9 +68,7 @@ NO XMFD for you, and keeps it up to date.
    BepInEx/plugins/NOXMFD/
    ```
 
-4. **Launch the game.** Open `http://localhost:5005/` in a browser to see the
-   display. From a tablet or phone on your network, open `http://noxmfd.local:5005/` — see
-   [NETWORKING.md](NETWORKING.md).
+4. **Launch the game.**
 
 </details>
 
