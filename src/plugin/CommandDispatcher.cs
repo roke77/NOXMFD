@@ -30,7 +30,8 @@ namespace NOXMFD
                                 // wpt.* : route/waypoint/steer-point display name
                                 // preset.save / preset.rename : preset name
                                 // rates.set TGP resolution/quality groups: their stable wire names
-                                // rates.set (group "tgpSuppressNative" / "mapShowPlayerNames" / "mapCallsignColors") : "on" | anything else
+                                // rates.set (group "tgpSuppressNative" / "mapShowPlayerNames" / "mapCallsignColors" / "mapBlendOverlaps") : "on" | anything else
+                                // rates.set (group "mapFilteredContacts") : "dark" | "game" | "bright"
                                 // soi.page : the page name the reported pane is showing
         public string? group;  // tgt.set / tgt.only : "faction" | "category" | "vehicle"
                                 // combat-mode.set : "all" | "aa" | "ag"
@@ -50,6 +51,7 @@ namespace NOXMFD
                                 // dir). tgp.zoom.step : same +1/-1 meaning, routed by mode to
                                 // TgpManualControl.StepZoom or TgpLockZoom.StepZoom (issue #83)
                                 // tgt.sort : +1 = ascending, -1 = descending
+                                // rates.set (group "mapContactOpacity") : percent, 50-100
                                 // hsd.set-view : desired range-ladder index (hsd.js's own rangeIdx,
                                 // 0-4 into whichever of CEN_RANGE_NM/DEP_RANGE_NM the mode selects)
         public bool   on;      // tgt.set / tgt.laser / tgt.hud / wpt.replace-steerpoint : desired toggle state
@@ -137,6 +139,9 @@ namespace NOXMFD
                     else if (e.group == "tgpSuppressNative") RatesConfig.SetTgpSuppressNative(e.wname == "on" || e.on);
                     else if (e.group == "mapShowPlayerNames") RatesConfig.SetMapShowPlayerNames(e.wname == "on" || e.on);
                     else if (e.group == "mapCallsignColors") RatesConfig.SetMapCallsignColors(e.wname == "on" || e.on);
+                    else if (e.group == "mapContactOpacity") RatesConfig.SetMapContactOpacity(e.index);
+                    else if (e.group == "mapFilteredContacts") RatesConfig.SetMapFilteredContacts(e.wname);
+                    else if (e.group == "mapBlendOverlaps") RatesConfig.SetMapBlendOverlaps(e.wname == "on" || e.on);
                     else RatesConfig.SetFastHz(e.hz);
                 } },
                 { "master-arms.set", e => ImmersionState.MasterArmsOn = e.on },

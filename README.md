@@ -102,7 +102,7 @@ pilot, with HOTAS-friendly keybinds to match.
 - **[EXT](man/ext.md)** — third-party extension pages.
 - **[MAIN](man/main.md)** — landing page.
 - **[MAP](man/map.md)** — tactical map.
-  - **[CFG](man/mapcfg.md)** — MAP's own refresh-rate setting.
+  - **[CFG](man/mapcfg.md)** — MAP's own settings: refresh rates, pilot colors and names, icon look.
   - **[WPT](man/wpt.md)** — waypoint/route manager, with RTD (route) and SPD (steer-point) guidance pages.
 - **MD** — mission data hub.
   - **[AKF](man/akf.md)** — kill feed.

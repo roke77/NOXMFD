@@ -458,7 +458,10 @@ def _rates_config():
         "tgpSuppressNative": False,
         "mapShowPlayerNames": False,
         "mapCallsignColors": True,
-        "callsignSet": True
+        "callsignSet": True,
+        "mapContactOpacity": 100,
+        "mapFilteredContacts": "game",
+        "mapBlendOverlaps": False
     }).encode("utf-8")
 
 

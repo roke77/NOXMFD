@@ -94,6 +94,11 @@ namespace NOXMFD
             // for the same reason as metric above.
             sb.Append("\"showPlayerNames\":").Append(JsonBool(s.MapShowPlayerNames)).Append(',');
             sb.Append("\"callsignColors\":").Append(JsonBool(s.MapCallsignColors)).Append(',');
+            // MAP CFG's icon settings. The style name is one of RatesConfig's fixed set, so it needs
+            // no escaping.
+            sb.Append("\"contactOpacity\":").Append(s.MapContactOpacity).Append(',');
+            sb.Append("\"filteredContacts\":\"").Append(s.MapFilteredContacts ?? "game").Append("\",");
+            sb.Append("\"blendOverlaps\":").Append(JsonBool(s.MapBlendOverlaps)).Append(',');
             // weaponManager.GetTargetList()'s own order (TargetFocus.cs) — lets TGT sort its own
             // selected-target list to match, so it visibly walks in the same order Next/Previous
             // steps focus through, rather than the list's own (unrelated) contact-scan order.

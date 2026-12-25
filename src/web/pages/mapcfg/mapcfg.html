@@ -5,7 +5,7 @@
 <title>NO XMFD — MAP CFG</title>
 <!--
   MAP's own CFG page, served at /mapcfg. Reached from MAP's own nav row (nav-model.js's NAV.map),
-  not MD/CFG's MAIN-rooted sibling groups — same reasoning as WPT. Two sliders plus a toggle:
+  not MD/CFG's MAIN-rooted sibling groups — same reasoning as WPT. Its settings:
     TLM      — the main 10 Hz telemetry tick (own-ship, weapons, RWR/MW, TGT, BDF/PAL, and MAP
                itself — everything else on TelemetrySnapshot rides this one tick,
                TelemetryReader.cs's FastInterval).
@@ -18,6 +18,9 @@
                name, drawn in their own colours on MAP (RatesConfig.MapCallsignColors,
                docs/map-callsign-colors.md); on by default. Needs a callsign set in SQD, which
                /rates-config reports as callsignSet so the page can say so.
+    CONTACT OPACITY, FILTERED CONTACTS, BLEND OVERLAPS — how MAP draws contact icons
+               (docs/map-icon-settings.md, map-icon-style.js); the defaults keep
+               them solid.
   TGP's own feed-rate/quality settings live on their own CFG page instead (/tgpcfg) — each page
   only carries the setting relevant to it.
   Fetch-driven like /keybinds: reads /rates-config once on load to set the slider position and
@@ -91,6 +94,44 @@
         aircraft never get a label. OFF by default.</div>
     </div>
     <button class="mcfg-toggle" id="mcfg-show-player-names-btn">OFF</button>
+  </div>
+
+  <div class="mcfg-setting" id="mcfg-opacity">
+    <div class="mcfg-setting-text">
+      <div class="mcfg-name">CONTACT OPACITY</div>
+      <div class="mcfg-desc">How solid contact icons are on MAP. Lower lets the map and other icons
+        show through. Your own aircraft always stays solid. 100% by default.</div>
+    </div>
+    <div class="mcfg-slider-row">
+      <div class="mcfg-slider-wrap">
+        <input type="range" id="mcfg-opacity-slider" min="50" max="100" step="10" value="100" aria-label="Contact opacity">
+        <div class="mcfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+      <span class="mcfg-val" id="mcfg-opacity-val">100%</span>
+    </div>
+  </div>
+
+  <div class="mcfg-setting" id="mcfg-filtered">
+    <div class="mcfg-setting-text">
+      <div class="mcfg-name">FILTERED CONTACTS</div>
+      <div class="mcfg-desc">How contacts your TGT filters leave out look on MAP. GAME (default)
+        matches the in-game map, DARK makes them darker, BRIGHT keeps them easier to see.</div>
+    </div>
+    <div class="mcfg-choice-row" id="mcfg-filtered-row">
+      <button class="mcfg-choice" data-style="dark">DARK</button>
+      <button class="mcfg-choice active" data-style="game">GAME</button>
+      <button class="mcfg-choice" data-style="bright">BRIGHT</button>
+    </div>
+  </div>
+
+  <div class="mcfg-setting" id="mcfg-blend">
+    <div class="mcfg-setting-text">
+      <div class="mcfg-name">BLEND OVERLAPS</div>
+      <div class="mcfg-desc">When ON, overlapping contacts shine through each other instead of the
+        top one covering the rest. OFF by default.</div>
+      <div class="mcfg-hint">Colors mix where icons overlap: a friendly over an enemy shows in neither side's color.</div>
+    </div>
+    <button class="mcfg-toggle" id="mcfg-blend-btn">OFF</button>
   </div>
 
   <!-- shown while /rates-config is unreachable (plugin not running) -->

@@ -29,6 +29,9 @@ namespace NOXMFD
         private static ConfigEntry<bool>?   _tgpSuppressNative;
         private static ConfigEntry<bool>?   _mapShowPlayerNames;
         private static ConfigEntry<bool>?   _mapCallsignColors;
+        private static ConfigEntry<int>?    _mapContactOpacity;
+        private static ConfigEntry<string>? _mapFilteredContacts;
+        private static ConfigEntry<bool>?   _mapBlendOverlaps;
 
         public static float FastHz    => _fastHz?.Value    ?? 10f;
         public static float ContactHz => _contactHz?.Value ?? 4f;
@@ -42,6 +45,15 @@ namespace NOXMFD
         public static bool TgpSuppressNative => _tgpSuppressNative?.Value ?? false;
         public static bool MapShowPlayerNames => _mapShowPlayerNames?.Value ?? false;
         public static bool MapCallsignColors => _mapCallsignColors?.Value ?? true;
+        public static int MapContactOpacity => ClampOpacity(_mapContactOpacity?.Value ?? 100);
+        public static string MapFilteredContacts => NormalizeFilteredContacts(_mapFilteredContacts?.Value);
+        public static bool MapBlendOverlaps => _mapBlendOverlaps?.Value ?? false;
+
+        // Never below 50 %: a contact the player can't see is a contact they don't know about.
+        private static int ClampOpacity(int percent) => Mathf.Clamp(percent, 50, 100);
+
+        private static string NormalizeFilteredContacts(string? name) =>
+            name == "dark" || name == "bright" ? name : "game";
 
         public static void SetFastHz(float hz)
         {
@@ -95,6 +107,21 @@ namespace NOXMFD
             if (_mapCallsignColors != null) _mapCallsignColors.Value = on;
         }
 
+        public static void SetMapContactOpacity(int percent)
+        {
+            if (_mapContactOpacity != null) _mapContactOpacity.Value = ClampOpacity(percent);
+        }
+
+        public static void SetMapFilteredContacts(string? name)
+        {
+            if (_mapFilteredContacts != null) _mapFilteredContacts.Value = NormalizeFilteredContacts(name);
+        }
+
+        public static void SetMapBlendOverlaps(bool on)
+        {
+            if (_mapBlendOverlaps != null) _mapBlendOverlaps.Value = on;
+        }
+
         // Applies the persisted (or default) Hz to the reader/feed immediately on bind.
         public static void Bind(ConfigFile config)
         {
@@ -115,6 +142,12 @@ namespace NOXMFD
                 new ConfigDescription("Show a pilot name label above player-controlled aircraft on MAP.", null, Hidden));
             _mapCallsignColors = config.Bind(section, "MapCallsignColors", true,
                 new ConfigDescription("Color aircraft on MAP whose pilots share your callsign (flight) or callsign name (package).", null, Hidden));
+            _mapContactOpacity = config.Bind(section, "MapContactOpacity", 100,
+                new ConfigDescription("Opacity of contact icons on MAP, in percent. 50-100.", null, Hidden));
+            _mapFilteredContacts = config.Bind(section, "MapFilteredContacts", "game",
+                new ConfigDescription("How MAP marks contacts the TGT filters leave out: dark, game (like the in-game map), or bright.", null, Hidden));
+            _mapBlendOverlaps = config.Bind(section, "MapBlendOverlaps", false,
+                new ConfigDescription("Add the colors of overlapping contact icons on MAP instead of the top one covering the rest.", null, Hidden));
 
             SetFastHz(_fastHz.Value);
             SetContactHz(_contactHz.Value);

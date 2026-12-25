@@ -48,6 +48,7 @@ src/web/
     map/    map.html  map.css  map.js     # the live map view (imports services/telemetry-source.js)
             map-transform.js              # its pure world⇄pixel maths (pan/zoom/letterbox)
             map-hit.js                    # its tap/click hit test: nearest targetable contact in reach
+            map-icon-style.js  .test.js   # contact icon opacity/dim/blend from MAP CFG docs/map-icon-settings.md
     wpt/    wpt.html  wpt.css  wpt.js     # route/steer-point manager (docs/wpt-rework.md), thin client over the plugin's
             waypoints-store.js            # RouteStore (docs/steer-points.md) — one bootstrap
                                            # fetch, then the shell's relayed SSE push (docs/sse-push-refactor.md)
