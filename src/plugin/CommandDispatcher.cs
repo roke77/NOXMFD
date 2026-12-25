@@ -142,7 +142,8 @@ namespace NOXMFD
                     else if (e.group == "mapContactOpacity") RatesConfig.SetMapContactOpacity(e.index);
                     else if (e.group == "mapFilteredContacts") RatesConfig.SetMapFilteredContacts(e.wname);
                     else if (e.group == "mapBlendOverlaps") RatesConfig.SetMapBlendOverlaps(e.wname == "on" || e.on);
-                    else RatesConfig.SetFastHz(e.hz);
+                    else if (e.group == "fast") RatesConfig.SetFastHz(e.hz);
+                    else Plugin.Log?.LogInfo($"[NOXMFD] rates.set: unknown group '{e.group}' — ignored.");
                 } },
                 { "master-arms.set", e => ImmersionState.MasterArmsOn = e.on },
                 { "power.set",       e => ImmersionState.PowerOn = e.on },

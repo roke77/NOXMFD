@@ -2,7 +2,7 @@
 // no canvas or DOM refs and can be unit-checked in Node (map-icon-style.test.js) — same treatment
 // as map-hit.js.
 (function (root) {
-  const STALE_ALPHA = 0.5;   // faded icon opacity for a stale contact (F2)
+  const STALE_ALPHA = 0.5;   // faded icon opacity for a stale contact
   // FILTERED CONTACTS: how a unit the TGT filters exclude (u.ex, TargetListSelector.CheckExclusions)
   // is marked. `dim` multiplies the colour, `alpha` the opacity. "game" copies the in-game map, which
   // multiplies the icon's whole RGBA by 0.67 (UnitMapIcon_UpdateColor).

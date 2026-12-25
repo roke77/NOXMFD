@@ -45,3 +45,9 @@ a matter of taste. Players choose; nobody's MAP changes until they do.
 like MAP CFG's other display toggles, so a change made in any pane or browser reaches every MAP →
 `map-icon-style.js` (pure, `map-icon-style.test.js`) → `map.js`. MAP CFG reads `/rates-config` and
 writes `rates.set`. A frame without the fields draws the defaults.
+
+## Cost
+
+None measurable: with 404 contacts on a 1094x1923 canvas, a forced-flush redraw in the preview takes
+18-19 ms (median) with 80 % / DARK / blending on, against 19-20 ms with the defaults. The three fields
+add about 70 bytes to a telemetry frame.

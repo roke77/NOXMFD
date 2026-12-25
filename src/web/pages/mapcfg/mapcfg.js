@@ -17,10 +17,6 @@ var DEFAULT_OPACITY = 100;               // matches RatesConfig.cs Bind() defaul
 var DEFAULT_FILTERED = 'game';           // matches RatesConfig.cs Bind() default
 var DEFAULT_BLEND = false;               // matches RatesConfig.cs Bind() default
 
-var showPlayerNames = DEFAULT_SHOW_PLAYER_NAMES;
-var callsignColors = DEFAULT_CALLSIGN_COLORS;
-var blendOverlaps = DEFAULT_BLEND;
-
 function setSlider(prefix, hz) {
   var slider = document.getElementById('mcfg-' + prefix + '-slider');
   var val    = document.getElementById('mcfg-' + prefix + '-val');
@@ -42,41 +38,25 @@ document.getElementById('mcfg-contact-slider').onchange = function () {
   sendCommand('rates.set', { group: 'contact', hz: Number(this.value) }).catch(function () {});
 };
 
-function setShowPlayerNames(on) {
-  showPlayerNames = !!on;
-  var btn = document.getElementById('mcfg-show-player-names-btn');
-  btn.textContent = showPlayerNames ? 'ON' : 'OFF';
-  btn.classList.toggle('on', showPlayerNames);
+// An ON/OFF setting: its button, its state and its rates.set group.
+function makeToggle(btnId, group, def) {
+  var btn = document.getElementById(btnId);
+  var on = def;
+  function set(value) {
+    on = !!value;
+    btn.textContent = on ? 'ON' : 'OFF';
+    btn.classList.toggle('on', on);
+  }
+  function send() {
+    sendCommand('rates.set', { group: group, wname: on ? 'on' : 'off', on: on }).catch(function () {});
+  }
+  btn.onclick = function () { set(!on); send(); };
+  return { set: set, reset: function () { set(def); send(); } };
 }
 
-document.getElementById('mcfg-show-player-names-btn').onclick = function () {
-  setShowPlayerNames(!showPlayerNames);
-  sendCommand('rates.set', {
-    group: 'mapShowPlayerNames',
-    wname: showPlayerNames ? 'on' : 'off',
-    on: showPlayerNames
-  }).catch(function () {});
-};
-
-function setCallsignColors(on) {
-  callsignColors = !!on;
-  var btn = document.getElementById('mcfg-callsign-colors-btn');
-  btn.textContent = callsignColors ? 'ON' : 'OFF';
-  btn.classList.toggle('on', callsignColors);
-}
-
-function sendCallsignColors() {
-  sendCommand('rates.set', {
-    group: 'mapCallsignColors',
-    wname: callsignColors ? 'on' : 'off',
-    on: callsignColors
-  }).catch(function () {});
-}
-
-document.getElementById('mcfg-callsign-colors-btn').onclick = function () {
-  setCallsignColors(!callsignColors);
-  sendCallsignColors();
-};
+var showPlayerNames = makeToggle('mcfg-show-player-names-btn', 'mapShowPlayerNames', DEFAULT_SHOW_PLAYER_NAMES);
+var callsignColors = makeToggle('mcfg-callsign-colors-btn', 'mapCallsignColors', DEFAULT_CALLSIGN_COLORS);
+var blendOverlaps = makeToggle('mcfg-blend-btn', 'mapBlendOverlaps', DEFAULT_BLEND);
 
 var opacitySlider = document.getElementById('mcfg-opacity-slider');
 
@@ -109,41 +89,18 @@ filteredButtons.forEach(function (btn) {
   };
 });
 
-function setBlend(on) {
-  blendOverlaps = !!on;
-  var btn = document.getElementById('mcfg-blend-btn');
-  btn.textContent = blendOverlaps ? 'ON' : 'OFF';
-  btn.classList.toggle('on', blendOverlaps);
-}
-
-function sendBlend() {
-  sendCommand('rates.set', {
-    group: 'mapBlendOverlaps',
-    wname: blendOverlaps ? 'on' : 'off',
-    on: blendOverlaps
-  }).catch(function () {});
-}
-
-document.getElementById('mcfg-blend-btn').onclick = function () {
-  setBlend(!blendOverlaps);
-  sendBlend();
-};
-
 document.getElementById('mcfg-reset').onclick = function () {
   setSlider('tlm', DEFAULT_FAST_HZ);
   setSlider('contact', DEFAULT_CONTACT_HZ);
-  setShowPlayerNames(DEFAULT_SHOW_PLAYER_NAMES);
   sendCommand('rates.set', { group: 'fast', hz: DEFAULT_FAST_HZ }).catch(function () {});
   sendCommand('rates.set', { group: 'contact', hz: DEFAULT_CONTACT_HZ }).catch(function () {});
-  sendCommand('rates.set', { group: 'mapShowPlayerNames', wname: 'off', on: false }).catch(function () {});
-  setCallsignColors(DEFAULT_CALLSIGN_COLORS);
-  sendCallsignColors();
+  showPlayerNames.reset();
+  callsignColors.reset();
+  blendOverlaps.reset();
   setOpacity(DEFAULT_OPACITY);
   sendOpacity();
   setFiltered(DEFAULT_FILTERED);
   sendFiltered(DEFAULT_FILTERED);
-  setBlend(DEFAULT_BLEND);
-  sendBlend();
 };
 
 fetch('/rates-config')
@@ -151,13 +108,13 @@ fetch('/rates-config')
   .then(function (cfg) {
     setSlider('tlm', cfg.fastHz);
     setSlider('contact', cfg.contactHz);
-    setShowPlayerNames(cfg.mapShowPlayerNames);
+    showPlayerNames.set(cfg.mapShowPlayerNames);
     // An older plugin doesn't send the fields below: keep their defaults and show no hint.
-    setCallsignColors(cfg.mapCallsignColors !== false);
+    callsignColors.set(cfg.mapCallsignColors !== false);
     document.getElementById('mcfg-callsign-hint').hidden = cfg.callsignSet !== false;
     setOpacity(cfg.mapContactOpacity || DEFAULT_OPACITY);
     setFiltered(cfg.mapFilteredContacts || DEFAULT_FILTERED);
-    setBlend(cfg.mapBlendOverlaps);
+    blendOverlaps.set(cfg.mapBlendOverlaps);
     panelEl.classList.remove('unavailable');
   })
   .catch(function () { panelEl.classList.add('unavailable'); });

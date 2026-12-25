@@ -8,6 +8,8 @@ namespace NOXMFD
     // drives TelemetryReader.ContactInterval (MAP/RDR/HSD contact + pitbull snapshots, split off
     // FastHz — docs/performance.md item #4); the TGP settings drive TgpFeed. Persisted and hidden
     // from the F1 menu, setting any of them writes directly into the reader's/feed's own field, live.
+    // Also MAP CFG's display settings (pilot names, callsign colours, contact icons), which
+    // TelemetryReader copies into every frame.
     internal static class RatesConfig
     {
         private sealed class ConfigurationManagerAttributes { public bool? Browsable; }

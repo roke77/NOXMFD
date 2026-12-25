@@ -47,8 +47,8 @@ see which way it lies even when it's off the visible map.
 Units your [TGT](tgt.md) filters leave out — a faction, category or vehicle type switched off, or
 anything not being lased while LASER is on — are drawn darker and slightly transparent, the same
 way the in-game map dims them; [MAP CFG](mapcfg.md#filtered-contacts) can make them darker or
-brighter. With TGT's **HUD** button on, those filters follow your in-game HUD
-settings, so changing the HUD screen dims the map the same way.
+brighter. With TGT's **HUD** button on, those filters follow your in-game HUD settings, so changing
+the HUD screen dims the map the same way.
 
 Hovering the mouse over a contact shows its type in a small floating label. For an aircraft or
 missile whose position is currently trustworthy — the same condition [TGP](tgp.md) uses to show a

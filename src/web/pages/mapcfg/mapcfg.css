@@ -109,7 +109,7 @@ html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; 
   cursor: pointer;
 }
 
-/* One mark per 5 Hz step. ponytail: 8px inset eyeballs the WebKit thumb half-width; not pixel-exact for Firefox's thumb, revisit if step count changes. */
+/* One mark per slider step. ponytail: 8px inset eyeballs the WebKit thumb half-width; not pixel-exact for Firefox's thumb, revisit if step count changes. */
 .mcfg-ticks {
   position: absolute;
   left: 8px;
