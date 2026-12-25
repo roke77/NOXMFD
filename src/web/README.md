@@ -138,6 +138,9 @@ src="/assets/pages/<x>/<x>.js">`. Add files freely — the csproj embeds `src/we
 a title header (TGT, HUD, LYT, KEY, UI) sizes and spaces it from `theme.css`'s `--page-title-size`,
 `--page-title-tracking`, `--page-head-gap` and `--page-top`, so every page title matches.
 
+Boxed controls have rounded corners, sized by kind: 3px for small controls and fields, 4px for buttons,
+5px for lamp buttons (`shared/lit-panel.css`), 6px for dialogs.
+
 ## Component roles — read this before touching the data path
 
 The three roles are **not** symmetric. The clean rule ("shell funnels data down into dumb pages")
