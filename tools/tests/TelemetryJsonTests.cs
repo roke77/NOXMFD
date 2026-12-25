@@ -329,6 +329,19 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
+        public void Map_icon_settings_are_exposed_top_level()
+        {
+            var s = default(TelemetrySnapshot);
+            s.MapContactOpacity = 80;
+            s.MapFilteredContacts = "dark";
+            s.MapBlendOverlaps = true;
+            var root = Root(s);
+            Assert.Equal(80.0, root["contactOpacity"]);
+            Assert.Equal("dark", root["filteredContacts"]);
+            Assert.True((bool)root["blendOverlaps"]!);
+        }
+
+        [Fact]
         public void Unit_contact_carries_the_steam_name_only_while_renamed()
         {
             var s = default(TelemetrySnapshot);

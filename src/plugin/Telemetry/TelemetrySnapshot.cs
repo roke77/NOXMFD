@@ -317,6 +317,12 @@ namespace NOXMFD
         // what MAP draws, so flipping it changes no unit data.
         public bool MapCallsignColors;
 
+        // MAP CFG's icon settings (docs/map-icon-settings.md), top-level for the same reason as
+        // MapShowPlayerNames. map-icon-style.js turns them into what MAP draws.
+        public int     MapContactOpacity;     // percent, 50-100
+        public string? MapFilteredContacts;   // "dark" | "game" | "bright"
+        public bool    MapBlendOverlaps;
+
         // Time.timeSinceLevelLoad — the exact clock the game's own internal MFD radar sweep
         // (TacScreen.ScanRadar: scanLine rotation = sin(t * 0.5 * PI) * 26deg, a 4s period) is
         // driven by. RDR's sweep caret phase-locks to it on its first "radar just turned on" tick,

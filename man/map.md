@@ -21,7 +21,7 @@ next to them; they still show their hover label.
 
 - **FLW** — toggle follow: recenter the map on your own position as you fly, instead of staying
   wherever you last panned it.
-- **CFG** — open [MAP's own settings page](mapcfg.md) (telemetry refresh rate, pilot name labels).
+- **CFG** — open [MAP's own settings page](mapcfg.md) (refresh rates, pilot colors and names, icon look).
 - **GRID** — toggle a coordinate grid overlay on the map. Off by default. Zoomed in, each 1 km
   square is labelled too (40–49 along the top, Ja–Jj down the left), so a square's full reference
   reads straight off the edges.
@@ -46,7 +46,8 @@ see which way it lies even when it's off the visible map.
 
 Units your [TGT](tgt.md) filters leave out — a faction, category or vehicle type switched off, or
 anything not being lased while LASER is on — are drawn darker and slightly transparent, the same
-way the in-game map dims them. With TGT's **HUD** button on, those filters follow your in-game HUD
+way the in-game map dims them; [MAP CFG](mapcfg.md#filtered-contacts) can make them darker or
+brighter. With TGT's **HUD** button on, those filters follow your in-game HUD
 settings, so changing the HUD screen dims the map the same way.
 
 Hovering the mouse over a contact shows its type in a small floating label. For an aircraft or

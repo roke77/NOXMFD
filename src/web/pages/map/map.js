@@ -126,11 +126,7 @@ function loadPersistedView() {
 function savePersistedView() {
   try { sessionStorage.setItem(VIEW_STORE_KEY, JSON.stringify({ zoom: view.zoom, follow: followPlayer, grid: gridOn })); } catch (_) {}
 }
-const STALE_ALPHA  = 0.5;                           // faded icon opacity for a stale contact (F2)
-// A unit the TGT filters exclude (u.ex, TargetListSelector.CheckExclusions): the game's own map
-// multiplies the icon's whole RGBA by 0.67 (UnitMapIcon_UpdateColor) — darker AND more transparent.
-const EXCLUDED_DIM = 0.67;
-// Memoized: it runs per excluded contact per redraw, over a handful of distinct colours.
+// Memoized: it runs per filtered contact per redraw, over a handful of distinct colours.
 const dimCache = Object.create(null);
 function dimHex(hex, k) {
   const key = hex + '/' + k;
@@ -867,6 +863,7 @@ function drawOverlay() {
 
   // Other units first, so the player's icon and label sit on top.
   if (lastData.contacts) {
+    const iconStyle = MapIconStyle.settings(lastData);
     for (const u of lastData.contacts) {
       // Neutral units (no faction, the white dots) are never drawn: the game won't lock them, and
       // where they cluster on a site they bury the targetable units under clutter.
@@ -882,9 +879,12 @@ function drawOverlay() {
         : u.sq ? themeHex('--no-squad-rgb')
         : cg === 1 ? themeHex('--no-package-rgb')
         : (typeHex || fc[u.f] || fc[0]);
-      const hex = u.ex ? dimHex(baseHex, EXCLUDED_DIM) : baseHex;
-      oc.globalAlpha = (u.st ? STALE_ALPHA : 1) * (u.ex ? EXCLUDED_DIM : 1);
+      const style = MapIconStyle.contact(u, iconStyle);
+      const hex = style.dim < 1 ? dimHex(baseHex, style.dim) : baseHex;
+      oc.globalAlpha = style.alpha;
+      oc.globalCompositeOperation = iconStyle.blend;
       const r = drawIcon(u.t, hex, p.cx, p.cy, u.h, u.o, iconBase(), u.s);
+      oc.globalCompositeOperation = 'source-over';
       oc.globalAlpha = 1;
       const idOv = idColors[u.id];
       if (idOv) drawStatusRing(p.cx, p.cy, r, idOv.hex);

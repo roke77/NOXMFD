@@ -1,7 +1,7 @@
 # MAP — CFG
 
-[MAP](map.md)'s own settings page, reached from MAP's CFG key. Two live-adjustable sliders and two
-toggles.
+[MAP](map.md)'s own settings page, reached from MAP's CFG key. Refresh rates, pilot colors and
+names, and how contact icons look.
 
 ## TLM
 
@@ -34,6 +34,30 @@ When ON, shows a pilot name label above every player-controlled aircraft on [MAP
 friendly and enemy alike, wherever it's already visible as a contact. AI-flown aircraft never get
 a label. Off by default; persists across restarts like the sliders above.
 
+## CONTACT OPACITY
+
+How solid contact icons are on [MAP](map.md), from 50% to 100%. Lower values let the map and other
+icons show through. Your own aircraft, target boxes and missile warnings always stay solid. Defaults
+to 100%. Changes show on MAP at once and persist across restarts, as do the two settings below.
+
+## FILTERED CONTACTS
+
+How contacts your [TGT](tgt.md) filters leave out look on MAP:
+
+- **GAME** (default) — darker and slightly transparent, like the in-game map.
+- **DARK** — much darker, for a cleaner picture of what you can target.
+- **BRIGHT** — only slightly dimmed, easier to see.
+
+## BLEND OVERLAPS
+
+When ON, contacts that overlap shine through each other instead of the top one covering the rest.
+Their colors mix where they overlap, so a friendly over an enemy shows in neither side's color
+(green over red looks yellow). Works best over dark maps. Off by default.
+
+To get a see-through look that keeps faction colors truer, leave this off and lower CONTACT OPACITY
+instead.
+
 ## RESET TO DEFAULT
 
-Restores TLM to 10 Hz, CONTACTS to 4 Hz, CALLSIGN COLORS to on, and SHOW PLAYER NAMES to off.
+Restores TLM to 10 Hz, CONTACTS to 4 Hz, CALLSIGN COLORS to on, SHOW PLAYER NAMES to off, CONTACT
+OPACITY to 100%, FILTERED CONTACTS to GAME, and BLEND OVERLAPS to off.

@@ -292,14 +292,16 @@ namespace NOXMFD
             try
             {
                 string json = string.Format(CultureInfo.InvariantCulture,
-                    "{{\"fastHz\":{0},\"contactHz\":{1},\"tgpHz\":{2},\"tgpResolution\":\"{3}\",\"tgpJpegQuality\":\"{4}\",\"tgpQuality\":\"{5}\",\"tgpSuppressNative\":{6},\"mapShowPlayerNames\":{7},\"mapCallsignColors\":{8},\"callsignSet\":{9}}}",
+                    "{{\"fastHz\":{0},\"contactHz\":{1},\"tgpHz\":{2},\"tgpResolution\":\"{3}\",\"tgpJpegQuality\":\"{4}\",\"tgpQuality\":\"{5}\",\"tgpSuppressNative\":{6},\"mapShowPlayerNames\":{7},\"mapCallsignColors\":{8},\"callsignSet\":{9},\"mapContactOpacity\":{10},\"mapFilteredContacts\":\"{11}\",\"mapBlendOverlaps\":{12}}}",
                     RatesConfig.FastHz, RatesConfig.ContactHz, RatesConfig.TgpHz, RatesConfig.TgpResolutionName,
                     RatesConfig.TgpJpegQualityName, RatesConfig.TgpLegacyQualityName,
                     RatesConfig.TgpSuppressNative ? "true" : "false",
                     RatesConfig.MapShowPlayerNames ? "true" : "false",
                     RatesConfig.MapCallsignColors ? "true" : "false",
                     // MAP CFG hints that the callsign colours need a callsign set in SQD.
-                    SelfCallsign.IsSet ? "true" : "false");
+                    SelfCallsign.IsSet ? "true" : "false",
+                    RatesConfig.MapContactOpacity, RatesConfig.MapFilteredContacts,
+                    RatesConfig.MapBlendOverlaps ? "true" : "false");
                 TelemetryServer.WriteJson(ctx, json, "/rates-config");
             }
             catch (Exception ex) { TelemetryServer.LogHttpFailure(ctx, "/rates-config", ex); }
