@@ -75,6 +75,9 @@ NO XMFD for you, and keeps it up to date.
 
 </details>
 
+**To open NO XMFD:** start the game, open a web browser and type **`localhost:5005`** in the address bar.
+On a tablet or phone, type **`noxmfd.local:5005`** instead ([not working?](NETWORKING.md)).
+
 Your own files — `callsigns.txt`, kneeboard documents, theme files and kill logs — live in
 `BepInEx/config/NOXMFD/`, outside the plugin folder, so reinstalling or updating the mod keeps them.
 
