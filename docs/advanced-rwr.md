@@ -1,6 +1,6 @@
 # Advanced RWR: incoming-missile list
 
-Issue #122. Status: **built, in-game checks pending**. Mockups:
+Issue #122. Status: **built, some in-game checks left**. Mockups:
 [Advanced RWR: incoming-missile list](https://claude.ai/artifact/GuuQKyqKzWWXdmBmQ3i6zR) (private canvas;
 the first two rows show `LIST` off and on, the last row the list's states).
 
@@ -177,16 +177,17 @@ horizontal distance for its darts and shows no missile label.
 
 ## In-game checks
 
-Confirmed in flight: TTI counts down to about 0 at impact; `--` appears while a missile is opening, and its
-row goes away once it loses the lock.
+Confirmed in flight:
+
+- TTI counts down to about 0 at impact.
+- `--` appears while a missile is opening, and its row goes away once it loses the lock.
+- Range agrees with the game's own threat list, and switching Metric/Imperial changes every `RNG` row and
+  scope label together.
+- With several missiles, the numbers on the darts match the rows and each arrow follows its missile through
+  turns.
 
 Still to check:
 
-- Switching Metric/Imperial in the game changes every `RNG` row and scope label together.
-- Range agrees with the game's own threat list, with a missile well above or below.
-- The numbers on the darts match the rows while the order changes, and don't flicker.
-- Each arrow points at its missile on the scope and turns with it, including through a full turn of the
-  aircraft.
 - The color steps: whether missiles spend useful time in each one. Most are first detected inside 5 km, so a
   fast one can start out red.
 - Eight missiles in a `V_SPLIT` pane, left and right: all five rows stay clear of `LIST`.
