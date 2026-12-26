@@ -528,41 +528,33 @@
     };
   }
 
-  // Synthetic incoming missiles for the RWR launch indicator and list. Each is authored as a bearing
-  // + an animated range that closes from _r0 to _r1 km over _period s (then loops), so the preview
-  // shows the connecting line shortening as it bears in and the list reordering. mwTickApproach below
-  // recomputes world x,z, range and time to impact each send. A real frame's own `mw` is left alone.
-  if (!Array.isArray(FRAME.mw)) {
-    // nb = world notch heading; for the mock just put it ~perpendicular to the missile bearing
-    // (a radar-guided ARH gets a notch line; an IR one would set nb: -1).
-    const nb0 = ((150 + (FRAME.hdg || 0) + 90) % 360 + 360) % 360;
-    FRAME.mw = [
-      { x: 0, z: 0, st: 'ARH', nb: nb0, _az: 150, _r0: 6.0, _r1: 0.4, _period: 12 },
-      { x: 0, z: 0, st: 'IR', nb: -1, _az: 265, _r0: 4.5, _r1: 0.4, _period: 19 },
-      { x: 0, z: 0, st: 'SARH', nb: -1, _az: 20, _r0: 5.8, _r1: 1.5, _period: 25 },
-    ];
-  }
-  // A capture without the range and time-to-impact fields: horizontal range, not closing.
-  for (const e of FRAME.mw) {
-    if (typeof e.r === 'number') continue;
-    e.r = Math.round(Math.hypot(e.x - FRAME.world.x, e.z - FRAME.world.z));
-    e.tti = -1;
-  }
+  // Synthetic incoming missiles for the RWR scope and list. They replace a capture's own `mw` too: a
+  // captured missile is frozen in place, so the countdown, reordering and colours would never show.
+  // Each closes at _spd m/s on a bearing off the nose and starts over on impact. The four run 7 s apart
+  // on a 28 s loop, which keeps a red, an orange and a yellow one in the list at every moment; the
+  // fifth is opening, so it has no time to impact. mwTickApproach fills in the frame fields each send.
+  const MW_LOOP = 28;
+  FRAME.mw = [
+    { st: 'ARH',  _az: 38,  _spd: 290, _off: 0, _notch: true },   // the one that draws a notch line
+    { st: 'IR',   _az: 215, _spd: 230, _off: 7 },
+    { st: 'SARH', _az: 105, _spd: 260, _off: 14 },
+    { st: 'ARH',  _az: 268, _spd: 240, _off: 21 },
+    { st: 'IR',   _az: 160, _opening: true },
+  ];
   function mwTickApproach() {
-    if (!Array.isArray(FRAME.mw)) return;
     const ow = FRAME.world || { x: 0, z: 0 }, hdg = FRAME.hdg || 0, now = performance.now() / 1000;
+    const norm = deg => ((deg % 360) + 360) % 360;
     for (const e of FRAME.mw) {
-      if (typeof e._az !== 'number') continue;
-      const t = (now % e._period) / e._period;
-      const rng = (e._r0 + t * (e._r1 - e._r0)) * 1000;   // km -> m
+      e.tti = e._opening ? -1 : MW_LOOP - ((now + e._off) % MW_LOOP);
+      const rng = e._opening ? 2600 + (now % MW_LOOP) * 40 : e.tti * e._spd;
       const ab = (e._az + hdg) * Math.PI / 180;
+      e.r = Math.round(rng);
       e.x = Math.round(ow.x + Math.sin(ab) * rng);
       e.z = Math.round(ow.z + Math.cos(ab) * rng);
-      e.r = Math.round(rng);
-      e.tti = rng / ((e._r0 - e._r1) * 1000 / e._period);
-      // Travel heading (world deg): the missile bears in toward the player, i.e. the reverse of
-      // the player->missile bearing. The backend sends the real missile heading as `h`.
-      e.h = ((e._az + hdg + 180) % 360 + 360) % 360;
+      // nb = world notch heading, roughly perpendicular to the bearing; -1 draws no line.
+      e.nb = e._notch ? norm(e._az + hdg + 90) : -1;
+      // Travel heading (world deg): toward the player when closing, away when opening.
+      e.h = norm(e._az + hdg + (e._opening ? 0 : 180));
     }
   }
   // A gentle simulated flight for the ADI/HSI pages (docs/adi-hsi-pages.md): a weaving, climbing
