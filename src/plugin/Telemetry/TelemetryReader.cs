@@ -1178,19 +1178,29 @@ namespace NOXMFD
             if (known == null || known.Count == 0) return Array.Empty<MwContact>();
 
             _mwBuf.Clear();
+            GlobalPosition own = player.GlobalPosition();
             for (int i = 0; i < known.Count; i++)
             {
                 Missile m = known[i];
                 if (m == null || m.disabled) continue;
                 GlobalPosition gp = m.GlobalPosition();
                 string seeker = m.GetSeekerType() ?? string.Empty;
+                float dx = own.x - gp.x, dy = own.y - gp.y, dz = own.z - gp.z;
+                float tti = -1f;
+                if (m.rb != null && player.rb != null)
+                {
+                    Vector3 relVel = m.rb.velocity - player.rb.velocity;
+                    tti = HudTtiMath.InboundTimeToImpact(dx, dy, dz, relVel.x, relVel.y, relVel.z);
+                }
                 _mwBuf.Add(new MwContact
                 {
                     X = gp.x,
                     Z = gp.z,
                     Seeker = seeker,
                     Notch = NotchHeading(player, m, seeker),
-                    Heading = m.transform.eulerAngles.y
+                    Heading = m.transform.eulerAngles.y,
+                    Range = HudTtiMath.Distance(dx, dy, dz),
+                    Tti = tti
                 });
             }
             return _mwBuf.Count == 0 ? Array.Empty<MwContact>() : _mwBuf.ToArray();

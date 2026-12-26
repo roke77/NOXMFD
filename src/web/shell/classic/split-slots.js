@@ -161,7 +161,12 @@
     return filterMapRouteActions(MAP_FULL_RIGHT, hasRoutes, hasActiveRoute, hasSteerPoints);
   }
 
-  const api = { SPLIT_SLOTS, MAP_SPLIT_ORDER, MAP_SPLIT_ORDER_V, MAP_ROUTE_ACTIONS, MAP_WAYPOINT_ACTIONS, mapActionLabel, mapSplitOrder, MAP_FULL_LEFT, MAP_FULL_RIGHT, mapFullRight };
+  // RWR's LIST key sits opposite MAIN (docs/advanced-rwr.md): across the pane in a top/bottom split, at
+  // the far end of the pane's one key column in a left/right split. Not in SPLIT_SLOTS, which only
+  // places NAV's own items.
+  function rwrListSlot(variant) { return { side: 'right', slot: variant === 'h' ? 0 : 2 }; }
+
+  const api = { SPLIT_SLOTS, rwrListSlot, MAP_SPLIT_ORDER, MAP_SPLIT_ORDER_V, MAP_ROUTE_ACTIONS, MAP_WAYPOINT_ACTIONS, mapActionLabel, mapSplitOrder, MAP_FULL_LEFT, MAP_FULL_RIGHT, mapFullRight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SplitSlots = api;
 })(typeof self !== 'undefined' ? self : this);

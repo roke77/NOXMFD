@@ -1,10 +1,83 @@
-/* RWR page — radar-warning scope. Single source of truth for BOTH layouts; no 'full' profile
-   needed — the 1000x1000 SVG is centred square by preserveAspectRatio, so it stays circular at
-   any container size (like MAP/TGP). Base reset and font come from theme.css, colour tokens from
-   colors.css. */
+/* RWR page — radar-warning scope and the incoming-missile list. Single source of truth for BOTH
+   layouts; no 'full' profile needed — the 1000x1000 SVG is centred square by preserveAspectRatio, so
+   it stays circular at any container size (like MAP/TGP). Base reset and font come from theme.css,
+   colour tokens from colors.css. */
 .rwr-panel { position: absolute; inset: 0; }
 .rwr-scope { display: block; width: 100%; height: 100%; }
 .rwr-scope text { font-family: var(--no-font); font-size: 30px; }
 /* Incoming-missile layer: its shapes use currentColor; rwr.js toggles the group's colour
    red<->yellow each frame so the launch lines flicker like the game's map missile cue. */
 .rwr-scope .rwr-threats { color: var(--no-threat-red); }
+
+/* The list (docs/advanced-rwr.md), off until .list-on. Every size hangs off --fs, the row font size,
+   so the list's height is known in CSS and the scope can take exactly what is left. The list keeps
+   that height with fewer rows, or none, so a launch never resizes the scope. */
+.rwr-list { display: none; }
+.rwr-panel.list-on {
+  --fs: min(4.4vw, 2.4vh);
+  --rows-h: calc(var(--fs) * 11.1);   /* header 1.6 + five rows of 1.9 */
+  --more-h: calc(var(--fs) * 1.6);
+  --below: 0px;                       /* strip kept free under the list */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: var(--below);
+}
+.rwr-panel.list-on .rwr-scope {
+  --size: min(100vw, 100vh - var(--rows-h) - var(--more-h) - var(--below));
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.rwr-panel.list-on .rwr-list {
+  display: block;
+  width: calc(100vw - 24px);
+  height: calc(var(--rows-h) + var(--more-h));
+  text-align: center;
+}
+/* Taller than wide, the pane's bottom corners can hold a shell control: LIST's label in a left/right
+   split, a merge grip on an F-35 portal. Both sit in the bottom tenth, so the scope and the rows end
+   above it; +N MORE is centred and may share the strip. */
+@media (max-aspect-ratio: 99/100) {
+  .rwr-panel.list-on { --below: max(0px, 10vh - var(--more-h)); }
+}
+/* Wider than tall: beside the scope, taking all the width it leaves. */
+@media (orientation: landscape) {
+  .rwr-panel.list-on {
+    --fs: min(max(16px, 1.8vw), 4.7vh);
+    --lead: 0px;
+    flex-direction: row;
+    gap: 12px;
+    padding: 0 12px 0 var(--lead);
+  }
+  .rwr-panel.list-on .rwr-scope { --size: min(100vh, 100vw - var(--fs) * 15 - 24px - var(--lead)); }
+  .rwr-panel.list-on .rwr-list { flex: 1; width: auto; min-width: 0; }
+}
+/* Flat enough that the scope would reach the left edge under MAIN: start it one label in. */
+@media (min-aspect-ratio: 2/1) {
+  .rwr-panel.list-on { --lead: 70px; }
+}
+
+.rwr-list table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--fs); line-height: 1; }
+.rwr-list th, .rwr-list td { box-sizing: border-box; padding: 0 6px; text-align: left; white-space: nowrap; overflow: hidden; }
+.rwr-list th {
+  height: calc(var(--fs) * 1.6);
+  font-size: max(11px, var(--fs) * 0.7);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: var(--no-green-dim);
+  border-bottom: 1px solid var(--no-green-rule);
+}
+.rwr-list td { height: calc(var(--fs) * 1.9); color: var(--no-white); border-bottom: 1px solid var(--no-green-rule); }
+.rwr-list th:nth-child(1) { width: 12%; }
+.rwr-list th:nth-child(2) { width: 14%; }
+.rwr-list th:nth-child(3) { width: 21%; }
+.rwr-list th:nth-child(4) { width: 30%; }
+.rwr-list :is(th, td):nth-child(n+4) { text-align: right; }
+.rwr-list .num { display: inline-block; width: 1.25em; padding: 0.12em 0; text-align: center; color: var(--no-black); }
+.rwr-list .dir { display: block; width: 1.3em; height: 1.3em; }
+.rwr-list td.tti { font-size: 1.15em; color: var(--no-amber); }
+.rwr-list .none, .rwr-list .more { height: var(--more-h); line-height: var(--more-h); font-size: calc(var(--fs) * 0.85); letter-spacing: 0.08em; }
+.rwr-list .none { margin-top: var(--fs); color: var(--no-green-dim); }
+.rwr-list .more { color: var(--no-threat-red); }

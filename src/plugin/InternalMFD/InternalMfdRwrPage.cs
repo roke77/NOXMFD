@@ -38,8 +38,8 @@ namespace NOXMFD
 
         // rwr.js's renderThreats(): RMAX=6 (km mapped to the rim), RIN=60 (fixed inner radius the
         // line never crosses), a further +35 offset before the line's outer/dart end starts moving.
-        // rng isn't a wire field — rwr.js computes it client-side as
-        // Math.hypot(dx,dz)/1000 from world positions, same as here.
+        // The range here is horizontal, from world positions; rwr.js uses the 3D range telemetry sends,
+        // so a missile well above or below sits closer in on this page (docs/advanced-rwr.md).
         private const float MissileRangeMaxKm = 6f;
         // 0, not rwr.html's own RIN=60/460 (~13%) — the gap is closed so the line visually
         // touches the ownship caret instead of stopping short of it, a deliberate deviation from

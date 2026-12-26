@@ -528,15 +528,19 @@
     };
   }
 
-  // Synthetic incoming missile for the RWR launch indicator. Authored as a bearing + an
-  // animated range that closes from _r0 to _r1 km over _period s (then loops), so the preview
-  // shows the connecting line shortening as it bears in. mwTickApproach below recomputes its
-  // world x,z each send. A real frame's own `mw` is left alone.
+  // Synthetic incoming missiles for the RWR launch indicator and list. Each is authored as a bearing
+  // + an animated range that closes from _r0 to _r1 km over _period s (then loops), so the preview
+  // shows the connecting line shortening as it bears in and the list reordering. mwTickApproach below
+  // recomputes world x,z, range and time to impact each send. A real frame's own `mw` is left alone.
   if (!Array.isArray(FRAME.mw)) {
     // nb = world notch heading; for the mock just put it ~perpendicular to the missile bearing
     // (a radar-guided ARH gets a notch line; an IR one would set nb: -1).
     const nb0 = ((150 + (FRAME.hdg || 0) + 90) % 360 + 360) % 360;
-    FRAME.mw = [{ x: 0, z: 0, st: 'ARH', nb: nb0, _az: 150, _r0: 6.0, _r1: 0.4, _period: 6 }];
+    FRAME.mw = [
+      { x: 0, z: 0, st: 'ARH', nb: nb0, _az: 150, _r0: 6.0, _r1: 0.4, _period: 12 },
+      { x: 0, z: 0, st: 'IR', nb: -1, _az: 265, _r0: 4.5, _r1: 0.4, _period: 19 },
+      { x: 0, z: 0, st: 'SARH', nb: -1, _az: 20, _r0: 5.8, _r1: 1.5, _period: 25 },
+    ];
   }
   function mwTickApproach() {
     if (!Array.isArray(FRAME.mw)) return;
@@ -548,6 +552,8 @@
       const ab = (e._az + hdg) * Math.PI / 180;
       e.x = Math.round(ow.x + Math.sin(ab) * rng);
       e.z = Math.round(ow.z + Math.cos(ab) * rng);
+      e.r = Math.round(rng);
+      e.tti = rng / ((e._r0 - e._r1) * 1000 / e._period);
       // Travel heading (world deg): the missile bears in toward the player, i.e. the reverse of
       // the player->missile bearing. The backend sends the real missile heading as `h`.
       e.h = ((e._az + hdg + 180) % 360 + 360) % 360;

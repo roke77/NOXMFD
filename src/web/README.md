@@ -208,7 +208,9 @@ not part of the data path; `map.js` owns it (`loadPersistedView` / `savePersiste
 selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps its own
 360-degree range under `noxmfd.hsd.view` and additionally reports it server-side (`hsd.js`'s
 `saveRange()` sends `hsd.set-view`) so the internal cockpit MFD's own HSD pane
-(`InternalMfdHsdPage.cs`, docs/internal-mfd.md) can track the same CEN/DEP mode and range.
+(`InternalMfdHsdPage.cs`, docs/internal-mfd.md) can track the same CEN/DEP mode and range. RWR keeps
+whether its missile list is shown under `noxmfd.rwr.view` and posts `rwr-list` up, which lights the
+shell's LIST label (docs/advanced-rwr.md).
 
 ## Hosting model
 
@@ -265,6 +267,8 @@ selected FCR range follows the same pattern under `noxmfd.rdr.view`; HSD keeps i
 - **Captured images:** `src/web/services/retry-image.js` (`retryImage(img, url, onGiveUp)`) loads a game
   sprite the plugin may not have captured yet, retrying a 404 a handful of times. BDF, HUD, SQD, TGT
   and WPN use it; AFM and MAP keep their own retry because it depends on their draw state.
+- **Time to impact:** `src/web/services/tti-format.js` (`fmtTti(seconds)`) is the `M:SS` format TGT and
+  RWR share with the native HUD cue.
 - **Remote keybinds:** `src/web/services/remote-keybinds.js` is loaded by shells and standalone
   pages. A shell consumes the initial SSE snapshot (with a one-shot timeout fallback); a standalone
   page makes one `/keybinds-config` bootstrap request. The top-level copy distributes that snapshot

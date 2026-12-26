@@ -409,13 +409,15 @@ const assert = require('assert');
     src9._postUp = (m) => messages.push(m);
 
     try {
-      src9._emit({ metric: true, hdg: 0, world: { x: 0, y: 0, z: 0 }, mw: [{ x: 3000, z: 4000, st: 'R' }] });
+      src9._emit({ metric: true, hdg: 0, world: { x: 0, y: 0, z: 0 }, mw: [{ x: 3000, z: 4000, st: 'R', r: 6500, tti: 12.5 }, { x: 0, z: 900, st: 'R', r: 900, tti: -1 }] });
       let mw = messages.find((m) => m.type === 'mw');
       assert.strictEqual(mw.metric, true, 'mw should carry metric:true through from the frame');
-      assert.strictEqual(mw.items[0].rng, 5, 'rng should be world distance in km (5km for a 3-4-5 triangle)');
+      assert.strictEqual(mw.items[0].rng, 6.5, 'rng is the frame\'s 3D range in km, not the horizontal distance');
+      assert.strictEqual(mw.items[0].tti, 12.5, 'time to impact passes through');
+      assert.ok(!('tti' in mw.items[1]), 'a missile that is not closing carries no tti');
 
       messages.length = 0;
-      src9._emit({ metric: false, hdg: 0, world: { x: 0, y: 0, z: 0 }, mw: [{ x: 3000, z: 4000, st: 'R' }] });
+      src9._emit({ metric: false, hdg: 0, world: { x: 0, y: 0, z: 0 }, mw: [{ x: 3000, z: 4000, st: 'R', r: 6500, tti: 12.5 }] });
       mw = messages.find((m) => m.type === 'mw');
       assert.strictEqual(mw.metric, false, 'mw should carry metric:false through from the frame too');
 

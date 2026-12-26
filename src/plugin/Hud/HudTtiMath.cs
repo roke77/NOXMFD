@@ -7,9 +7,9 @@ namespace NOXMFD
     //
     // Mirrors the game's own incoming-missile TTI approximation (AIPilotCombatModes.EvadeModeRadar,
     // _scratch/full/): straight-line range over closing speed, floored so a non-closing or
-    // barely-closing geometry doesn't produce a huge or negative time. Same shape, just applied to
-    // our own outgoing weapon against our own focused target instead of an incoming missile
-    // against us.
+    // barely-closing geometry doesn't produce a huge or negative time. TimeToImpact applies it to our
+    // own outgoing weapon against our own focused target. InboundTimeToImpact is for a missile coming
+    // at us, and reports that geometry as -1 instead of flooring it.
     //
     // ponytail: this is the game's own accepted approximation for a maneuvering, guided intercept,
     // not a real prediction — no foresight of a hard turn by either side between frames. Upgrade
@@ -28,16 +28,31 @@ namespace NOXMFD
             float toX, float toY, float toZ,
             float relVelX, float relVelY, float relVelZ)
         {
-            float dx = toX - fromX, dy = toY - fromY, dz = toZ - fromZ;
-            float distance = MathF.Sqrt(dx * dx + dy * dy + dz * dz);
+            float distance = Distance(toX - fromX, toY - fromY, toZ - fromZ);
             if (distance <= 0f) return -1f;
-
-            float invDist = 1f / distance;
-            float closingSpeed = MathF.Max(
-                dx * invDist * relVelX + dy * invDist * relVelY + dz * invDist * relVelZ,
-                MinClosingSpeedMps);
-            return distance / closingSpeed;
+            float closing = ClosingSpeed(toX - fromX, toY - fromY, toZ - fromZ, distance, relVelX, relVelY, relVelZ);
+            return distance / MathF.Max(closing, MinClosingSpeedMps);
         }
+
+        // The same estimate for a missile coming at us (the RWR list, docs/advanced-rwr.md), taking the
+        // missile-to-player offset. Below the minimum closing speed it returns -1 instead of flooring:
+        // the list has to tell a missile that isn't closing from one that is far away.
+        internal static float InboundTimeToImpact(
+            float dx, float dy, float dz,
+            float relVelX, float relVelY, float relVelZ)
+        {
+            float distance = Distance(dx, dy, dz);
+            if (distance <= 0f) return -1f;
+            float closing = ClosingSpeed(dx, dy, dz, distance, relVelX, relVelY, relVelZ);
+            return closing < MinClosingSpeedMps ? -1f : distance / closing;
+        }
+
+        internal static float Distance(float dx, float dy, float dz) => MathF.Sqrt(dx * dx + dy * dy + dz * dz);
+
+        private static float ClosingSpeed(
+            float dx, float dy, float dz, float distance,
+            float relVelX, float relVelY, float relVelZ)
+            => (dx * relVelX + dy * relVelY + dz * relVelZ) / distance;
 
         // "M:SS". Not clamped to a max — a silly multi-minute value is still meaningful (a very
         // long-range shot), just an unlikely one.

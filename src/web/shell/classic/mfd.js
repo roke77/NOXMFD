@@ -130,6 +130,8 @@ const BEZEL_EXTRAS = {
     // EXT is NOT here — it's a real, shared NAV.main entry (docs/extensions-api.md), not a
     // layout-owned stub; a second entry here would render a duplicate "EXT" label.
   ],
+  // RWR's list toggle, opposite MAIN in full view; SplitSlots.rwrListSlot places it in a split.
+  rwr: [{ label: 'LIST', action: 'rwr-list', bank: 'right', index: 0 }],
 };
 
 // All twelve MAIN destinations, alphabetically — the single ordering both full view (showPage) and a
@@ -715,7 +717,13 @@ function renderSplitLabels() {
         // TGT keeps clickable content under its MAIN label; stand it upright in the pane too, the
         // way full view does via .overlay.vmain.
         if (el && isVmainPage(page)) el.classList.add('vlabel');
+        if (el && page === 'rwr') el.classList.add('tgp-scrim');
       });
+      if (page === 'rwr') {
+        const s = SplitSlots.rwrListSlot(splitVariant);
+        const el = placeSplitKey(paneKey(paneIdx, s.side, s.slot), 'LIST', 'rwr-list', paneTag);
+        if (el) el.classList.add('tgp-scrim');
+      }
       // RANGE decorator between R+/R-. R+ is NAV[page][3]/SPLIT_SLOTS[page][3].
       if (page === 'rdr' || page === 'hsd') placeRdrDecorators(paneKey(paneIdx, slots[3].side, slots[3].slot));
     }
@@ -723,9 +731,7 @@ function renderSplitLabels() {
   renderPaneMainPageInd();   // main-prev/next (mfdButton) calls renderSplitLabels directly, not
                              // refreshFollowIndicator, so the chip needs its own call here too.
   renderSoiCursor();         // same reason: the labels this just rebuilt carry the cursor mark
-  markFollowLabels();        // ...and the FLW label carries the follow state
-  markGridLabels();          // ...and the GRID label carries the grid-overlay state
-  markSlewLabels();          // ...and the SLEW label carries the armed state
+  markToggleLabels();        // ...and FLW, GRID, SLEW and LIST carry their state
   syncCursorFocus();         // a pane may have paged onto/off MAP under the focused surface
 }
 
@@ -1151,7 +1157,7 @@ function forwardWpnLayoutToFrame() {
 // right[1..4] (weapon rows occupy left[1..5]; right[1..4] are otherwise unused in full-view WPN).
 // Since this whole function reruns every loadout tick (not just on a page change), passing `mark`
 // from the current wpnData.masterArmsOn/combatMode here IS the live update — no separate
-// re-apply-in-place step is needed the way FLW's markFollowLabels needs one (FLW's labels persist
+// re-apply-in-place step is needed the way FLW's markToggleLabels needs one (FLW's labels persist
 // across ticks; WPN's don't).
 // Rebuilding this tears down and recreates every label (see the comment on renderSoiCursor() below),
 // so it's worth skipping when nothing that actually affects the output moved — it otherwise reruns
@@ -1461,7 +1467,7 @@ pageFrame.addEventListener('load', function() {
 // shape), or null when nothing is pinned. indicatorOrder records the chronological order indicators were turned on — the first activated
 // stays at the right edge and later arrivals stack to its left, matching how chips render with
 // flex-direction:row-reverse on #mfd-indicators. (FOLLOW was once a chip here too; it now lights
-// its own FLW label instead — markFollowLabels.)
+// its own FLW label instead — markToggleLabels.)
 const indicatorsEl = document.getElementById('mfd-indicators');
 let pinnedLayout  = null;
 // Map follow state, mirrored from the map iframe(s) via postMessage: one for the full-view map,
@@ -1476,6 +1482,9 @@ let paneGridOn    = [false, false];
 // TGP SLEW armed state (issue #103), mirrored the same way — the SLEW label flashes while armed.
 let slewOn        = false;
 let paneSlewOn    = [false, false];
+// RWR's list shown (docs/advanced-rwr.md), mirrored the same way from the RWR page.
+let rwrListOn     = false;
+let paneRwrListOn = [false, false];
 let indicatorOrder = [];   // ['pinned'] — kept a list, since the stack is built to hold more
 // Last non-pinned arrangement we left to jump to pinnedLayout via SWAP. Lets the second SWAP
 // press return there. Cleared whenever the pin itself changes (re-pin or unpin) since
@@ -1530,7 +1539,7 @@ function clearPin() {
 
 function indicatorVisible(name) {
   // PINNED shows while the screen matches the pinned arrangement. (FOLLOW is shown on the FLW
-  // label itself — see markFollowLabels.)
+  // label itself — see markToggleLabels.)
   if (name === 'pinned') {
     return pinnedLayout !== null && LayoutPin.sameArrangement(captureArrangement(), pinnedLayout);
   }
@@ -1545,37 +1554,24 @@ function indicatorVisible(name) {
 //
 // Toggles the class in place instead of re-rendering: the labels are rebuilt often (page changes,
 // loadout ticks), and this is called from those same paths.
-function markFollowLabels() {
+//
+// GRID, SLEW and RWR's LIST report the same way. SLEW blinks, so the pilot sees the map is waiting for a
+// click.
+const TOGGLE_LABELS = {
+  flw:        { cls: 'on',    full: function() { return followOn; },  panes: function() { return paneFollowOn; } },
+  grid:       { cls: 'on',    full: function() { return gridOn; },    panes: function() { return paneGridOn; } },
+  slew:       { cls: 'blink', full: function() { return slewOn; },    panes: function() { return paneSlewOn; } },
+  'rwr-list': { cls: 'on',    full: function() { return rwrListOn; }, panes: function() { return paneRwrListOn; } },
+};
+function markToggleLabels() {
   ['left', 'right'].forEach(function(side) {
     (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'flw') return;
-      // In a split each pane's FLW reports its own pane; in full view there is one map.
-      const on = splitMode ? !!paneFollowOn[k.dataset.pane === 'bot' ? 1 : 0] : followOn;
+      const t = TOGGLE_LABELS[k.dataset.action];
+      if (!t) return;
+      // In a split each pane's label reports its own pane; in full view there is one page.
+      const on = splitMode ? !!t.panes()[k.dataset.pane === 'bot' ? 1 : 0] : t.full();
       const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('on', on);
-    });
-  });
-}
-// GRID's twin of markFollowLabels — same "light the label, not a corner chip" reasoning.
-function markGridLabels() {
-  ['left', 'right'].forEach(function(side) {
-    (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'grid') return;
-      const on = splitMode ? !!paneGridOn[k.dataset.pane === 'bot' ? 1 : 0] : gridOn;
-      const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('on', on);
-    });
-  });
-}
-// SLEW's twin of markGridLabels: lit amber while armed, and blinking so the pilot sees the map is
-// waiting for a click.
-function markSlewLabels() {
-  ['left', 'right'].forEach(function(side) {
-    (keyBanks[side] || []).forEach(function(k) {
-      if (k.dataset.action !== 'slew') return;
-      const on = splitMode ? !!paneSlewOn[k.dataset.pane === 'bot' ? 1 : 0] : slewOn;
-      const el = overlayEl.querySelector('.overlay-item[data-key="' + k.dataset.pos + '"]');
-      if (el) el.classList.toggle('blink', on);
+      if (el) el.classList.toggle(t.cls, on);
     });
   });
 }
@@ -1595,9 +1591,7 @@ function renderPaneMainPageInd() {
 // Re-apply follow state to the FLW label(s). Called whenever follow state, pane pages, or split
 // mode change — the name is kept because those call sites all mean "follow may have changed".
 function refreshFollowIndicator() {
-  markFollowLabels();
-  markGridLabels();
-  markSlewLabels();
+  markToggleLabels();
   renderIndicators();
   renderPaneMainPageInd();
 }
@@ -1863,6 +1857,8 @@ function showPage(name) {
     (BEZEL_EXTRAS[name] || []).forEach(function(item) {
       placeOverlayLabel(item.bank, item.index, item.label, item.action, item.mark);
     });
+    // RWR's scope and list run under the labels, so they get TGP's pill.
+    if (name === 'rwr') overlayEl.querySelectorAll('.overlay-item').forEach(function(el) { el.classList.add('tgp-scrim'); });
   }
 
   // RDR/HSD range rocker. R+ is the fourth sibling-nav item, so fullViewSlot(3) is its physical key.
@@ -1899,8 +1895,8 @@ function showPage(name) {
     showFramePage('afm');
     forwardAfmLayoutToFrame(); forwardAfmToFrame();
   }
-  // RWR renders in #page-frame too. Its only key is the static MAIN label (NAV.rwr,
-  // placed by the generic sweep above); forward the contact + missile snapshots.
+  // RWR renders in #page-frame too. Its keys are the static MAIN and LIST labels (NAV.rwr and
+  // BEZEL_EXTRAS.rwr, placed by the generic sweep above); forward the contact + missile snapshots.
   if (name === 'rwr') {
     showFramePage('rwr');
     forwardRwrToFrame(); forwardMwToFrame();
@@ -2054,8 +2050,9 @@ window.addEventListener('message', function(e) {
   // necessarily mapFrame, same reasoning as 'follow'/'grid'.
   // 'doc-view' (issue #82 follow-up) comes from DOC's own iframe, same reasoning again — it's
   // page-internal UI state (index vs image) with no game-telemetry equivalent to ride in on.
-  // 'lyt-act' (the LYT page's shell switch / LOAD) comes from #page-frame, same reasoning again.
-  if (m.type !== 'follow' && m.type !== 'grid' && m.type !== 'slew' && m.type !== 'wpt-routes-request' && m.type !== 'doc-view' && m.type !== 'lyt-act' && e.source !== mapFrame.contentWindow) return;
+  // 'lyt-act' (the LYT page's shell switch / LOAD) comes from #page-frame, and 'rwr-list' from
+  // whichever RWR changed its list, same reasoning again.
+  if (m.type !== 'follow' && m.type !== 'grid' && m.type !== 'slew' && m.type !== 'wpt-routes-request' && m.type !== 'doc-view' && m.type !== 'lyt-act' && m.type !== 'rwr-list' && e.source !== mapFrame.contentWindow) return;
   if (m.type === 'status') {
     lastStatusCls  = m.cls;
     lastStatusText = m.text;
@@ -2221,6 +2218,14 @@ window.addEventListener('message', function(e) {
     else if (e.source === paneIframes[1].contentWindow) paneSlewOn[1] = on;
     else return;
     refreshFollowIndicator();
+  } else if (m.type === 'rwr-list') {
+    // Whether an RWR page shows its missile list, routed by source like 'grid' above.
+    const on = !!m.on;
+    if      (e.source === pageFrame.contentWindow)      rwrListOn = on;
+    else if (e.source === paneIframes[0].contentWindow) paneRwrListOn[0] = on;
+    else if (e.source === paneIframes[1].contentWindow) paneRwrListOn[1] = on;
+    else return;
+    markToggleLabels();
   } else if (m.type === 'lyt-act') {
     if (e.source !== pageFrame.contentWindow || currentPage !== 'lyt' || splitMode) return;
     if (m.act === 'classic' || m.act === 'f35') chooseShell(m.act);
@@ -2628,6 +2633,8 @@ function mfdButton(el) {
       // the SAME 'zoom-in'/'zoom-out' action names MAP's zoom sends, which is also what SOI's Zoom
       // In/Out keybind sends when RDR is the focused surface (docs/page-cursor.md).
       paneMapSend(paneIdx, act === 'rng-in' ? 'zoom-in' : 'zoom-out');
+    } else if (act === 'rwr-list') {
+      paneMapSend(paneIdx, 'toggle-list');
     } else if (act === 'hsd-mode') {
       // HSD's CEN<->DEP toggle, same per-pane targeting as the range rocker above.
       paneMapSend(paneIdx, 'hsd-mode');
@@ -2766,6 +2773,7 @@ function mfdButton(el) {
     // rocker above, since it's the same #page-frame page. FCR has no MODE key, so this action
     // name only ever fires from HSD's nav row.
     case 'hsd-mode': { const w = frameWin(); if (w) w.postMessage({ mfd: true, action: 'hsd-mode' }, '*'); } break;
+    case 'rwr-list': { const w = frameWin(); if (w) w.postMessage({ mfd: true, action: 'toggle-list' }, '*'); } break;
     case 'hide-shell':
       // Collapse the whole shell (frame + strips + side keys) so the screen fills the
       // viewport — for fitting behind a physical MFD frame. Restore button brings it back.

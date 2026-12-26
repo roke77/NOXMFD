@@ -31,7 +31,32 @@ A contact fades as its last update ages, so a stale return looks fainter than a 
 
 A missile actually in flight toward you shows as a flickering red/yellow dart, pointing inward
 from its launch bearing — the line connecting it to you shortens as it closes the distance. Its
-label shows the seeker type (when known) and range, in km or nm to match your Metric/Imperial
-setting. If the missile carries a radar seeker, a dashed yellow line is also drawn straight
+label shows the seeker type (when known) and its distance from you, height difference included, in km
+or nm to match your Metric/Imperial setting. If the missile carries a radar seeker, a dashed yellow line is also drawn straight
 through your position along its beam axis — the notch line — so you can see the actual line of
 the threat, not just its origin bearing.
+
+## Missile list
+
+Press **LIST** to add a table of the incoming missiles, below the scope or beside it when the display
+is wider than tall. LIST lights amber while the table is shown; press it again to hide it. It starts
+hidden, and your choice is remembered until you close the browser tab.
+
+The missile that will hit first is always number 1, and the same numbers appear next to the darts on
+the scope.
+
+- **DIR** — an arrow pointing to where the missile is: up is ahead of you, right is to your right,
+  down is behind you.
+- **TYPE** — the seeker type, as on the scope.
+- **RNG** — distance, as on the scope.
+- **TTI** — estimated time until it hits, in minutes and seconds. `--` means it isn't getting closer.
+
+The colour of the number, the arrow and the type shows how little time is left:
+
+- **Red** — 8 seconds or less.
+- **Orange** — 9 to 15 seconds.
+- **Yellow** — more than 15 seconds.
+- **White** — not getting closer.
+
+The table shows five missiles; `+N MORE` counts the rest, which all have more time left. With nothing
+in the air it reads `NO MISSILES INBOUND`.
