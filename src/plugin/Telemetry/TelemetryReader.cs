@@ -1183,6 +1183,9 @@ namespace NOXMFD
             {
                 Missile m = known[i];
                 if (m == null || m.disabled) continue;
+                // The game can list one missile twice: on a multiplayer client its target is applied once
+                // when the spawn data arrives and again when it starts, and each adds an entry.
+                if (known.IndexOf(m) < i) continue;
                 GlobalPosition gp = m.GlobalPosition();
                 string seeker = m.GetSeekerType() ?? string.Empty;
                 float dx = own.x - gp.x, dy = own.y - gp.y, dz = own.z - gp.z;
