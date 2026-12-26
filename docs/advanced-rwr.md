@@ -47,7 +47,8 @@ compares them and shows how long is left to react.
   faction already tracks it and its seeker is active, not passive. The second path has no range limit, so
   long ranges and TTIs over a minute are possible.
 - The game's own threat list shows `Missile [ARH] <distance>` with 3D distance (`ThreatItem.AnimateItem`).
-  The RWR scope label is horizontal distance, so the two disagree when the missile is well above or below.
+  Horizontal distance would disagree with it when the missile is well above or below, so the RWR page uses
+  3D as well.
 
 ## Color scale
 
@@ -118,8 +119,8 @@ width in from the left, clear of `MAIN`.
 
 **In a pane taller than wide the rows end above the bottom corners.** In a `V_SPLIT` the pane's bottom key,
 `LIST`, is level with the end of a stacked list; on an F-35 portal a merge grip is in the corner. There
-(`@media (max-aspect-ratio: 99/100)`) the scope and the five rows stay out of the bottom tenth of the pane. `+N MORE` is centered, in every layout, so it can
-share that strip with `LIST`.
+(`@media (max-aspect-ratio: 99/100)`) the scope and the five rows stay out of the bottom tenth of the pane.
+`+N MORE` is centered, in every layout, so it can share that strip.
 
 Panes close to square lose the most, and only while the list is shown.
 
