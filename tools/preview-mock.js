@@ -542,6 +542,12 @@
       { x: 0, z: 0, st: 'SARH', nb: -1, _az: 20, _r0: 5.8, _r1: 1.5, _period: 25 },
     ];
   }
+  // A capture without the range and time-to-impact fields: horizontal range, not closing.
+  for (const e of FRAME.mw) {
+    if (typeof e.r === 'number') continue;
+    e.r = Math.round(Math.hypot(e.x - FRAME.world.x, e.z - FRAME.world.z));
+    e.tti = -1;
+  }
   function mwTickApproach() {
     if (!Array.isArray(FRAME.mw)) return;
     const ow = FRAME.world || { x: 0, z: 0 }, hdg = FRAME.hdg || 0, now = performance.now() / 1000;
