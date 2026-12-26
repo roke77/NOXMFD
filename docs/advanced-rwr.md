@@ -43,6 +43,8 @@ compares them and shows how long is left to react.
 - `MissileWarning.knownMissiles` holds a missile only while `missile.targetID` is the player. An evaded
   missile that drops its lock leaves the list by itself, within the warning system's 0.2 s check. `--` is
   for one that still has the lock but is opening.
+- The same missile can be in it twice. A multiplayer client that isn't the host applies a new missile's target
+  once when its spawn data arrives and again when it starts, and each adds an entry. `BuildMw` skips repeats.
 - A missile enters it inside `detectionRange` (5 km by default) with line of sight, or when the player's
   faction already tracks it and its seeker is active, not passive. The second path has no range limit, so
   long ranges and TTIs over a minute are possible.
@@ -193,6 +195,7 @@ Still to check:
   fast one can start out red.
 - Eight missiles in a `V_SPLIT` pane, left and right: all five rows stay clear of `LIST`.
 - Several missiles at once: `+N MORE` and overlapping labels.
+- On a server hosted by someone else: one missile shows one row, and two missiles show two.
 
 ## Out of scope
 
