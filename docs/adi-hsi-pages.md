@@ -20,7 +20,7 @@ ball above an HSI. The plan splits that into two independent MFD pages:
 Each page fills its own pane, so a pilot can put them in split view or show only one.
 
 The approved layouts start from the "ADI B · Side tapes" and "HSI" boards on the Claude Design canvas
-[ADI and HSI pages](https://claude.ai/artifact/4q4peWLtXDajDKnLwZ1cY1), drawn in the classic bezel
+[ADI and HSI pages](https://claude.ai/artifact/4EDV1DdTqtvX6EkohCgZ3a), drawn in the classic bezel
 (890 px glass). Both keep a 64 px inset on **both** sides of the glass: the left one clears the
 shell's vertical MAIN label, and the right one mirrors it so the instrument sits centred. Labels are
 20 px near-white (`--no-label`) and values 44 px, at that glass size. The canvas's "ADI A · Classic
