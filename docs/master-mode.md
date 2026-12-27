@@ -172,18 +172,28 @@ the editor can list the connected screens.
 The CFG pages have no free key: MAIN, HUD, KEY, LYT, SET and UI fill all six on the CLASSIC bezel's left
 bank. Master modes go on the **LYT** page, which already manages the layouts they refer to:
 
-- **THIS SCREEN**: the screen's name, and the address to bookmark.
-- **MASTER MODES (hold to edit)**: five cards that look and behave like the HUD and TGT preset cards.
-  Tap applies, the active one is lit, an empty one reads EMPTY.
+- **THIS SCREEN**, in the page header: a button with the screen's name, or SET NAME. It opens the naming
+  dialog: the name, the names already in use to pick from, and the address to bookmark.
+- **MASTER MODES (hold to edit)**, the first section: five cards that look and behave like the HUD and TGT
+  preset cards, with the mode's key under its name. Tap applies, the active one is lit, an empty one reads
+  EMPTY.
+- **VIEW**: a new heading over the CLASSIC and F-35 cards, which would otherwise read as part of MASTER
+  MODES.
+
+Mockups: [Master Mode on the LYT page](https://claude.ai/artifact/8SVTV8NE9QnUMByUqonDEs) (private canvas).
 
 Holding a card opens the editor:
 
-- name;
-- one row per screen: the connected ones, plus any the mode already uses. Each picks a saved layout or
-  LEAVE AS IS;
-- HUD preset, TGT preset and combat mode, each with LEAVE AS IS;
-- the key or HOTAS button;
-- SAVE, CLEAR, CANCEL.
+- name, and the key or HOTAS button;
+- **SCREENS**: one row per screen, the connected ones plus any that a master mode already uses. A row shows
+  the screen's name, its view (CLASSIC or F-35) and whether it is connected, then a picture of each layout
+  it can load, with AS IS first;
+- **PRESETS**: HUD preset, TGT preset and combat mode, each with AS IS;
+- CLEAR, CANCEL, SAVE.
+
+A screen's view isn't chosen in the editor. A connected screen reports the view it is showing, and its row
+offers the layouts saved in that view. A screen that isn't connected takes the view of the layout a master
+mode already gives it.
 
 The editor picks from saved layouts and presets. It doesn't capture what the screens show at that
 moment: the plugin doesn't know it, and saving a layout first already covers it.
