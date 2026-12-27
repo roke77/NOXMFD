@@ -96,6 +96,8 @@
     // UI (issue #105): saved colour themes. The glass applies each push's css to every frame
     // before relaying it, so the page re-renders from the new effective colours.
     ui: ['themes-push'],
+    // LYT: the master modes and connected screens (docs/master-mode.md), built by masterScreen.
+    lyt: ['master-mode-state'],
   };
 
   // The tap calls it 'targets'; TGT listens for 'tgt-targets'. The bezel renames it in exactly the
@@ -1361,7 +1363,9 @@
     if (e.source !== mapTap.contentWindow) return;
 
     // SOI control messages from the tap — not telemetry slices, so handle and return before caching.
-    if (m.type === 'soi-cid') { myCid = m.cid || ''; reportPanes(); return; }
+    if (m.type === 'soi-cid') { myCid = m.cid || ''; reportPanes(); masterScreen.onCid(myCid); return; }
+    if (m.type === 'master-mode-push') { masterScreen.onState(m.data); return; }
+    if (m.type === 'screens-push')     { masterScreen.onScreens(m.data); return; }
     if (m.type === 'soi')     { onSoiFocus(m); return; }
     if (m.type === 'soi-act') { onSoiAct(m.act); return; }
     if (m.type === 'cursor') {
@@ -1408,10 +1412,10 @@
     else if (m.type === 'mis') paintMisClocks();
     else if (m.type === 'loadout') { paintWpnModes(); paintWeapon(); }
   });
-  // The map tap may have received the battle-damage status before the listener above existed
-  // (docs/battle-damage.md) — ask for it now. If the tap isn't listening yet, its own first copy
+  // The map tap may have received what the server sends only on connect (battle damage, master
+  // modes) before the listener above existed — ask for it now. If the tap isn't listening yet, its own first copy
   // arrives after this point instead.
-  mapTap.contentWindow.postMessage({ mfd: true, action: 'sysdmg-request' }, '*');
+  mapTap.contentWindow.postMessage({ mfd: true, action: 'held-request' }, '*');
 
   // WPN's rects and the label decorators are derived from the portal's box, so they go stale when it
   // changes. The bezel recomputes from its separators for the same reason; every page's content
@@ -1651,8 +1655,9 @@
   function setLayout(name) { try { localStorage.setItem('layout', name); } catch (e) {} }
   function onLytAct(portal, m) {
     if (m.act === 'f35') { setLayout('f35'); portal.showPage('main'); }
-    else if (m.act === 'classic') { setLayout('classic'); location.href = '/'; }
+    else if (m.act === 'classic') { setLayout('classic'); location.href = '/' + location.search; }
     else if (m.act === 'load' && typeof m.id === 'string') loadById(m.id);
+    else if (m.act === 'rename-screen') masterScreen.rename(m.name);
   }
 
   // ── MENU ───────────────────────────────────────────────────────────────────────────────
@@ -2019,6 +2024,16 @@
   let sessionState = null;
   try { sessionState = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) {}
   // A restored portal on an extension page needs the manifest first, or has() rejects the page.
-  if (sessionState) extNavLoaded.catch(function () {}).then(function () { applyLayoutState(sessionState); });
-  else buildGlass();
+  const sessionRestored = extNavLoaded.catch(function () {}).then(function () { if (sessionState) applyLayoutState(sessionState); });
+  // Master Mode (docs/master-mode.md): this screen's name, and its layout in the active mode.
+  const masterScreen = MasterScreen.start({
+    view: 'f35',
+    loadById: loadById,
+    ready: sessionRestored,
+    onChange: function (msg) {
+      slices[msg.type] = msg;
+      livePortals().forEach(function (p) { p.onSlice(msg.type); });
+    },
+  });
+  if (!sessionState) buildGlass();
 })();

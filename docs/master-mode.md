@@ -1,6 +1,6 @@
 # Master Mode
 
-**Status:** design agreed, nothing built.
+**Status:** built, checked in the preview harness. The [in-game checks](#verification) are still to do.
 
 Related: [issue #61](https://github.com/roke77/NOXMFD/issues/61) (WPN modes overrides), A/A and A/G
 changing other pages' settings and the panes. Master Mode replaces it once pressing A/A or A/G can apply a
@@ -33,7 +33,7 @@ Example with three screens:
 
 - **Master mode**: the whole setup. **Combat mode** stays the name of the ALL / A/A / A/G weapon
   restriction, which is one part of a master mode. Neither is related to **Master Arm**.
-- **Screen**: one browser window running NOXMFD, with a name the player gives it.
+- **Screen**: one browser window running NOXMFD. It has a name, which the player can change.
 
 ## What exists today
 
@@ -136,7 +136,7 @@ Naming a screen marks the current `stamp` as handled, so typing a name never rea
 | Case | Result |
 |---|---|
 | Screen not connected | the rest applies; it catches up when it connects |
-| Connected screen with no name | not affected by master modes |
+| Connected screen the mode doesn't list | that screen stays as it is |
 | Layout deleted | that screen stays as it is; the editor shows MISSING |
 | Layout made for the other view (CLASSIC / F-35) | that screen stays as it is |
 | Empty HUD or TGT preset | filters stay as they are |
@@ -148,32 +148,64 @@ layouts of the view it is on.
 
 ## Naming a screen
 
-The player types a name once per screen. It is trimmed, upper-cased and limited to 12 characters. A
-window finds its name in this order:
+Every screen always has a name. A window finds it in this order:
 
 1. `?screen=LEFT` in the address;
 2. `sessionStorage`: this window, across reloads;
-3. `localStorage`: the last name used in this browser.
+3. `localStorage`: the last name used in this browser;
+4. none of those: the plugin gives it `MFD-1`, `MFD-2` and so on.
 
-`localStorage` is enough for a tablet or phone, which shows one window. It is **not** enough for two
-windows of one browser on the same PC: they share it, so after closing both, each comes back with the
-name used last. Those windows need their own address, such as `http://localhost:5005/?screen=LEFT`,
-saved as a bookmark or shortcut. The naming control shows that address, ready to copy.
+**Automatic names.** The plugin picks the number, because a browser can't see the screens on other devices.
+It takes the lowest one that no connected screen has and no master mode uses, so a new device never takes
+over the layouts of a screen that is only switched off. The window keeps it in `sessionStorage`, and in
+`localStorage` only if that is empty: a second window's automatic name doesn't replace the first one's.
+
+A second window opened in the same browser would find the first one's name in `localStorage`. It asks the
+browser's other windows over `BroadcastChannel` whether the name is taken, and if so gets an automatic name
+instead.
+
+**Renaming.** The player can rename a screen at any time. The name is trimmed, upper-cased and limited to 12
+characters. Master modes refer to the name, so `screen.rename {cid, wname}` also replaces the screen's old name
+with the new one in every master mode, with two exceptions:
+
+- another connected screen still has the old name: the modes keep it, for that screen;
+- a mode already lists the new name: its row for the new name wins, and the old row stays as a screen that
+  isn't connected. This is what happens when a screen takes back a name it lost.
+
+The window also puts the new name in its own address if it was opened with `?screen=`, which would otherwise
+bring the old name back on a reload. A bookmark saved earlier still has the old name and has to be saved
+again.
+
+**Bookmarks.** `localStorage` is enough for a tablet or phone, which shows one window. It is **not** enough
+for two windows of one browser on the same PC: after both close, there is one stored name for the two. Those
+windows need their own address, such as `http://noxmfd.local:5005/?screen=LEFT`, saved as a bookmark or
+shortcut. The naming dialog shows it, ready to copy. It starts with the same address MAIN shows (`nameUrl`
+from `/config`), which other devices can open too and which follows a changed `LanName` or port. With LAN
+access off there is no such address, and it shows `localhost`. On the F-35 view the path is `/f35`, because `/`
+opens CLASSIC in a browser that has never picked a view.
+
+A browser keeps separate storage for `localhost` and `noxmfd.local`. A PC window that moves from one to the
+other keeps its name through `?screen=`, but starts with that address's own view choice and settings.
+
+The browser's clipboard API needs https or `localhost`, so COPY needs the older `execCommand('copy')` when
+the page is open under the network name.
 
 `mfd.html` and `f35.html` redirect to each other before the first paint, from the last view chosen in
 that browser. Both redirects drop the query string today and have to keep it.
 
 The shell reports its name and view with `screen.name {cid, wname, group}` on every connect, the way it
-already reports `soi.panes`. The plugin keeps them on the live connection (`SseHub.MfdInstance`), only so
-the editor can list the connected screens.
+already reports `soi.panes`; an empty name asks for an automatic one. The plugin keeps them on the live
+connection (`SseHub.MfdInstance`) and sends the list to every browser as the `screens` event
+(`{"screens":[{cid, name, view}]}`). A screen finds its automatic name there by its own `cid`, and the editor
+lists the connected screens from it.
 
 ## Interface
 
 The CFG pages have no free key: MAIN, HUD, KEY, LYT, SET and UI fill all six on the CLASSIC bezel's left
 bank. Master modes go on the **LYT** page, which already manages the layouts they refer to:
 
-- **THIS SCREEN**, in the page header: a button with the screen's name, or SET NAME. It opens the naming
-  dialog: the name, the names already in use to pick from, and the address to bookmark.
+- **THIS SCREEN**, in the page header: a button with the screen's name. It opens the naming dialog: the name
+  and the address to bookmark.
 - **MASTER MODES (hold to edit)**, the first section: five cards that look and behave like the HUD and TGT
   preset cards, with the mode's key under its name. Tap applies, the active one is lit, an empty one reads
   EMPTY.
@@ -193,7 +225,8 @@ Holding a card opens the editor:
 
 A screen's view isn't chosen in the editor. A connected screen reports the view it is showing, and its row
 offers the layouts saved in that view. A screen that isn't connected takes the view of the layout a master
-mode already gives it.
+mode already gives it. A choice the screen can't load, deleted or saved in the other view, stays in its row
+with a dashed amber tile, so saving the mode doesn't drop it.
 
 The editor picks from saved layouts and presets. It doesn't capture what the screens show at that
 moment: the plugin doesn't know it, and saving a layout first already covers it.
@@ -209,8 +242,9 @@ loop aren't seen by that test's source scan.
 
 ## Cost
 
-- One string comparison per connection per tick in `SseHub`, like the other change-gated events. The
-  event is about 1 KB and is sent on connect, on a press and on an edit. Nothing is added to the
+- Two string comparisons per connection per tick in `SseHub`, like the other change-gated events. The
+  `master-mode` event is about 1 KB and is sent on connect, on a press and on an edit; `screens` is smaller
+  and is sent when a screen connects, leaves or is renamed. Nothing is added to the
   telemetry frame.
 - Loading a layout reloads the pages in it, on several screens at once instead of one. That is the same
   work as pressing Layout N on each of them.
@@ -224,7 +258,7 @@ Each step works by itself.
 3. **LYT page.** Cards, editor, screen name.
 4. **Manual.** `man/layouts.md`, `man/keybinds.md`.
 
-`tools/serve_web.py` needs the commands, the route and the event mocked for steps 2 and 3.
+`tools/serve_web.py` mocks the commands and both events.
 
 ## Not in the first version
 
@@ -238,18 +272,22 @@ Each step works by itself.
 ## Verification
 
 **Unit tests** (`tools/tests`): the store's save/read round trip, an unreadable file, bad slot numbers,
-an unknown combat mode, name clean-up, a new `stamp` on every load.
+an unknown combat mode, name clean-up, a new `stamp` on every load, the number an automatic name gets,
+a rename and its two exceptions.
 
 **Node tests**: the order in which a window finds its name; when a `stamp` is acted on (new, already
-handled, unnamed screen, screen not in the mode); deleted layout and wrong view.
+handled, screen not in the mode); deleted layout and wrong view.
 
 **Preview harness**: two windows with different `?screen=` names load different layouts from one
-command; a reload keeps a page changed by hand; a window opened later catches up; the name survives the
-CLASSIC / F-35 redirect.
+command; two new windows get MFD-1 and MFD-2; a reload keeps a page changed by hand; a window opened
+later catches up; the name survives the CLASSIC / F-35 redirect.
 
 **In the game:**
 
 - one HOTAS button switches three real screens, the HUD filters, the target filters and the combat mode;
 - the HUD preset still wins when the combat mode also changes the weapon, with HUD By Mode on and off;
 - after a respawn, the filters and combat mode match the active master mode and no screen reloads;
-- a press at the main menu, before the HUD and target lists exist, takes effect on the first aircraft.
+- a press at the main menu, before the HUD and target lists exist, takes effect on the first aircraft;
+- a new tablet gets MFD-1 or the next free number, and keeps a name typed on it after the game restarts;
+- a HOTAS button can be set from the editor's key box;
+- COPY works on a tablet that opened the page as `noxmfd.local`.

@@ -7,8 +7,13 @@
   LYT page served at /lyt — the layout manager, hosted full-view in the CLASSIC shell's #page-frame
   (never a split pane) and, as /lyt?f35, in an F-35 portal. See docs/lyt-rework.md.
 
-  LAYOUTS: the two shells as cards, the hosting one marked. The page asks the shell to switch
+  VIEW: the two shells as cards, the hosting one marked. The page asks the shell to switch
   ({mfd:true, type:'lyt-act', act:'classic'|'f35'}); picking the current shell leaves LYT.
+
+  MASTER MODES (docs/master-mode.md, master-modes.js): five cards, tap to apply (master-mode.load),
+  hold to edit. The shell sends 'master-mode-state' (master-screen.js snapshot): this screen's name, the
+  modes and the connected screens. THIS SCREEN opens the naming dialog, which asks the shell to rename
+  ({act:'rename-screen', name}).
 
   KEYBINDS: the SAVE LAYOUT and LOAD LAYOUT keys (the layout-save / layout-load binds, keyboard only),
   set through LayoutKeybinds.slotBox like the slot keys below.
@@ -21,10 +26,11 @@
   reports the library changed ('layouts-changed').
 
   Its labels are the CFG switch (NAV.lyt). Shell -> page: 'keybinds-config-push' (layout-keybinds.js listens; remote-keybinds.js requests it),
-  'layouts-changed'. Saving is the SAVE key, or on the F-35 its MENU.
+  'layouts-changed', 'master-mode-state'. Saving is the SAVE key, or on the F-35 its MENU.
 -->
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
+<link rel="stylesheet" href="/assets/shared/lit-panel.css">
 <link rel="stylesheet" href="/assets/shared/preset-dialog.css">
 <link rel="stylesheet" href="/assets/shell/shared/layout-modal.css">
 <link rel="stylesheet" href="/assets/shell/shared/layout-edit-dialog.css">
@@ -35,7 +41,16 @@
   <div class="lyt-panel">
     <header class="lyt-head">
       <h1 class="lyt-title">LAYOUTS</h1>
+      <span class="lyt-screen-name">
+        <span id="mm-name-label">THIS SCREEN</span>
+        <button type="button" class="lyt-name-btn" id="mm-name" aria-describedby="mm-name-label">–</button>
+      </span>
     </header>
+
+    <div class="lyt-section"><span class="lyt-section-name">MASTER MODES</span><span class="lyt-section-hint" id="mm-hint">(hold to edit)</span></div>
+    <div class="preset-cards mm-cards" id="mm-cards" aria-describedby="mm-hint"></div>
+
+    <div class="lyt-section"><span class="lyt-section-name">VIEW</span></div>
 
     <div class="lyt-shells">
       <button type="button" class="lyt-shell" data-shell="classic" aria-pressed="true">
@@ -79,6 +94,39 @@
     <ol class="lyt-rows" id="lyt-rows"></ol>
   </div>
 
+  <!-- The master mode editor. Its rows are built by master-modes.js. -->
+  <div class="preset-kp-scrim" id="mm-edit" hidden>
+    <div class="preset-kp mm-dialog" tabindex="-1" role="dialog" aria-labelledby="mm-edit-title">
+      <div class="led-key"><span class="preset-kp-title" id="mm-edit-title"></span><span class="mm-key-label">KEY FOR THIS MODE</span><span id="mm-edit-key"></span></div>
+      <input class="preset-kp-input" id="mm-edit-name" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="MASTER MODE NAME" aria-label="Master mode name">
+      <div class="preset-kp-error" id="mm-edit-error" role="alert"></div>
+      <div class="lyt-section"><span class="lyt-section-name">SCREENS</span></div>
+      <div class="mm-rows" id="mm-edit-screens"></div>
+      <div class="lyt-section"><span class="lyt-section-name">PRESETS</span></div>
+      <div class="mm-rows" id="mm-edit-presets"></div>
+      <div class="preset-kp-actions mm-actions">
+        <button type="button" class="preset-kp-btn clear" id="mm-edit-clear">CLEAR</button>
+        <button type="button" class="preset-kp-btn" id="mm-edit-cancel">CANCEL</button>
+        <button type="button" class="preset-kp-btn save" id="mm-edit-save">SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The naming dialog. -->
+  <div class="preset-kp-scrim" id="mm-naming" hidden>
+    <div class="preset-kp mm-naming" role="dialog" aria-labelledby="mm-naming-title">
+      <span class="preset-kp-title" id="mm-naming-title">NAME THIS SCREEN</span>
+      <input class="preset-kp-input" id="mm-naming-name" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="SCREEN NAME" aria-label="Screen name">
+      <div class="preset-kp-error" id="mm-naming-error" role="alert"></div>
+      <div class="lyt-section"><span class="lyt-section-name">BOOKMARK THIS ADDRESS</span></div>
+      <div class="mm-address"><span id="mm-address"></span><button type="button" class="lyt-load" id="mm-copy">COPY</button></div>
+      <div class="preset-kp-actions led-actions">
+        <button type="button" class="preset-kp-btn" id="mm-naming-cancel">CANCEL</button>
+        <button type="button" class="preset-kp-btn save" id="mm-naming-save">SAVE</button>
+      </div>
+    </div>
+  </div>
+
 <script src="/assets/services/send-command.js"></script>
 <script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
 <script src="/assets/shell/shared/layout-store.js"></script>
@@ -88,6 +136,7 @@
 <script src="/assets/services/remote-keybinds.js"></script>
 <script src="/assets/pages/lyt/lyt-slots.js"></script>
 <script src="/assets/pages/lyt/lyt-row.js"></script>
+<script src="/assets/pages/lyt/master-rows.js"></script>
 <script type="module" src="/assets/pages/lyt/lyt.js"></script>
 </body>
 </html>

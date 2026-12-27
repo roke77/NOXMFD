@@ -65,7 +65,7 @@ one radar system.
 - The server sends `sysdmg` only on connect and on change, and the map tap (an iframe declared
   before the shell's scripts) can receive the on-connect copy before the shell listens — found in
   game: a display opened after a crash never showed TGP FAIL. The tap keeps the last status
-  (`rebroadcastSysdmg`), and each shell sends `sysdmg-request` once its listener is attached
+  (`rebroadcastHeld`), and each shell sends `held-request` once its listener is attached
   (answered by map.js and the F-35's telemetry-tap.js).
 - `services/battle-damage.js`: the page → system rules (`failedSystem`, `laserFailed`) and
   `createFailScreen(doc, page)` — an opaque `.bd-fail` layer (theme.css) with the `<SYSTEM> FAIL`

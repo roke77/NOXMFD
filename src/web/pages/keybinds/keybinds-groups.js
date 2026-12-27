@@ -28,6 +28,7 @@
     { id: 'nav', n: '05', t: 'NAVIGATION', secs: [
       sec('MAP', inSection('MAP')) ] },
     { id: 'setup', n: '06', t: 'MFD SETUP', secs: [
+      sec('MASTER MODES', inSection('MASTER MODES')),
       sec('LAYOUT', inSection('LAYOUT')),
       sec('LAYOUT PRESETS', inSection('LAYOUT PRESETS')),
       sec('HUD PRESETS', inSection('HUD PRESETS')),

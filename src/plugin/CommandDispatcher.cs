@@ -29,6 +29,8 @@ namespace NOXMFD
         public string? wname;  // weapon type name (weapon.select) — matches LoadoutEntry.Name
                                 // wpt.* : route/waypoint/steer-point display name
                                 // preset.save / preset.rename : preset name
+                                // master-mode.save : mode name
+                                // screen.name / screen.rename : the screen's name
                                 // rates.set TGP resolution/quality groups: their stable wire names
                                 // rates.set (group "tgpSuppressNative" / "mapShowPlayerNames" / "mapCallsignColors" / "mapBlendOverlaps") : "on" | anything else
                                 // rates.set (group "mapFilteredContacts") : "dark" | "game" | "bright"
@@ -43,6 +45,7 @@ namespace NOXMFD
                                 // wpt.* : waypoint index, or a +-1 direction (cycle-route/step-waypoint)
                                 // preset.rename / preset.delete / preset.load : slot number 1-5
                                 // preset.save / tgt-preset.save : optional slot number 1-5 (absent = the current slot)
+                                // master-mode.* : slot number 1-5
                                 // sqd.create / sqd.set-callsign : the squad's flight number 1-9
                                 // (Squadron Callsign System, docs/squadron-transport.md) — editable
                                 // later via sqd.set-callsign too, not fixed for the squad's life
@@ -97,7 +100,7 @@ namespace NOXMFD
         public float  wx;      // wpt.add-waypoint / wpt.add-navigation-point / wpt.add-steerpoint / tgp.slew : floating-origin-corrected X
         public float  wz;      // wpt.add-waypoint / wpt.add-navigation-point / wpt.add-steerpoint / tgp.slew : floating-origin-corrected Z
         public string? text;   // wpt.import* portable JSON, layout.save's DataJson blob, td.designate's payload,
-                                // keybind.import's KeybindFile JSON
+                                // keybind.import's KeybindFile JSON, master-mode.save's {screens, hud, tgt, combat}
                                 // theme.set-color : the #rrggbb value; theme.import : the share code
     }
 #pragma warning restore CS0649
@@ -241,12 +244,7 @@ namespace NOXMFD
                 // Routes through Keybinds.SetCombatMode (not a bare assignment) so the WPN page's own
                 // A/A / A/G controls get the same weapon auto-switch as the physical keybind — one
                 // behavior, one source, not a second copy that could drift from it.
-                { "combat-mode.set", e => Keybinds.SetCombatMode(e.group switch
-                    {
-                        "aa" => CombatMode.AirToAir,
-                        "ag" => CombatMode.AirToGround,
-                        _    => CombatMode.All,
-                    }) },
+                { "combat-mode.set", e => Keybinds.SetCombatMode(ImmersionState.ParseCombatMode(e.group)) },
                 // `layer` is the input layer an edit belongs to ("" = the game's), `group` the device.
                 { "keybind.set-key",    e => Log("set-key",    e.bind, Keybinds.SetKeyBind(e.layer ?? string.Empty, e.bind ?? string.Empty, e.key ?? string.Empty, e.on)) },
                 { "keybind.arm-joy",    e => Log("arm-joy",    e.bind, Keybinds.ArmJoyCapture(e.layer ?? string.Empty, e.bind ?? string.Empty, e.group ?? string.Empty, e.on)) },
@@ -296,6 +294,10 @@ namespace NOXMFD
                 // A client reports its current surface count so SOI can cycle surfaces, not documents.
                 // Carries its own cid — a POST isn't tied to the /stream connection the count belongs to.
                 { "soi.panes",          e => TelemetryServer.SetPaneCount(e.cid ?? string.Empty, e.n) },
+                // Master mode screens (docs/master-mode.md): each shell reports its name (wname, empty =
+                // give me one) and view (group) on connect; the LYT page's naming dialog renames.
+                { "screen.name",        e => ScreenNames.Report(e.cid ?? string.Empty, e.wname ?? string.Empty, e.group ?? string.Empty) },
+                { "screen.rename",      e => LogMasterMode("rename screen", ScreenNames.Rename(e.cid ?? string.Empty, e.wname ?? string.Empty)) },
                 // The SOI-focused shell reports which page its focused surface is showing (n : pane
                 // index, wname : page name) — the plugin has no way to know a pane's content on its
                 // own. Lets the manual TGP camera also receive PAD Cursor input when the pilot is
@@ -389,6 +391,11 @@ namespace NOXMFD
                 { "tgt-preset.rename", e => LogTgtPreset("rename", TgtPresetStore.Rename(e.index, e.wname ?? string.Empty)) },
                 { "tgt-preset.delete", e => LogTgtPreset("delete", TgtPresetStore.Delete(e.index)) },
                 { "tgt-preset.load",   e => LogTgtPreset("load",   TgtPresetStore.LoadPreset(e.index)) },
+                // Master modes (docs/master-mode.md): 5 fixed slots, `index` 1-5.
+                //   wname : mode name (save)     text : {screens:{name: layout id}, hud, tgt, combat} (save)
+                { "master-mode.save",  e => LogMasterMode("save",  MasterModeStore.Save(e.index, e.wname, e.text)) },
+                { "master-mode.clear", e => LogMasterMode("clear", MasterModeStore.Clear(e.index)) },
+                { "master-mode.load",  e => LogMasterMode("load",  MasterModeSwitch.Load(e.index)) },
             };
 
         // Keybind writes just delegate to the Keybinds registry; log rejections (unknown id / bad key).
@@ -435,6 +442,11 @@ namespace NOXMFD
         private static void LogPreset(string op, bool ok)
         {
             if (!ok) Plugin.Log?.LogInfo($"[NOXMFD] preset.{op}: rejected.");
+        }
+
+        private static void LogMasterMode(string op, bool ok)
+        {
+            if (!ok) Plugin.Log?.LogInfo($"[NOXMFD] master-mode.{op}: rejected.");
         }
 
         // Same shape again, for the tgt-preset.* family (issue #78).

@@ -111,9 +111,11 @@ flags.
 
 **LYT** (MAIN → **CFG** → **LYT**) is the layout manager, the same page in either layout: full view
 on CLASSIC, in the portal you open it from on F-35. Its labels are **MAIN** (back to MAIN) and the
-CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The page has three parts:
+CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The button in the top-right
+corner is [this screen's name](#screen-names). Below it, the page has four parts:
 
-- **LAYOUTS** — the two layouts as cards, the one you are on lit. Tap the other to switch to it, or
+- **MASTER MODES** — five cards that set up every screen at once, see [Master Mode](#master-mode).
+- **VIEW** — the two layouts as cards, the one you are on lit. Tap the other to switch to it, or
   the lit one to go back to MAIN.
 - **KEYBINDS** — the **SAVE** and **LOAD** layout keys. Click a box, then press the key you want
   (Esc cancels, Delete clears). One line under it reminds you how saving works.
@@ -131,6 +133,56 @@ CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The 
   - **LOAD** — apply it now.
 
 ![The LYT page](images/LYT.png)
+
+## Master Mode
+
+A master mode sets everything up with one press: the layout on each of your screens, the
+[HUD filters](hud.md#presets), the [target filters](tgt.md#presets) and the combat mode (ALL, A/A or
+A/G). There are five, each with its own key or joystick button.
+
+It is made from things you have already saved, so save those first: a [layout](#saveload-layout) for each
+screen, and the HUD and TGT presets you want to use.
+
+On the LYT page:
+
+- **Tap a card** to apply that master mode. The active one is lit. Tap it again to undo whatever you have
+  changed by hand since.
+- **Hold a card** (or right-click it) to edit it:
+  - a **name**, and a **key** or joystick button. The same setting is on
+    [KEY](keybinds.md#master-modes);
+  - **SCREENS** — one row per screen, with the layouts it can load. A row shows whether the screen is
+    connected, and offers only the layouts saved in the view that screen is on, CLASSIC or F-35;
+  - **PRESETS** — a HUD preset, a TGT preset and a combat mode;
+  - **CLEAR** empties the card, **SAVE** keeps your changes. Saving doesn't apply the master mode.
+
+**AS IS** leaves that part alone: the screen, the filters or the combat mode stay the way they are.
+
+![Editing a master mode](images/LYT_MASTER_MODE.png)
+
+Good to know:
+
+- A screen you connect or open later comes up in the active master mode. A reload keeps what the screen
+  was showing.
+- After a respawn, the filters and the combat mode of the active master mode are applied again. The
+  screens stay as they are.
+- A master mode never switches a screen between CLASSIC and F-35. If its layout belongs to the other view,
+  or was deleted (**MISSING** in the editor), the screen stays as it is.
+- A master mode's HUD preset wins over **HUD By Mode**.
+- While TGT's **HUD** button is on, the target filters follow the HUD filters, so a master mode that
+  changes the HUD filters also changes the target filters.
+- No master mode is active when the game starts.
+
+### Screen names
+
+Master modes tell your screens apart by name. A new screen is named **MFD-1**, **MFD-2** and so on. Tap
+the name in the top-right corner of the LYT page to change it, for example to LEFT or TABLET. Master modes
+that use the old name follow the change.
+
+A tablet or phone remembers its name. If you open **two or more windows in the same browser** on one PC,
+give each its own bookmark, or they can swap names the next time you open them: the naming window shows the
+address to bookmark, with a **COPY** button. After renaming a screen, bookmark it again.
+
+![Naming a screen](images/LYT_SCREEN_NAME.png)
 
 ## Save/Load Layout
 

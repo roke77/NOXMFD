@@ -17,6 +17,10 @@ namespace NOXMFD
         private static Aircraft? _spawnDefaultsAircraft;
         private static Aircraft? _engineOffSentFor;   // client only: we asked the server to toggle it off
 
+        // The wire form of a combat mode; anything unknown is ALL.
+        internal static CombatMode ParseCombatMode(string? s) =>
+            s == "aa" ? CombatMode.AirToAir : s == "ag" ? CombatMode.AirToGround : CombatMode.All;
+
         // No-op until the aircraft reference changes.
         public static void EnsureSpawnDefaults(Aircraft ac)
         {
@@ -35,6 +39,9 @@ namespace NOXMFD
             }
             // Via SetCombatMode so a respawn restores the HUD baseline instead of leaving a stale forced preset applied.
             Keybinds.SetCombatMode(CombatMode.All);
+            // On top of that reset: the layouts of the active master mode are still on the screens. Also
+            // how a mode chosen at the main menu reaches the first aircraft.
+            MasterModeSwitch.ApplyGamePart();
         }
 
         // Right after the boot sequence's own ignition toggle: puts the engine back off if our default

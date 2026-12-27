@@ -106,6 +106,11 @@
       case 'hud-preset-3': return { cmd: 'preset.load', args: { index: 3 } };
       case 'hud-preset-4': return { cmd: 'preset.load', args: { index: 4 } };
       case 'hud-preset-5': return { cmd: 'preset.load', args: { index: 5 } };
+      case 'master-mode-1': return { cmd: 'master-mode.load', args: { index: 1 } };
+      case 'master-mode-2': return { cmd: 'master-mode.load', args: { index: 2 } };
+      case 'master-mode-3': return { cmd: 'master-mode.load', args: { index: 3 } };
+      case 'master-mode-4': return { cmd: 'master-mode.load', args: { index: 4 } };
+      case 'master-mode-5': return { cmd: 'master-mode.load', args: { index: 5 } };
       // TGP Keybinds (docs/tgp-manual-control.md) — one-shot toggles/actions on the manual TGP
       // camera and full-screen view, same shape as the Immersion Options row above. Point Track,
       // Manual Control Reset, and Mark Steer Point reuse the exact `/command` names the TGP page's

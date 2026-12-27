@@ -9,7 +9,9 @@
 // button is never matched here — the game reads that itself and relays it to the SOI browser as a map-act.
 //
 // Also builds the keybind boxes of the LYT page, the CLASSIC LOAD popup and the F-35 LOAD LAYOUT
-// list (slotBox), and the record-only box of the save dialog (pendingKeyBox).
+// list (slotBox), and the record-only box of the save dialog (pendingKeyBox). The LYT page's Master
+// Mode keys ('mode-1'..'mode-5') use the same boxes but aren't matched here: the game acts on them, and
+// a browser's press goes through remote-keybinds.js.
 //
 // Classic <script>, not a module, same as layout-store.js/layout-modal.js — a plain global, no
 // build step. Depends on keybinds-keymap.js (KeybindsKeymap.codeToKey) being loaded first in a
@@ -20,11 +22,13 @@
 
   const SLOT_PREFIX = 'layout-preset-';
   const SLOT_COUNT = 5;   // KeybindConflict.LayoutSlotCount
+  const MODE_PREFIX = 'master-mode-';
 
   // Unity KeyCode names, or null = unbound. slots[i] is slot i+1's whole bind row
   // ({id, key, joy}) so its box can show the joystick buttons too.
   let saveKey = null, loadKey = null;
   let slots = [];
+  let modes = [];         // the Master Mode binds, same rows
   let rejectSeq = null;   // last seen /keybinds-config rejected.seq
 
   // The buttons of connected devices: {d, b} entries, d = 1-based place in `devices`, 0 = any device
@@ -40,16 +44,16 @@
     latest = data;
     const own = root.RemoteKeybinds ? root.RemoteKeybinds.ownLayer(data) : null;
     layerId = own ? own.id : '';
-    const next = [];
+    const next = [], nextModes = [];
     (data.binds || []).forEach(function (b) {
       const key = own ? own.keys[b.id] : b.key;
       if (b.id === 'layout-save') saveKey = key || null;
       if (b.id === 'layout-load') loadKey = key || null;
-      if (b.id.indexOf(SLOT_PREFIX) === 0) {
-        next[+b.id.slice(SLOT_PREFIX.length) - 1] = { id: b.id, key: key, joy: liveJoy(own ? own.joy[b.id] : b.joy, data.devices || []) };
-      }
+      const rows = b.id.indexOf(SLOT_PREFIX) === 0 ? next : b.id.indexOf(MODE_PREFIX) === 0 ? nextModes : null;
+      if (rows) rows[+b.id.slice(b.id.lastIndexOf('-') + 1) - 1] = { id: b.id, key: key, joy: liveJoy(own ? own.joy[b.id] : b.joy, data.devices || []) };
     });
     slots = next;
+    modes = nextModes;
     onConfig(data);
   }
   // remote-keybinds.js owns the shell's one bootstrap fetch; subsequent changes arrive over the
@@ -108,12 +112,17 @@
   // the other one is cleared — the write itself is only known to have landed once it shows up.
   let justSet = null;
 
-  // A box is for slot 1..5 (key or joystick button) or for the key-only 'save' / 'load' binds.
-  function isSlot(n) { return typeof n === 'number'; }
-  function slotId(n) { return isSlot(n) ? SLOT_PREFIX + n : 'layout-' + n; }
-  function bindRow(n) { return n === 'save' ? { key: saveKey } : n === 'load' ? { key: loadKey } : slots[n - 1]; }
-  // The box a rejected bind's id belongs to: 1..5, 'save', 'load', or null.
+  // A box is for layout slot 1..5 or master mode 'mode-1'..'mode-5' (key or joystick button), or for
+  // the key-only 'save' / 'load' binds.
+  function modeOf(n) { return /^mode-\d$/.test(n) ? +n.slice('mode-'.length) : 0; }
+  function isSlot(n) { return typeof n === 'number' || !!modeOf(n); }
+  function slotId(n) { return modeOf(n) ? MODE_PREFIX + modeOf(n) : isSlot(n) ? SLOT_PREFIX + n : 'layout-' + n; }
+  function bindRow(n) {
+    return n === 'save' ? { key: saveKey } : n === 'load' ? { key: loadKey } : modeOf(n) ? modes[modeOf(n) - 1] : slots[n - 1];
+  }
+  // The box a rejected bind's id belongs to: 1..5, 'mode-1'..'mode-5', 'save', 'load', or null.
   function boxOf(bindId) {
+    if (bindId.indexOf(MODE_PREFIX) === 0) return 'mode-' + bindId.slice(MODE_PREFIX.length);
     if (bindId.indexOf(SLOT_PREFIX) === 0) return +bindId.slice(SLOT_PREFIX.length);
     return bindId === 'layout-save' ? 'save' : bindId === 'layout-load' ? 'load' : null;
   }
@@ -127,6 +136,7 @@
   }
 
   function renderBox(x) {
+    if (x.plain) { x.el.textContent = describe(bindRow(x.n)); return; }
     let text = describe(bindRow(x.n)), cls = '';
     if (flash && flash.n === x.n) { text = flash.text; cls = ' rejected'; }
     else if (listening === x.n) { text = pending || (isSlot(x.n) ? 'PRESS KEY/BUTTON' : 'PRESS KEY'); cls = ' capturing'; }
@@ -189,7 +199,7 @@
   }
 
   function reconcile() {
-    const b = justSet && slots[justSet.n - 1];
+    const b = justSet && bindRow(justSet.n);
     if (!b || !b.key || !b.joy.length) return;
     if (justSet.kind === 'key') sendEdit('keybind.clear-joy', { bind: slotId(justSet.n) });
     else sendEdit('keybind.set-key', { bind: slotId(justSet.n), key: '' });
@@ -215,13 +225,20 @@
     else renderBoxes();
   }
 
-  // n: slot number 1..5, or 'save' / 'load' for those key-only binds. Returns the element to put in
+  // Keeps el's text at bind n's current key, for a host that only shows it.
+  function showKey(n, el) {
+    const box = { n: n, el: el, plain: true };
+    boxes.push(box);
+    renderBox(box);
+  }
+
+  // n: slot number 1..5, 'mode-1'..'mode-5', or 'save' / 'load' for those key-only binds. Returns the element to put in
   // the row. unboundText (optional) replaces the '—' shown while no key is set, for a host with
   // room for words.
   function slotBox(n, unboundText) {
     const el = document.createElement('button');
     el.type = 'button';
-    el.title = (isSlot(n) ? 'Layout ' + n : n === 'save' ? 'Save layout' : 'Load layout') +
+    el.title = (modeOf(n) ? 'Master Mode ' + modeOf(n) : isSlot(n) ? 'Layout ' + n : n === 'save' ? 'Save layout' : 'Load layout') +
                ' keybind — click, then press a key (with Ctrl/Alt/Shift if you like)' +
                (isSlot(n) ? ' or a joystick button' : '') + '. Esc cancels, Delete clears.';
     el.addEventListener('click', function () {
@@ -290,7 +307,7 @@
     return { el: el, value: function () { return key; } };
   }
 
-  const api = { applyConfig: applyConfig, setSlotKey: setSlotKey, pendingKeyBox: pendingKeyBox, match: match, matchKey: matchKey, slotBox: slotBox, SLOT_COUNT: SLOT_COUNT };
+  const api = { applyConfig: applyConfig, setSlotKey: setSlotKey, pendingKeyBox: pendingKeyBox, match: match, matchKey: matchKey, slotBox: slotBox, showKey: showKey, SLOT_COUNT: SLOT_COUNT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LayoutKeybinds = api;
 })(typeof self !== 'undefined' ? self : this);

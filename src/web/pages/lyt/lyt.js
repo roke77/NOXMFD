@@ -1,6 +1,8 @@
 // LYT page (docs/lyt-rework.md; lyt.html for the message contract). Renders the SAVED rows from
 // /layout-options and asks the shell for the two things only it can do: switch shell, apply a layout.
 
+import { createMasterModes } from './master-modes.js';
+
 const rowsEl = document.getElementById('lyt-rows');
 // The shell hosting this page: CLASSIC serves it as /lyt, F-35 as /lyt?f35. Its card is the current
 // one, and SAVED lists its layouts.
@@ -13,6 +15,8 @@ document.querySelectorAll('.lyt-shell').forEach((card) => {
   card.setAttribute('aria-pressed', String(card.dataset.shell === shell));
   card.addEventListener('click', () => toShell({ act: card.dataset.shell }));
 });
+
+const masterModes = createMasterModes({ shell, toShell });
 
 // The SAVE / LOAD key boxes stand in for their placeholders.
 document.querySelectorAll('[data-bind]').forEach((slot) => {
@@ -40,7 +44,9 @@ function refreshSoon() {
 
 window.addEventListener('message', (e) => {
   const m = e.data;
-  if (m && m.mfd === true && m.type === 'layouts-changed') refreshSoon();
+  if (!m || m.mfd !== true) return;
+  if (m.type === 'layouts-changed') refreshSoon();
+  else if (m.type === 'master-mode-state') masterModes.update(m);
 });
 
 refresh();

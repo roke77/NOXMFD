@@ -27,6 +27,7 @@ src/web/
                            layout-store.js  .test.js  layout-modal.js/.css  # SAVE/LOAD LAYOUT storage + the F-35 name prompt/list picker
                            layout-edit-dialog.js/.css  layout-load-dialog.js  # CLASSIC's SAVE (pick a slot) / LOAD popups + the LYT edit dialog (docs/lyt-rework.md)
                            layout-keybinds.js              # SAVE/LOAD LAYOUT + Layout 1-5 key matching, slot keybind box
+                           master-screen.js  .test.js      # this screen's name + its layout in the active master mode (docs/master-mode.md)
                            layout-pin.js  .test.js         # PIN/SWAP arrangement compare + saved-pin parsing, both shells
                            boot-reveal.js                 # shared boot loading-bar + typewriter mechanics
                            wake-lock.js  wake-lock.test.js # screen wake-lock controller (docs/screen-wake-lock.md)
@@ -57,6 +58,8 @@ src/web/
     lyt/    lyt.html  lyt.css  lyt.js     # layout manager (docs/lyt-rework.md): shell cards, key boxes, saved layouts
             lyt-slots.js  .test.js        # pure: saved layout data -> split name, pane rects, pages, SOI membership
             lyt-row.js  lyt-rows.css      # the saved-layout row, shared with the shell's LOAD/SAVE popups
+            master-modes.js               # MASTER MODES cards, their editor and the screen naming dialog (docs/master-mode.md)
+            master-rows.js  .test.js      # pure: the editor's SCREENS rows
     sqd/    sqd.html  sqd.css  sqd.js     # squad membership over Steam P2P (docs/squadron-transport.md) —
                                            # every other squad in the faction (docs/faction-broadcast.md) and
                                            # the pilot's own callsign (docs/self-callsign.md) —
@@ -300,7 +303,7 @@ See `docs/tgp-lifecycle-investigation.md` for live-stream memory validation.
 
 F-35 uses `services/telemetry-tap.html` through `/map-view?telemetry=1` for its permanent
 transport. This document has no renderer; besides relaying telemetry it answers only the shells'
-`sysdmg-request` (docs/battle-damage.md). Classic retains its MAP transport and sends
+`held-request`, which asks for the last of each message the server sends only on connect and on change. Classic retains its MAP transport and sends
 `map-active` to suspend rendering outside full-view MAP. MAP disposes render resources on page
 exit. Neither one is the connection each *visible MAP pane/portal* used to open for itself —
 those now render from the owning document's relayed frames instead

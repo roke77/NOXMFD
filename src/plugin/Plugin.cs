@@ -77,6 +77,9 @@ namespace NOXMFD
             TryBind("HUD presets self-check", HudPresetStore.SelfCheck);        // docs/hud-presets.md — pure JSON round-trip, same reasoning as JsonLite above
             TryBind("TGT presets", TgtPresetStore.Load);                       // issue #78 — 5 numbered TGT-filter presets persisted to disk
             TryBind("TGT presets self-check", TgtPresetStore.SelfCheck);        // docs/tgt-presets.md — pure JSON round-trip, same reasoning as HudPresetStore above
+            MasterModeStore.ConfigDir = Paths.ConfigPath;                      // same BepInEx-free seam as ThemeStore
+            MasterModeStore.LogWarning = msg => Log?.LogWarning(msg);
+            TryBind("Master modes", MasterModeStore.Load);                     // docs/master-mode.md — 5 master modes persisted to disk
             // DOC's kneeboard folder (issue #82, docs/doc-page.md) — created eagerly here rather than
             // lazily on the first /doc-list request, so it exists in Explorer for a player to drop
             // images into the moment the plugin loads, not only after they've opened DOC once

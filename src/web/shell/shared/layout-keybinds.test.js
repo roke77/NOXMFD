@@ -44,6 +44,15 @@ applyConfig({ binds: [
 ] });
 assert.strictEqual(match({ code: 'F3' }), 'slot-3', 'pushed configuration should update slot keys');
 
+// ── Master Mode keys share the boxes, but the game acts on them: no match here ───────────────
+const { showKey } = require('./layout-keybinds.js');
+const shown = {};
+applyConfig({ binds: [{ id: 'layout-preset-2', key: 'F2', joy: [] }, { id: 'master-mode-2', key: 'F9', joy: [{ d: 1, b: 12 }] }],
+  devices: [{ on: true }] });
+showKey('mode-2', shown);
+assert.strictEqual(shown.textContent, 'F9 · J1 B12');
+assert.strictEqual(match({ code: 'F9' }), null, 'a master mode key is not a layout key');
+
 // ── modifier chords: the chord is tried first, then the bare key ────────────────────────────
 applyConfig({ binds: [
   { id: 'layout-save', key: 'S' },

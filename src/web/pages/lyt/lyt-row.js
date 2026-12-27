@@ -116,5 +116,5 @@
     for (let n = layouts.length + 1; n <= LytSlots.SLOT_COUNT; n++) ol.appendChild(buildEmpty(n));
   }
 
-  root.LytRow = { build: build, buildEmpty: buildEmpty, renderList: renderList };
+  root.LytRow = { build: build, thumb: thumb, buildEmpty: buildEmpty, renderList: renderList };
 })(typeof self !== 'undefined' ? self : this);
