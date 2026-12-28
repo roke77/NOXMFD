@@ -154,7 +154,7 @@ namespace NOXMFD
 
         // ── screen names ─────────────────────────────────────────────────────────────────────
 
-        internal static string CleanScreenName(string? name) => Clean(name, MaxScreenNameLength).ToUpperInvariant();
+        internal static string CleanScreenName(string? name) => Clean(name, MaxScreenNameLength);
 
         // The name for a screen that has none: the lowest MFD-N no connected screen has and no mode
         // uses, so a new device never takes over the layouts of a screen that is only switched off.
@@ -191,14 +191,17 @@ namespace NOXMFD
             return changed;
         }
 
-        // Trimmed, without control characters, cut to a length.
+        // Letters, digits, punctuation and symbols, in capitals, cut to a length. No spaces: the name is
+        // part of an address the player types or bookmarks. The surrogate halves of an emoji are none of
+        // these, so the cut can't split one. MasterScreen.cleanName (master-screen.js) is the same rule.
         private static string Clean(string? raw, int max)
         {
             if (string.IsNullOrEmpty(raw)) return string.Empty;
-            var sb = new StringBuilder(raw!.Length);
-            foreach (char c in raw) if (!char.IsControl(c)) sb.Append(c);
-            string s = sb.ToString().Trim();
-            return s.Length <= max ? s : s.Substring(0, max).TrimEnd();
+            var sb = new StringBuilder(max);
+            foreach (char c in raw!)
+                if (sb.Length < max && (char.IsLetterOrDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c)))
+                    sb.Append(char.ToUpperInvariant(c));
+            return sb.ToString();
         }
 
         // ── output ───────────────────────────────────────────────────────────────────────────

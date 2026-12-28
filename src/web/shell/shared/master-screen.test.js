@@ -8,8 +8,10 @@ assert.deepStrictEqual(M.findName('?screen=left', 'TABLET', 'MFD-1'), { name: 'L
 assert.deepStrictEqual(M.findName('', 'tablet', 'MFD-1'), { name: 'TABLET', ask: false }, 'then this window');
 assert.deepStrictEqual(M.findName('', '', 'MFD-1'), { name: 'MFD-1', ask: true }, "the browser's name may be another window's");
 assert.deepStrictEqual(M.findName('?screen=%20', '', ''), { name: '', ask: false }, 'nothing: the plugin names it');
-assert.strictEqual(M.cleanName('  a very long screen name '), 'A VERY LONG');
-assert.strictEqual(M.cleanName('a\nb'), 'AB');
+assert.strictEqual(M.cleanName('  a very long screen name '), 'AVERYLONGSCR');
+assert.strictEqual(M.cleanName('a\nb\u00a0c\u200bd\u{1f600}'), 'ABCD', 'no spaces of any kind, control characters or emoji');
+assert.strictEqual(M.cleanName('a/a-#1_ñ+"é"'), 'A/A-#1_Ñ+"É"', 'special characters and accents stay');
+assert.strictEqual(M.cleanName('strike package north east', 24), 'STRIKEPACKAGENORTHEAST', "a master mode's longer limit");
 
 // ── which presses it acts on ───────────────────────────────────────────────────────────
 const state = { active: 2, stamp: '100', modes: [{ screens: {} }, { screens: { LEFT: 'l_1' } }] };

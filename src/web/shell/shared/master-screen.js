@@ -10,8 +10,10 @@
   const NAME_MAX = 12;                       // MasterModeStore.MaxScreenNameLength
   const ASK_MS = 200;
 
-  function cleanName(raw) {
-    return String(raw || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim().slice(0, NAME_MAX).trim().toUpperCase();
+  // MasterModeStore.Clean's rule, also applied to a master mode's name: letters, digits, punctuation and
+  // symbols, in capitals. The second part drops emoji, which are symbols here but not in the plugin.
+  function cleanName(raw, max) {
+    return String(raw || '').replace(/[^\p{L}\p{Nd}\p{P}\p{S}]|[\u{10000}-\u{10ffff}]/gu, '').toUpperCase().slice(0, max || NAME_MAX);
   }
 
   // Where a window finds its name: its address, then its own storage, then the last name used in this

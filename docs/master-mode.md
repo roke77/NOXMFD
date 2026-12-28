@@ -164,7 +164,9 @@ A second window opened in the same browser would find the first one's name in `l
 browser's other windows over `BroadcastChannel` whether the name is taken, and if so gets an automatic name
 instead.
 
-**Renaming.** The player can rename a screen at any time. The name is trimmed, upper-cased and limited to 12
+**Renaming.** The player can rename a screen at any time. The name is limited to 12 characters:
+capital letters, digits and special characters, no spaces. The entry corrects what is typed, and the plugin
+applies the same rule to every name it receives or loads. A master mode's name follows it too, up to 24
 characters. Master modes refer to the name, so `screen.rename {cid, wname}` also replaces the screen's old name
 with the new one in every master mode, with two exceptions:
 

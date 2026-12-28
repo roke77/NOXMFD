@@ -148,7 +148,7 @@ On the LYT page:
 - **Tap a card** to apply that master mode. The active one is lit. Tap it again to undo whatever you have
   changed by hand since.
 - **Hold a card** (or right-click it) to edit it:
-  - a **name**, and a **key** or joystick button. The same setting is on
+  - a **name** (capitals, numbers and special characters, no spaces), and a **key** or joystick button. The same setting is on
     [KEY](keybinds.md#master-modes);
   - **SCREENS** — one row per screen, with the layouts it can load. A row shows whether the screen is
     connected, and offers only the layouts saved in the view that screen is on, CLASSIC or F-35;
@@ -175,7 +175,7 @@ Good to know:
 ### Screen names
 
 Master modes tell your screens apart by name. A new screen is named **MFD-1**, **MFD-2** and so on. Tap
-the name in the top-right corner of the LYT page to change it, for example to LEFT or TABLET. Master modes
+the name in the top-right corner of the LYT page to change it, for example to LEFT or TABLET. The same characters are allowed as in a master mode's name. Master modes
 that use the old name follow the change.
 
 A tablet or phone remembers its name. If you open **two or more windows in the same browser** on one PC,

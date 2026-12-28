@@ -181,7 +181,7 @@ body[data-shell="f35"] .lyt-row-thumb { width: 100px; height: 58px; }
 
 /* ── Naming dialog ── */
 .preset-kp.mm-naming { width: min(520px, 94%); gap: 14px; }
-.mm-naming .preset-kp-input { text-transform: uppercase; }   /* names are stored in capitals */
+.mm-dialog .preset-kp-input, .mm-naming .preset-kp-input { text-transform: uppercase; }   /* names are stored in capitals */
 .mm-address {
   display: flex; align-items: center; gap: 10px; padding: 8px 10px;
   border: 1px solid var(--no-card-line); border-radius: 4px;

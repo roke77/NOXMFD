@@ -98,7 +98,7 @@
   <div class="preset-kp-scrim" id="mm-edit" hidden>
     <div class="preset-kp mm-dialog" tabindex="-1" role="dialog" aria-labelledby="mm-edit-title">
       <div class="led-key"><span class="preset-kp-title" id="mm-edit-title"></span><span class="mm-key-label">KEY FOR THIS MODE</span><span id="mm-edit-key"></span></div>
-      <input class="preset-kp-input" id="mm-edit-name" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="MASTER MODE NAME" aria-label="Master mode name">
+      <input class="preset-kp-input" id="mm-edit-name" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MASTER MODE NAME" aria-label="Master mode name">
       <div class="preset-kp-error" id="mm-edit-error" role="alert"></div>
       <div class="lyt-section"><span class="lyt-section-name">SCREENS</span></div>
       <div class="mm-rows" id="mm-edit-screens"></div>
@@ -116,7 +116,7 @@
   <div class="preset-kp-scrim" id="mm-naming" hidden>
     <div class="preset-kp mm-naming" role="dialog" aria-labelledby="mm-naming-title">
       <span class="preset-kp-title" id="mm-naming-title">NAME THIS SCREEN</span>
-      <input class="preset-kp-input" id="mm-naming-name" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="SCREEN NAME" aria-label="Screen name">
+      <input class="preset-kp-input" id="mm-naming-name" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SCREEN NAME" aria-label="Screen name">
       <div class="preset-kp-error" id="mm-naming-error" role="alert"></div>
       <div class="lyt-section"><span class="lyt-section-name">BOOKMARK THIS ADDRESS</span></div>
       <div class="mm-address"><span id="mm-address"></span><button type="button" class="lyt-load" id="mm-copy">COPY</button></div>
@@ -137,6 +137,7 @@
 <script src="/assets/pages/lyt/lyt-slots.js"></script>
 <script src="/assets/pages/lyt/lyt-row.js"></script>
 <script src="/assets/pages/lyt/master-rows.js"></script>
+<script src="/assets/shell/shared/master-screen.js"></script>
 <script type="module" src="/assets/pages/lyt/lyt.js"></script>
 </body>
 </html>

@@ -53,6 +53,7 @@ import socketserver
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
 import uuid
 import webbrowser
@@ -1240,8 +1241,9 @@ def _screen_seen(cid):
         SCREENS[cid]["seen"] = time.monotonic()
 
 
-def _clean_screen_name(raw):
-    return re.sub(r"[\x00-\x1f\x7f-\x9f]", "", raw or "").strip()[:12].strip().upper()
+def _clean_name(raw, limit):
+    return "".join(c for c in raw or "" if ord(c) < 0x10000
+                   and (unicodedata.category(c)[0] in "LPS" or unicodedata.category(c) == "Nd")).upper()[:limit]
 
 
 def _next_screen_name(connected):
@@ -1254,7 +1256,7 @@ def _next_screen_name(connected):
 def _master_mode_command(env):
     cmd, index = env.get("cmd", ""), env.get("index", 0)
     if cmd in ("screen.name", "screen.rename"):
-        cid, name = env.get("cid", ""), _clean_screen_name(env.get("wname"))
+        cid, name = env.get("cid", ""), _clean_name(env.get("wname"), 12)
         others = {s["name"] for c, s in _live_screens().items() if c != cid}
         mine = SCREENS.get(cid)
         if cmd == "screen.name":
@@ -1269,7 +1271,7 @@ def _master_mode_command(env):
     if not cmd.startswith("master-mode.") or not 1 <= index <= 5:
         return False
     if cmd == "master-mode.save":
-        name = (env.get("wname") or "").strip()[:24]
+        name = _clean_name(env.get("wname"), 24)
         try:
             data = json.loads(env.get("text") or "")
         except ValueError:

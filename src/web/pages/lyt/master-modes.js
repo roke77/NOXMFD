@@ -27,16 +27,27 @@ function send(cmd, args) {
 function wireDialog(scrim, input, error, cancel, submit) {
   const close = () => { scrim.hidden = true; };
   const setError = (text) => { input.classList.toggle('bad', !!text); error.textContent = text; };
+  const name = () => MasterScreen.cleanName(input.value, input.maxLength);
+  // The entry only ever holds a valid name. Rewriting it moves the caret to the end, hence the restore.
+  function enforce() {
+    const clean = name();
+    if (clean === input.value) return;
+    const caret = MasterScreen.cleanName(input.value.slice(0, input.selectionStart), input.maxLength).length;
+    input.value = clean;
+    input.setSelectionRange(caret, caret);
+  }
   cancel.addEventListener('click', close);
   scrim.addEventListener('pointerdown', (e) => { if (e.target === scrim) close(); });
-  input.addEventListener('input', () => setError(''));
+  // A touch keyboard composes a whole word; rewriting the entry before the word ends garbles it.
+  input.addEventListener('input', (e) => { setError(''); if (!e.isComposing) enforce(); });
+  input.addEventListener('compositionend', enforce);
   document.addEventListener('keydown', (e) => {
     if (scrim.hidden) return;
     if (e.key === 'Enter' && e.target === input) { e.preventDefault(); if (!e.repeat) submit(); }
     else if (e.key === 'Escape') { e.preventDefault(); close(); }
   });
   return {
-    close, setError,
+    close, setError, name,
     // focusEl: where the focus goes instead of the entry, which raises a tablet's keyboard.
     open(value, focusEl) {
       input.value = value;
@@ -206,7 +217,7 @@ export function createMasterModes({ shell, toShell }) {
   }
 
   function saveMode() {
-    const name = $('mm-edit-name').value.trim();
+    const name = editor.name();
     if (!name) { editor.setError('Enter a name.'); return; }
     send('master-mode.save', { index: slot, wname: name, text: JSON.stringify(draft) });
     editor.close();
@@ -225,16 +236,16 @@ export function createMasterModes({ shell, toShell }) {
 
   const nameInput = $('mm-naming-name');
   const naming = wireDialog($('mm-naming'), nameInput, $('mm-naming-error'), $('mm-naming-cancel'), saveName);
-  const typedName = () => nameInput.value.trim().toUpperCase();
-  const address = () => base + (shell === 'f35' ? '/f35' : '/') + '?screen=' + encodeURIComponent(typedName());
+  const address = () => base + (shell === 'f35' ? '/f35' : '/') + '?screen=' + encodeURIComponent(naming.name());
   const showAddress = () => { $('mm-address').textContent = address().replace(/^https?:\/\//, ''); };
 
   $('mm-name').addEventListener('click', () => { naming.open(view.name); showAddress(); });
   nameInput.addEventListener('input', showAddress);
 
   function saveName() {
-    if (!typedName()) { naming.setError('Enter a name.'); return; }
-    toShell({ act: 'rename-screen', name: typedName() });
+    const name = naming.name();
+    if (!name) { naming.setError('Enter a name.'); return; }
+    toShell({ act: 'rename-screen', name });
     naming.close();
   }
   $('mm-naming-save').addEventListener('click', saveName);

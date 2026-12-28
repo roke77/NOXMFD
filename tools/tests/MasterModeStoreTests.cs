@@ -35,7 +35,7 @@ namespace NOXMFD.Tests
         [Fact]
         public void A_saved_mode_survives_a_reload_but_the_active_one_does_not()
         {
-            Assert.True(MasterModeStore.Save(2, " A/A ", "{\"screens\":{\"left\":\"l_1\",\"SAY \\\"HI\\\"\":\"l_2\"},\"hud\":2,\"tgt\":3,\"combat\":\"aa\"}"));
+            Assert.True(MasterModeStore.Save(2, " a / a ", "{\"screens\":{\"left\":\"l_1\",\"SAY \\\"HI\\\"\":\"l_2\"},\"hud\":2,\"tgt\":3,\"combat\":\"aa\"}"));
             Assert.True(MasterModeStore.Activate(2));
 
             MasterModeStore.Load();
@@ -46,7 +46,7 @@ namespace NOXMFD.Tests
             Assert.Equal(3.0, Mode(2)["tgt"]);
             Assert.Equal("aa", Mode(2)["combat"]);
             Assert.Equal("l_1", Screens(2)["LEFT"]);          // screen names are upper-cased
-            Assert.Equal("l_2", Screens(2)["SAY \"HI\""]);
+            Assert.Equal("l_2", Screens(2)["SAY\"HI\""]);
             Assert.Equal("", Mode(1)["name"]);
             Assert.Equal(0.0, State()["active"]);
             Assert.Null(MasterModeStore.Active);
@@ -117,10 +117,12 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
-        public void Screen_names_are_trimmed_upper_cased_and_cut()
+        public void Names_are_upper_cased_cut_and_keep_no_spaces_control_characters_or_emoji()
         {
             Assert.Equal("LEFT", MasterModeStore.CleanScreenName(" le\nft "));
             Assert.Equal("ABCDEFGHIJKL", MasterModeStore.CleanScreenName("abcdefghijklmnop"));
+            Assert.Equal("ABCD", MasterModeStore.CleanScreenName("a b\u00a0c\u200bd\ud83d\ude00"));
+            Assert.Equal("A/A-#1_Ñ+É", MasterModeStore.CleanScreenName("a/a-#1_ñ+é"));
             Assert.Equal("", MasterModeStore.CleanScreenName(null));
         }
 
