@@ -110,7 +110,7 @@ with the portals and their pages.
   and the lit segment follows the mock's `loadout` (`__setFrame` in `tools/preview-mock.js`); the
   weapon block shows pips (AIM-9X 1/2), a fill (GUN 310/400), red when empty (0/1), and `--`.
 - MASTER MODES in the harness: a press loads the mode and this screen's layout and moves the lamp, a press in
-  edit mode does nothing, long names are cut, an empty slot is disabled. Still to check in game: the lamp
-  follows a mode switched by its key or HOTAS button.
+  edit mode does nothing, long names are cut, an empty slot is disabled. Checked in game: the lamp follows a
+  mode switched by its key or HOTAS button.
 - Checked in game: the strip's widgets against the cockpit — FLIGHT DATA, CLOCKS, HEAT's colour and
   WPN MODES.

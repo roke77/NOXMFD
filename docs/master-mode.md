@@ -1,6 +1,6 @@
 # Master Mode
 
-**Status:** built, checked in the preview harness. The [in-game checks](#verification) are still to do.
+**Status:** built, checked in the preview harness and in the game.
 
 Related: [issue #61](https://github.com/roke77/NOXMFD/issues/61) (WPN modes overrides), A/A and A/G
 changing other pages' settings and the panes. Master Mode replaces it once pressing A/A or A/G can apply a
@@ -284,7 +284,7 @@ handled, screen not in the mode); deleted layout and wrong view.
 command; two new windows get MFD-1 and MFD-2; a reload keeps a page changed by hand; a window opened
 later catches up; the name survives the CLASSIC / F-35 redirect.
 
-**In the game:**
+**In the game**, all checked on 2026-12-28:
 
 - one HOTAS button switches three real screens, the HUD filters, the target filters and the combat mode;
 - the HUD preset still wins when the combat mode also changes the weapon, with HUD By Mode on and off;

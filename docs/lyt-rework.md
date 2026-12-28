@@ -109,7 +109,7 @@ saving is the keyboard shortcut only.
   that layout from any page.
 - In-game: a layout saved with a pane left out of SOI rotation skips it in SOI Next/Prev after LOAD;
   the plugin build with `layout.update` is needed for the dialog's SAVE.
-- In-game (F-35): REPLACE on a layout a master mode uses; the master mode then loads the new version.
+- In-game (F-35), checked: REPLACE on a layout a master mode uses; the master mode then loads the new version.
 - In-game (F-35): a layout whose portals were toggled out of SOI on the LYT page's edit dialog skips
   them in SOI Next/Prev after LOAD.
 
