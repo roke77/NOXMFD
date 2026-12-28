@@ -1454,7 +1454,7 @@
   // reuse avn-status-policy and avn-throttle-policy, so the GEAR-down-is-red rule and the MIL/AB
   // split stay in one place each, shared with the SYS and ENG pages.
   const stripEl      = document.querySelector('.master-strip');
-  const stripFlags   = [].slice.call(document.querySelectorAll('.ms-flag'));
+  const stripFlags   = [].slice.call(document.querySelectorAll('.ms-flag[data-kind]'));
   const stripStatus  = document.getElementById('ms-status');
   const stripName    = document.getElementById('ms-name');
   const stripThr  = gauge('ms-thr', 'thr');
@@ -1769,6 +1769,22 @@
     widgetsEl.appendChild(box);
   });
   const widgetEls = {};
+  // MASTER MODES: five buttons in the avionics flags' style, the slot's number where a flag has its
+  // glyph. Unlike WPN MODES' switches each mode is its own button: stepping through them would load
+  // every layout on the way.
+  const modesEl = document.createElement('div');
+  modesEl.className = 'ms-flags';
+  modesEl.dataset.widget = 'modes';
+  const modeEls = F35Strip.modeButtons(null).map(function (_, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ms-flag ms-mode-btn pad-hoverable';
+    b.innerHTML = '<span class="ms-flag-label"></span><span class="ms-flag-lamp"></span><span class="ms-mode-num">' + (i + 1) + '</span>';
+    b.addEventListener('click', function () { sendCommand('master-mode.load', { index: i + 1 }).catch(function () {}); });
+    modesEl.appendChild(b);
+    return b;
+  });
+  widgetsEl.appendChild(modesEl);
   [].forEach.call(widgetsEl.querySelectorAll('[data-widget]'), function (el) { widgetEls[el.dataset.widget] = el; });
 
   // Each slot holds its widget plus edit mode's two controls: + (empty slot) and X (filled slot).
@@ -1904,6 +1920,22 @@
   paintWeapon();
 
   // In edit mode a widget is inert: the capture listener runs before the flags' avn.toggle and stops
+  // From the same state as the LYT page's cards, so it lights whatever pressed the mode. Sent only on
+  // connect and on a change, so there is nothing to skip while the widget is off the strip.
+  function paintMasterModes() {
+    const msg = slices['master-mode-state'];
+    F35Strip.modeButtons(msg && msg.state).forEach(function (m, i) {
+      const b = modeEls[i], name = m.name || 'EMPTY';
+      b.firstChild.textContent = name;
+      b.title = name;
+      b.disabled = !m.name;
+      b.classList.toggle('on', m.on);
+      b.setAttribute('aria-pressed', String(m.on));
+      b.setAttribute('aria-label', 'Master mode ' + (i + 1) + ': ' + name);
+    });
+  }
+  paintMasterModes();
+
   // the event reaching it. The slot's own + and X pass through.
   widgetsEl.addEventListener('click', function (e) {
     if (!stripEditing || e.target.closest('.ms-slot-add, .ms-slot-clear')) return;
@@ -2033,6 +2065,7 @@
     onChange: function (msg) {
       slices[msg.type] = msg;
       livePortals().forEach(function (p) { p.onSlice(msg.type); });
+      paintMasterModes();
     },
   });
   if (!sessionState) buildGlass();

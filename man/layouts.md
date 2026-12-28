@@ -84,6 +84,8 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
     (SAFE / ARM) and **MODE** (A/A / ALL / A/G). Tap a
     switch to step it to the next state to the right; from the last it goes back to the first. The
     lit state is the game's: SAFE red, ARM green, the mode amber;
+  - **MASTER MODES** — the five [master modes](#master-mode), each a button with its name, a lamp and its
+    number. Tap one to apply it. The active one is lit, and an empty one shows **EMPTY** and does nothing;
   - **FLIGHT DATA** — **ALT**, **R-ALT**, **TAS**, **HDG**, **V/S**, **G** and **MACH**, in the
     game's units;
   - **CLOCKS** — local time, mission time and mission elapsed (the mission clocks read `--` in
@@ -94,7 +96,7 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
   stay where they are.
 
 Tap **MENU** → **EDIT STRIP** again to finish; empty slots then take no space. While editing, the
-flags don't toggle; KEEP AWAKE and FULLSCREEN keep working. **SAVE** stores the strip with the layout, so each saved F-35
+flags don't toggle and master modes don't load; KEEP AWAKE and FULLSCREEN keep working. **SAVE** stores the strip with the layout, so each saved F-35
 layout can carry its own strip; a layout saved before the strip was editable leaves it as it is.
 
 Each browser window keeps its own portals and strip: a reload brings back what that window showed,

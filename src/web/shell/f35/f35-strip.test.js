@@ -62,6 +62,12 @@ assert.strictEqual(S.selectedAmmo(Object.assign({}, lo, { selWeapon: 'NOPE' })),
 assert.strictEqual(S.selectedAmmo({ selWeapon: null, items: lo.items }), null);
 assert.strictEqual(S.selectedAmmo(undefined), null);
 
+// Master modes: always five, empty slots kept in place, only the active one lit.
+const mm = S.modeButtons({ active: 2, modes: [{ name: 'A/A' }, { name: 'STRIKE' }, { name: '' }] });
+assert.deepStrictEqual(mm.map(b => b.name), ['A/A', 'STRIKE', '', '', '']);
+assert.deepStrictEqual(mm.map(b => b.on), [false, true, false, false, false]);
+assert.deepStrictEqual(S.modeButtons(null).map(b => b.on), [false, false, false, false, false]);
+
 // hms
 assert.strictEqual(S.hms(0), '00:00:00');
 assert.strictEqual(S.hms(3661), '01:01:01');

@@ -291,5 +291,6 @@ later catches up; the name survives the CLASSIC / F-35 redirect.
 - after a respawn, the filters and combat mode match the active master mode and no screen reloads;
 - a press at the main menu, before the HUD and target lists exist, takes effect on the first aircraft;
 - a new tablet gets MFD-1 or the next free number, and keeps a name typed on it after the game restarts;
+- the F-35 strip's MASTER MODES widget applies a mode and lights the one a HOTAS button picked;
 - a HOTAS button can be set from the editor's key box;
 - COPY works on a tablet that opened the page as `noxmfd.local`.
