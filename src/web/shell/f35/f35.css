@@ -379,6 +379,13 @@ html, body {
           mask: url("/assets/pages/afm/gear-icon.png") no-repeat center / contain;
 }
 
+/* MASTER MODES: a flag button per slot. A name can be 24 characters, so it is cut before the five
+   buttons outgrow the strip (its title has all of it); an empty slot is dashed, as on the LYT page. */
+.ms-mode-btn .ms-flag-label { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-mode-num { font-size: 18px; font-weight: bold; line-height: 22px; }   /* a flag glyph's height */
+.ms-mode-btn:disabled { border-style: dashed; cursor: default; }
+.ms-mode-btn:disabled .ms-flag-label { color: var(--no-gray); }
+
 /* MENU — the fixed group's one button, boxed like a control with an edge to hit. Amber while the
    strip is in edit mode, since the way back out is inside it. */
 .master-strip .ms-menu-btn {

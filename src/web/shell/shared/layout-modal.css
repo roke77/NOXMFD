@@ -51,11 +51,6 @@
 .layout-modal-input:focus {
   border-color: var(--no-green);
 }
-.layout-modal-error {
-  min-height: 1.2em;
-  font-size: 11px;
-  color: var(--no-red);
-}
 .layout-modal-empty {
   font-size: 12px;
   letter-spacing: 1px;

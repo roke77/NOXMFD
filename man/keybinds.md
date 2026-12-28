@@ -444,10 +444,19 @@ which also drives [manual TGP camera](tgp.md#manual-camera-control) zoom.
 
 ## MFD setup
 
+### Master Modes
+
+- **Master Mode 1** through **Master Mode 5** — set up everything at once: the layout on every screen, the
+  HUD and target filters and the combat mode. See [Master Mode](layouts.md#master-mode).
+
+Keyboard and joystick/HOTAS both work, whichever screen holds [SOI](#sensor-of-interest-soi). You can also
+set these when you edit a master mode on [the LYT page](layouts.md#the-lyt-page). Pressing the active one
+again applies it again.
+
 ### Layout
 
 - **Save Layout** — save the current split/portal arrangement and which page each pane or portal
-  shows, under a name (on CLASSIC, into a slot you pick).
+  shows, as a new layout or over a saved one.
 - **Load Layout** — pick a saved arrangement and apply it immediately.
 
 ![Layout binds](images/KEY_LAYOUT.png)

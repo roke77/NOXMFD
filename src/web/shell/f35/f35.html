@@ -5,7 +5,7 @@
 <!-- Sticky layout (docs/layouts.md, Stage 3): honor the last chosen layout on a fresh load.
      Runs before paint so there's no glass flash before redirecting. This is the F-35 document,
      so it steps aside only when the stored choice names CLASSIC. -->
-<script>try { if (localStorage.getItem('layout') === 'classic') location.replace('/'); } catch (e) {}</script>
+<script>try { if (localStorage.getItem('layout') === 'classic') location.replace('/' + location.search); } catch (e) {}</script>
 <title>NO XMFD — F-35</title>
 <!--
   F-35 layout — Stage 2 (docs/layouts.md), served at /f35. The bezel shell at / is untouched.
@@ -16,8 +16,11 @@
 <link rel="stylesheet" href="/assets/shared/theme.css">
 <link rel="stylesheet" href="/assets/shell/f35/f35.css">
 <link rel="stylesheet" href="/assets/shell/shared/layout-modal.css">
+<link rel="stylesheet" href="/assets/shared/preset-dialog.css">
+<link rel="stylesheet" href="/assets/shell/shared/layout-edit-dialog.css">
+<link rel="stylesheet" href="/assets/pages/lyt/lyt-rows.css">
 </head>
-<body>
+<body data-shell="f35">   <!-- lyt-rows.css shapes the layout thumbnails by it -->
 
 <div class="pcd">
   <!-- Transport has no visual resources and stays alive independently of portal navigation. -->
@@ -51,8 +54,8 @@
     </div>
 
     <!-- The widget slots (docs/f35-strip-widgets.md). Every widget a slot can hold is declared here
-         once, under its data-widget id (FLIGHT DATA and CLOCKS f35.js builds itself, from
-         F35Strip.FLIGHT/CLOCKS); f35.js builds the slots in their place and moves each widget into
+         once, under its data-widget id (FLIGHT DATA, CLOCKS and MASTER MODES f35.js
+         builds itself); f35.js builds the slots in their place and moves each widget into
          its slot. -->
     <div class="ms-widgets" id="ms-widgets">
 
@@ -275,9 +278,13 @@
 <script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
 <script src="/assets/shell/shared/layout-store.js"></script>
 <script src="/assets/shell/shared/layout-modal.js"></script>
+<script src="/assets/pages/lyt/lyt-slots.js"></script>
+<script src="/assets/pages/lyt/lyt-row.js"></script>
+<script src="/assets/shell/shared/layout-edit-dialog.js"></script>
 <script src="/assets/shell/shared/layout-keybinds.js"></script>
 <script src="/assets/services/remote-keybinds.js"></script>
 <script src="/assets/shell/shared/layout-keydown.js"></script>
+<script src="/assets/shell/shared/master-screen.js"></script>
 <script src="/assets/shell/shared/layout-pin.js"></script>
 <script src="/assets/shell/shared/boot-reveal.js"></script>
 <script src="/assets/shell/shared/wake-lock.js"></script>

@@ -1,8 +1,9 @@
 # Save/load shell layout
 
-> **CLASSIC's SAVE/LOAD have since been reworked** (docs/lyt-rework.md): SAVE is a slot-picking form,
-> LOAD a popup of the LYT page's SAVED rows, and the LYT page's SAVE/LOAD nav items are gone. This record
-> describes the original design, which the F-35 shell still follows.
+> **SAVE and LOAD have since been reworked** (docs/lyt-rework.md): SAVE is one form in both shells that
+> saves a new layout or replaces one, CLASSIC's LOAD is a popup of the LYT page's SAVED rows, and the LYT
+> page's SAVE/LOAD nav items are gone. This record describes the original design; of it, the F-35 shell
+> still has the LOAD picker.
 
 ## Status
 

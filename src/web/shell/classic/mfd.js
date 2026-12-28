@@ -1451,6 +1451,7 @@ pageFrame.addEventListener('load', function() {
   else if (currentPage === 'hsi') { forwardAdiToFrame(); forwardWptToFrame(); }
   else if (currentPage === 'sqd') { forwardServerPlayersToFrame(); }
   else if (currentPage === 'stat') { forwardStatToFrame(); }
+  else if (currentPage === 'lyt') { forwardToFrame(masterScreen.snapshot()); }
   else if (ExtNav.isExtensionPage(currentPage)) forwardExtToFrame(currentPage);
   // Not mutually exclusive with the chain above — see the pane-load handler's own comment.
   if (SQD_STATE_PAGES.indexOf(currentPage) !== -1) forwardSqdStateToFrame();
@@ -1990,8 +1991,8 @@ function showPage(name) {
   // STAT (docs/flight-lead-page.md) — reached from SQD's switch (td-nav.js), leader only.
   if (name === 'stat') { showFramePage('stat'); forwardSqdStateToFrame(); forwardStatToFrame(); }
   // LYT (docs/lyt-rework.md) — the layout manager. Fetches its own list and answers to the shell
-  // only through 'lyt-act' (message listener), so there is nothing to forward.
-  if (name === 'lyt') showFramePage('lyt');
+  // through 'lyt-act' (message listener); its master modes come from masterScreen.
+  if (name === 'lyt') { showFramePage('lyt'); forwardToFrame(masterScreen.snapshot()); }
   // Extension pages (docs/extensions-api.md) render in #page-frame too. Same shape as TGP —
   // static MAIN label, no extra nav wiring, just forward the extension's last published slice.
   if (ExtNav.isExtensionPage(name)) {
@@ -2065,6 +2066,11 @@ window.addEventListener('message', function(e) {
     // also fires after an SSE reconnect, when the server has reset the count to 1).
     myCid = m.cid || '';
     reportPanes();
+    masterScreen.onCid(myCid);
+  } else if (m.type === 'master-mode-push') {
+    masterScreen.onState(m.data);
+  } else if (m.type === 'screens-push') {
+    masterScreen.onScreens(m.data);
   } else if (m.type === 'soi') {
     // Which of this instance's surfaces (if any) is the sensor of interest. Reported by the tap, the
     // only part that knows this instance's cid. Ring frames the focused pane; the cursor scopes to
@@ -2230,6 +2236,7 @@ window.addEventListener('message', function(e) {
     if (e.source !== pageFrame.contentWindow || currentPage !== 'lyt' || splitMode) return;
     if (m.act === 'classic' || m.act === 'f35') chooseShell(m.act);
     else if (m.act === 'load' && typeof m.id === 'string') loadById(m.id);
+    else if (m.act === 'rename-screen') masterScreen.rename(m.name);
   } else if (m.type === 'doc-view') {
     // DOC's own index-vs-image view state (issue #82 follow-up) — routed by source, same reasoning
     // as follow/grid above: DOC can be the full-view page or either split pane, each tracked and
@@ -2314,10 +2321,10 @@ window.addEventListener('message', function(e) {
     if (e.source) e.source.postMessage({ mfd: true, type: 'wpt-routes', data: WaypointsStore.load() }, '*');
   }
 });
-// The map tap may have received the battle-damage status before the listener above existed
-// (docs/battle-damage.md) — ask for it now. If the tap isn't listening yet, its own first copy
+// The map tap may have received what the server sends only on connect (battle damage, master modes)
+// before the listener above existed — ask for it now. If the tap isn't listening yet, its own first copy
 // arrives after this point instead.
-mapSend('sysdmg-request');
+mapSend('held-request');
 
 // Drive the map iframe without reaching into it (keeps the map a standalone component;
 // also works cross-origin under file://).
@@ -2565,7 +2572,7 @@ function soiAct(act) {
 // head guard in each shell's HTML redirects on that value (docs/layouts.md).
 function chooseShell(name) {
   setLayout(name);
-  if (name === 'f35') { location.href = '/f35'; return; }
+  if (name === 'f35') { location.href = '/f35' + location.search; return; }
   showPage('main');
   mapSend('status-request');
 }
@@ -3101,8 +3108,7 @@ function goToLyt() {
 // SAVE/LOAD LAYOUT keyboard wiring is shared with f35.js via src/web/shell/layout-keydown.js —
 // only captureLayoutState/applyLayoutState (this shell's own state shape) stay here.
 const { openSaveLayoutModal, openLoadLayoutModal, loadSlotAct, loadById, handleLayoutKeydown, wireLayoutKeydown } =
-  LayoutKeydown.makeLayoutKeydownHandlers('classic', captureLayoutState, applyLayoutState, soiSurfaces,
-    { slots: LayoutKeybinds.SLOT_COUNT });
+  LayoutKeydown.makeLayoutKeydownHandlers('classic', captureLayoutState, applyLayoutState, soiSurfaces);
 window.addEventListener('keydown', handleLayoutKeydown);
 wireLayoutKeydown(mapFrame);
 wireLayoutKeydown(pageFrame);
@@ -3122,7 +3128,14 @@ window.addEventListener('pagehide', function() {
 let sessionState = null;
 try { sessionState = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) {}
 // A restored extension page needs the manifest first, or NAV doesn't know it yet.
-if (sessionState) extNavLoaded.catch(function() {}).then(function() { applyLayoutState(sessionState); });
-else showPage('main');   // start on the MAIN page
+const sessionRestored = extNavLoaded.catch(function() {}).then(function() { if (sessionState) applyLayoutState(sessionState); });
+// Master Mode (docs/master-mode.md): this screen's name, and its layout in the active mode.
+const masterScreen = MasterScreen.start({
+  view: 'classic',
+  loadById: loadById,
+  ready: sessionRestored,
+  onChange: function(msg) { if (currentPage === 'lyt' && !splitMode) forwardToFrame(msg); },
+});
+if (!sessionState) showPage('main');   // start on the MAIN page
 flickerScreen();    // CRT boot flicker on first load
 runBootLoading();   // boot loader in the centre info box on first load

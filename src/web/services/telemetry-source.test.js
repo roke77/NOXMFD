@@ -432,7 +432,7 @@ const assert = require('assert');
 
   // Battle damage (docs/battle-damage.md): the server sends sysdmg only on connect and on change, and
   // the on-connect copy can reach this tap before the shell listens. The tap keeps the last one and
-  // replays it on the shell's sysdmg-request; with nothing received yet it stays quiet.
+  // replays it on the shell's held-request; with nothing received yet it stays quiet.
   {
     const messages = [];
     const listeners = {};
@@ -443,14 +443,22 @@ const assert = require('assert');
     srcD._postUp = (m) => messages.push(m);
     try {
       srcD.connect();
-      srcD.rebroadcastSysdmg();
+      srcD.rebroadcastHeld();
       assert.strictEqual(messages.length, 0, 'no status received yet: nothing to replay');
 
       const status = { on: true, radar: 'none', tgp: 'fail', laser: 'fail' };
       listeners.sysdmg({ data: JSON.stringify(status) });
+      listeners.hello({ data: '{"cid":"c1"}' });
+      listeners['master-mode']({ data: '{"active":1}' });
+      listeners.screens({ data: '{"screens":[]}' });
       messages.length = 0;
-      srcD.rebroadcastSysdmg();
-      assert.deepStrictEqual(messages, [{ type: 'sysdmg-push', data: status }], 'replays the last status');
+      srcD.rebroadcastHeld();
+      assert.deepStrictEqual(messages, [
+        { type: 'sysdmg-push', data: status },
+        { type: 'soi-cid', cid: 'c1' },
+        { type: 'master-mode-push', data: { active: 1 } },
+        { type: 'screens-push', data: { screens: [] } },
+      ], 'replays the last of each');
     } finally {
       srcD.disconnect();
       global.window = realWindow;

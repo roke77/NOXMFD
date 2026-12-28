@@ -635,8 +635,9 @@
       // such cost at all. Upgrade path if this still isn't gentle enough: add real keep-alive.
       let pushHashes = {};
       const pushTick = () => {
-        const query = new URLSearchParams(pushHashes).toString();
-        fetch('/__preview-push' + (query ? '?' + query : ''), { cache: 'no-store' })
+        // cid: the poll doubles as this screen's connection, for the `screens` event.
+        const query = new URLSearchParams(Object.assign({ cid }, pushHashes)).toString();
+        fetch('/__preview-push' + '?' + query, { cache: 'no-store' })
           .then(r => r.ok ? r.json() : null).then(result => {
             if (!result) return;
             pushHashes = result.hashes || pushHashes;

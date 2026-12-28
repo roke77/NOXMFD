@@ -23,6 +23,8 @@ assert.ok(ids.size > 30, `found too few Keybinds.cs bind ids (${ids.size}) — r
 // individual ids the way it does every other bind — list them explicitly instead. Update this loop
 // if HudPresetStore.SlotCount ever changes.
 for (let p = 1; p <= 5; p++) ids.add('hud-preset-' + p);
+// Same for master-mode-N (MasterModeStore.SlotCount).
+for (let p = 1; p <= 5; p++) ids.add('master-mode-' + p);
 
 // docs/remote-keybinds.md's "Binds that stay unrelayed, on purpose": SAVE/LOAD LAYOUT pop a
 // client-side modal in whatever browser is looking at the KEY page — there's no server-side action

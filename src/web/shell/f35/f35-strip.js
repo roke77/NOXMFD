@@ -11,6 +11,7 @@
     { id: 'engine',   label: 'RPM / HEAT' },
     { id: 'flags',    label: 'AVIONICS FLAGS' },
     { id: 'wpn',      label: 'WPN MODES' },
+    { id: 'modes',    label: 'MASTER MODES' },
     { id: 'flight',   label: 'FLIGHT DATA' },
     { id: 'clocks',   label: 'CLOCKS' },
   ];
@@ -105,6 +106,18 @@
     return { label: 'LOCAL', value: pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()) };
   }
 
+  // MASTER MODES' five buttons, from the pushed 'master-mode' state ({active, modes: [{name}]}): the
+  // slots in order, name '' for an empty one. Five empty ones until the first state arrives.
+  var MODE_SLOTS = 5;
+  function modeButtons(state) {
+    var modes = (state && state.modes) || [], out = [];
+    for (var i = 0; i < MODE_SLOTS; i++) {
+      var name = (modes[i] && modes[i].name) || '';
+      out.push({ name: name, on: !!name && state.active === i + 1 });
+    }
+    return out;
+  }
+
   // WPN MODES' selected-weapon block, from the 'loadout' slice's items ({n, a, f}: name, rounds
   // left, capacity) and selWeapon. The gauge follows WPN's rule (wpn.js PIP_MAX/renderBar): one pip
   // per round up to 12 rounds of capacity, a proportional fill above that, none without a
@@ -120,7 +133,7 @@
   }
 
   var api = { SLOTS: SLOTS, CATALOG: CATALOG, FLIGHT: FLIGHT, CLOCKS: CLOCKS, DEFAULT: DEFAULT,
-              SWITCHES: SWITCHES, nextState: nextState, selectedAmmo: selectedAmmo,
+              SWITCHES: SWITCHES, nextState: nextState, selectedAmmo: selectedAmmo, modeButtons: modeButtons,
               normalize: normalize, place: place,
               clear: clear, available: available, hms: hms, readout: readout, misClock: misClock,
               localClock: localClock };

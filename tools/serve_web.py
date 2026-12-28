@@ -53,6 +53,7 @@ import socketserver
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
 import uuid
 import webbrowser
@@ -323,6 +324,7 @@ def _config(port):
 def _preview_push(query):
     """Change-gated snapshots for preview-mock.js's synthetic SSE connection."""
     previous = urllib.parse.parse_qs(query)
+    _screen_seen(previous.get("cid", [""])[0])
     snapshots = {
         "sqd": _squad_state(),
         "td-state": _td_state(),
@@ -333,6 +335,8 @@ def _preview_push(query):
         "server-players": _server_players(),
         "themes": _themes_state(),
         "sysdmg": _sysdmg(),
+        "master-mode": _master_mode_state(),
+        "screens": _screens_state(),
     }
     hashes = {}
     events = {}
@@ -1204,6 +1208,89 @@ def _layout_command(env):
     return False
 
 
+# Stateful mock of MasterModeStore and ScreenNames (docs/master-mode.md): the five slots, which one is
+# active, and the connected screens, so the LYT page's cards, editor and naming dialog and each shell's
+# own layout loading are drivable here. HUD/TGT/combat are stored but have no game to apply them to.
+MASTER_MODES = [
+    {"name": "A/A", "screens": {"LEFT": "l_demo_classic_2", "MFD-1": "l_demo_classic_3", "TABLET": "l_demo_f35"},
+     "hud": 1, "tgt": 0, "combat": "aa"},
+    {"name": "STRIKE", "screens": {"LEFT": "l_demo_classic_4", "MFD-1": "l_demo_classic_1", "TABLET": "l_deleted"},
+     "hud": 0, "tgt": 2, "combat": "ag"},
+] + [{"name": "", "screens": {}, "hud": 0, "tgt": 0, "combat": ""} for _ in range(3)]
+MASTER_MODE_STATE = {"active": 0, "stamp": ""}
+SCREENS = {}   # cid -> {name, view, seen}
+SCREEN_TIMEOUT_S = 5   # no poll for this long = disconnected (a background tab polls once a second)
+
+
+def _master_mode_state():
+    return json.dumps({**MASTER_MODE_STATE, "modes": MASTER_MODES}).encode("utf-8")
+
+
+def _live_screens():
+    now = time.monotonic()
+    return {cid: s for cid, s in list(SCREENS.items()) if now - s["seen"] < SCREEN_TIMEOUT_S}
+
+
+def _screens_state():
+    return json.dumps({"screens": [{"cid": cid, "name": s["name"], "view": s["view"]}
+                                   for cid, s in _live_screens().items()]}).encode("utf-8")
+
+
+def _screen_seen(cid):
+    if cid in SCREENS:
+        SCREENS[cid]["seen"] = time.monotonic()
+
+
+def _clean_name(raw, limit):
+    return "".join(c for c in raw or "" if ord(c) < 0x10000
+                   and (unicodedata.category(c)[0] in "LPS" or unicodedata.category(c) == "Nd")).upper()[:limit]
+
+
+def _next_screen_name(connected):
+    n = 1
+    while f"MFD-{n}" in connected or any(f"MFD-{n}" in m["screens"] for m in MASTER_MODES):
+        n += 1
+    return f"MFD-{n}"
+
+
+def _master_mode_command(env):
+    cmd, index = env.get("cmd", ""), env.get("index", 0)
+    if cmd in ("screen.name", "screen.rename"):
+        cid, name = env.get("cid", ""), _clean_name(env.get("wname"), 12)
+        others = {s["name"] for c, s in _live_screens().items() if c != cid}
+        mine = SCREENS.get(cid)
+        if cmd == "screen.name":
+            SCREENS[cid] = {"name": name or (mine and mine["name"]) or _next_screen_name(others),
+                            "view": "f35" if env.get("group") == "f35" else "classic", "seen": time.monotonic()}
+        elif mine and name:
+            old, mine["name"] = mine["name"], name
+            for m in MASTER_MODES:
+                if old not in others and old in m["screens"] and name not in m["screens"]:
+                    m["screens"][name] = m["screens"].pop(old)
+        return True
+    if not cmd.startswith("master-mode.") or not 1 <= index <= 5:
+        return False
+    if cmd == "master-mode.save":
+        name = _clean_name(env.get("wname"), 24)
+        try:
+            data = json.loads(env.get("text") or "")
+        except ValueError:
+            return False
+        if name:
+            MASTER_MODES[index - 1] = {"name": name, "screens": data.get("screens", {}), "hud": data.get("hud", 0),
+                                       "tgt": data.get("tgt", 0), "combat": data.get("combat", "")}
+        return bool(name)
+    if cmd == "master-mode.clear":
+        MASTER_MODES[index - 1] = {"name": "", "screens": {}, "hud": 0, "tgt": 0, "combat": ""}
+        if MASTER_MODE_STATE["active"] == index:
+            MASTER_MODE_STATE["active"] = 0
+        return True
+    if cmd == "master-mode.load" and MASTER_MODES[index - 1]["name"]:
+        MASTER_MODE_STATE.update(active=index, stamp=str(time.time_ns() // 1_000_000))
+        return True
+    return False
+
+
 # Stateful mock of HudPresetStore (issue #50 follow-up) — 5 fixed numbered slots, so the SAVE/LOAD/
 # rename/delete round-trip and the bottom "PRESET N: name" label are drivable in the harness, same
 # reasoning as LAYOUTS above. Unlike LayoutStore, there's no data blob from the browser to store:
@@ -1839,6 +1926,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             _squad_command(env)
             _td_command(env)
             _layout_command(env)
+            _master_mode_command(env)
             _preset_command(env)
             _tgt_preset_command(env)
             _tgt_sort_command(env)

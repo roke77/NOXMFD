@@ -1,4 +1,5 @@
-/* LYT page (docs/lyt-rework.md): the LAYOUTS cards and the SAVED rows. */
+/* LYT page (docs/lyt-rework.md): the VIEW cards, the SAVED rows and the Master Mode cards and dialogs
+   (docs/master-mode.md). */
 
 * { box-sizing: border-box; }
 
@@ -18,10 +19,28 @@ button { font-family: inherit; }
 }
 
 /* The title sits over a rule, like TGT's header (tgt.css .tgt-head). */
-.lyt-head { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--no-green-dark); padding-bottom: var(--page-head-gap); }
+.lyt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; border-bottom: 1px solid var(--no-green-dark); padding-bottom: var(--page-head-gap); }
 .lyt-title { margin: 0; font-size: var(--page-title-size); font-weight: normal; letter-spacing: var(--page-title-tracking); color: var(--no-green); }
 
-/* ── LAYOUTS: the two shells ──
+/* This screen's name: opens the naming dialog. */
+.lyt-screen-name { display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: 1px; color: var(--no-white-dim); }
+.lyt-name-btn {
+  height: 30px; padding: 0 12px;
+  border: 1px solid var(--no-green-deep); border-radius: 3px; background: transparent;
+  font-size: 14px; letter-spacing: 2px; color: var(--no-white); cursor: pointer;
+}
+.lyt-name-btn:focus-visible { outline: 2px solid var(--no-amber); outline-offset: 2px; }
+
+/* ── MASTER MODES ── lit-panel.css's preset cards with the mode's key under its name. */
+.mm-cards { gap: 10px; }
+.mm-card {
+  height: 76px; padding: 0 6px; gap: 7px; font-size: 18px;
+  touch-action: manipulation;   /* the page scrolls, so a drag that starts on a card has to */
+  -webkit-touch-callout: none;
+}
+.mm-card-key { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: normal; letter-spacing: 1px; line-height: 1; color: var(--no-green-dim); }
+
+/* ── VIEW: the two shells ──
    Side by side, or stacked when a column would be under 220px (a one-slot F-35 portal). */
 .lyt-shells { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 .lyt-shell {
@@ -106,6 +125,7 @@ button { font-family: inherit; }
   border-bottom: 1px solid var(--no-green-dark);
 }
 .lyt-section-name { font-size: 13px; letter-spacing: 4px; color: var(--no-green-dim); }
+.lyt-section-hint { font-size: 13px; letter-spacing: 1px; color: var(--no-white-dim); }
 
 .lyt-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 
@@ -115,6 +135,64 @@ button { font-family: inherit; }
   .lyt-shell { min-height: 0; }
 }
 
-/* On the F-35 (lyt.js marks the shell on <body>) a saved layout's thumbnail is wider than CLASSIC's
-   square, so a one-slot portal's column still has room for its page name. */
-body[data-shell="f35"] .lyt-row-thumb { width: 100px; height: 58px; }
+/* ── Master mode editor ── on preset-dialog.css's dialog; .led-key is layout-edit-dialog.css's. */
+.preset-kp.mm-dialog { width: min(772px, 94%); max-height: 96vh; overflow-y: auto; gap: 14px; outline: none; scrollbar-width: thin; scrollbar-color: var(--no-green-dark) transparent; }
+.preset-kp.mm-dialog > * { flex: none; }
+.mm-dialog .preset-kp-input, .mm-naming .preset-kp-input { height: 52px; font-size: 24px; }
+.mm-dialog .preset-kp-error, .mm-naming .preset-kp-error { margin: -6px 0; }
+.mm-dialog .preset-kp-error:empty, .mm-naming .preset-kp-error:empty { display: none; }
+.mm-key-label { font-size: 12px; letter-spacing: 1px; color: var(--no-white-dim); }
+
+.mm-rows { display: flex; flex-direction: column; gap: 14px; }
+.mm-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: center; }
+.mm-row-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 11px; line-height: 1.2; }
+.mm-row-name { font-size: 14px; letter-spacing: 1px; color: var(--no-text-soft); overflow-wrap: anywhere; }
+.mm-row-label .mm-row-name { font-size: 16px; }
+.mm-row-view { color: var(--no-layout-teal); }
+.mm-row-status { color: var(--no-white-dim); }
+.mm-row-status.self { color: var(--no-green); }
+.mm-row-status.off { color: var(--no-amber); }
+
+.mm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.mm-tile {
+  height: 88px; min-width: 0; padding: 0 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--no-line); border-radius: 4px; background: var(--no-control-bg);
+  color: var(--no-control-text-off); cursor: pointer;
+}
+.mm-tile[aria-pressed="true"] { border-color: var(--no-green); background: var(--no-control-bg-on); color: var(--no-white); }
+.mm-tile.stray { border-style: dashed; color: var(--no-amber); }   /* deleted, or made for the other view */
+.mm-tile:focus-visible { outline: 2px solid var(--no-amber); outline-offset: 2px; }
+.mm-tile-name { max-width: 100%; font-size: 11px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-rows .mm-tile .lyt-row-thumb { width: 46px; height: 46px; }
+.mm-rows .mm-tile .lyt-row-thumb.wide, .mm-rows .mm-tiles.wide .lyt-row-thumb.none { width: 86px; }
+.mm-rows .mm-tile .lyt-row-thumb.none { border: 1px dashed var(--no-white-dark); }
+
+.mm-lits { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.mm-lit { height: 46px; padding: 0 3px; gap: 6px; font-size: 13px; letter-spacing: 1px; }
+.mm-lit.empty { border-style: dashed; color: var(--no-text-faint); cursor: not-allowed; }
+
+.mm-actions { padding-top: 14px; border-top: 1px solid var(--no-green-dark); }
+.mm-dialog .preset-kp-btn, .mm-naming .preset-kp-btn { height: 48px; }
+
+/* ── Naming dialog ── */
+.preset-kp.mm-naming { width: min(520px, 94%); gap: 14px; }
+.mm-dialog .preset-kp-input, .mm-naming .preset-kp-input { text-transform: uppercase; }   /* names are stored in capitals */
+.mm-address {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--no-card-line); border-radius: 4px;
+}
+.mm-address span { flex: 1 1 0; min-width: 0; font-size: 14px; color: var(--no-green); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+/* A one-slot F-35 portal: the cards in two rows, the editor's labels above their choices. */
+@media (max-width: 620px) {
+  .mm-row { grid-template-columns: minmax(0, 1fr); }
+  .mm-row-label { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+}
+@media (max-width: 420px) {
+  .mm-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mm-card { height: 68px; font-size: 15px; }
+  .mm-card-key { font-size: 11px; }
+  .mm-lits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mm-key-label { display: none; }
+}

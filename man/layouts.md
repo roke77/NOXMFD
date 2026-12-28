@@ -84,6 +84,8 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
     (SAFE / ARM) and **MODE** (A/A / ALL / A/G). Tap a
     switch to step it to the next state to the right; from the last it goes back to the first. The
     lit state is the game's: SAFE red, ARM green, the mode amber;
+  - **MASTER MODES** — the five [master modes](#master-mode), each a button with its name, a lamp and its
+    number. Tap one to apply it. The active one is lit, and an empty one shows **EMPTY** and does nothing;
   - **FLIGHT DATA** — **ALT**, **R-ALT**, **TAS**, **HDG**, **V/S**, **G** and **MACH**, in the
     game's units;
   - **CLOCKS** — local time, mission time and mission elapsed (the mission clocks read `--` in
@@ -94,7 +96,7 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
   stay where they are.
 
 Tap **MENU** → **EDIT STRIP** again to finish; empty slots then take no space. While editing, the
-flags don't toggle; KEEP AWAKE and FULLSCREEN keep working. **SAVE** stores the strip with the layout, so each saved F-35
+flags don't toggle and master modes don't load; KEEP AWAKE and FULLSCREEN keep working. **SAVE** stores the strip with the layout, so each saved F-35
 layout can carry its own strip; a layout saved before the strip was editable leaves it as it is.
 
 Each browser window keeps its own portals and strip: a reload brings back what that window showed,
@@ -111,9 +113,11 @@ flags.
 
 **LYT** (MAIN → **CFG** → **LYT**) is the layout manager, the same page in either layout: full view
 on CLASSIC, in the portal you open it from on F-35. Its labels are **MAIN** (back to MAIN) and the
-CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The page has three parts:
+CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The button in the top-right
+corner is [this screen's name](#screen-names). Below it, the page has four parts:
 
-- **LAYOUTS** — the two layouts as cards, the one you are on lit. Tap the other to switch to it, or
+- **MASTER MODES** — five cards that set up every screen at once, see [Master Mode](#master-mode).
+- **VIEW** — the two layouts as cards, the one you are on lit. Tap the other to switch to it, or
   the lit one to go back to MAIN.
 - **KEYBINDS** — the **SAVE** and **LOAD** layout keys. Click a box, then press the key you want
   (Esc cancels, Delete clears). One line under it reminds you how saving works.
@@ -132,6 +136,59 @@ CFG switch to **HUD**, **KEY**, **[SET](settings.md)** and **[UI](ui.md)**. The 
 
 ![The LYT page](images/LYT.png)
 
+## Master Mode
+
+A master mode sets everything up with one press: the layout on each of your screens, the
+[HUD filters](hud.md#presets), the [target filters](tgt.md#presets) and the combat mode (ALL, A/A or
+A/G). There are five, each with its own key or joystick button.
+
+It is made from things you have already saved, so save those first: a [layout](#saveload-layout) for each
+screen, and the HUD and TGT presets you want to use.
+
+On the LYT page:
+
+- **Tap a card** to apply that master mode. The active one is lit. Tap it again to undo whatever you have
+  changed by hand since.
+- **Hold a card** (or right-click it) to edit it:
+  - a **name** (capitals, numbers and special characters, no spaces), and a **key** or joystick button. The same setting is on
+    [KEY](keybinds.md#master-modes);
+  - **SCREENS** — one row per screen, with the layouts it can load. A row shows whether the screen is
+    connected, and offers only the layouts saved in the view that screen is on, CLASSIC or F-35;
+  - **PRESETS** — a HUD preset, a TGT preset and a combat mode;
+  - **CLEAR** empties the card, **SAVE** keeps your changes. Saving doesn't apply the master mode.
+
+**AS IS** leaves that part alone: the screen, the filters or the combat mode stay the way they are.
+
+![Editing a master mode](images/LYT_MASTER_MODE.png)
+
+Good to know:
+
+- A screen you connect or open later comes up in the active master mode. A reload keeps what the screen
+  was showing.
+- After a respawn, the filters and the combat mode of the active master mode are applied again. The
+  screens stay as they are.
+- A master mode never switches a screen between CLASSIC and F-35. If its layout belongs to the other view,
+  or was deleted (**MISSING** in the editor), the screen stays as it is.
+- An F-35 layout also brings the [top strip](#editing-the-top-strip) it was saved with. To keep the
+  **MASTER MODES** widget there in every master mode, load each of those layouts, add the widget, and
+  **REPLACE** the layout with [Save Layout](#saveload-layout).
+- A master mode's HUD preset wins over **HUD By Mode**.
+- While TGT's **HUD** button is on, the target filters follow the HUD filters, so a master mode that
+  changes the HUD filters also changes the target filters.
+- No master mode is active when the game starts.
+
+### Screen names
+
+Master modes tell your screens apart by name. A new screen is named **MFD-1**, **MFD-2** and so on. Tap
+the name in the top-right corner of the LYT page to change it, for example to LEFT or TABLET. The same characters are allowed as in a master mode's name. Master modes
+that use the old name follow the change.
+
+A tablet or phone remembers its name. If you open **two or more windows in the same browser** on one PC,
+give each its own bookmark, or they can swap names the next time you open them: the naming window shows the
+address to bookmark, with a **COPY** button. After renaming a screen, bookmark it again.
+
+![Naming a screen](images/LYT_SCREEN_NAME.png)
+
 ## Save/Load Layout
 
 Save the current arrangement — the split (or F-35 portal arrangement) and which page each pane or
@@ -145,9 +202,11 @@ shared by every connected browser.
   - a key for the layout (a keyboard key or chord);
   - **Include in SOI rotation** — one lit toggle per pane of the current screen (or **FULL VIEW**),
     starting from what is selected now;
-  - the five slots. The first empty slot is selected, and the green button reads **SAVE**. Pick a
-    taken slot instead and it reads **REPLACE** — the current screen replaces that layout and keeps
-    its Layout key. When all five are taken you choose which one to replace.
+  - your saved layouts and **NEW LAYOUT**, which is selected, and the green button reads **SAVE**. Pick a
+    saved layout instead and it reads **REPLACE** — the current screen replaces that layout, which keeps
+    its Layout key and its place in your master modes. Its name is filled in unless you typed one.
+
+  You can save as many layouts as you like. Only the first five can have a key.
 - **Load Layout** key — opens the same **SAVED** rows as the LYT page: set keys, edit, delete, or **LOAD**.
 
 ![Save Layout](images/LYT_SAVE.png)
@@ -156,11 +215,12 @@ shared by every connected browser.
 
 **F-35** — the keys, or **SAVE LAYOUT** / **LOAD LAYOUT** in the strip's MENU:
 
-- **Save Layout** — prompts for a name, then saves.
+- **Save Layout** — the same form as CLASSIC's, with one SOI toggle per portal. The top strip is
+  saved with the layout.
 - **Load Layout** — lists every saved layout; pick one to apply it. A pencil renames and an × deletes.
   Above the list, one checkbox per portal ("Include portal N in SOI") removes that portal from
   [SOI Next/Prev](keybinds.md#sensor-of-interest-soi)'s cycle on this display. A layout whose portals
-  were set on the LYT page's **✎** applies those SOI choices when loaded.
+  were set when saving it, or on the LYT page's **✎**, applies those SOI choices when loaded.
 
 Each view keeps its own list, and **Layout 1-5** load the 1st-5th in the list of the view the browser
 shows. Both keys are configured on the LYT page or on [KEY](keybinds.md#layout); they are keyboard-only

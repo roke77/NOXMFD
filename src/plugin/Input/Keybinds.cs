@@ -485,6 +485,17 @@ namespace NOXMFD
                     () => TgtPresetStore.LoadPreset(presetIndex));
             }
 
+            // Master mode keybinds (docs/master-mode.md) — one press switches every screen's layout, the
+            // HUD and TGT filters and the combat mode.
+            const string masterModes = "Master Mode Keybinds";
+            for (int p = 1; p <= MasterModeStore.SlotCount; p++)
+            {
+                int modeIndex = p;   // capture per-iteration, not the loop variable
+                DefFree(config, "master-mode-" + p, masterModes, "MasterMode" + p, "Master Mode " + p, edge: true,
+                    "Switch to master mode " + p + ".",
+                    () => MasterModeSwitch.Load(modeIndex));
+            }
+
             // Immersion keybinds — docs/radar-master-arms.md (issue #32). Registered after the other
             // sections; the KEY page places them by id (keybinds-groups.js: Power/Engine/Radar and
             // Master Arm under Systems, A/A and A/G under Combat), not by registration order.
@@ -677,6 +688,7 @@ namespace NOXMFD
             "Layout Preset Keybinds"  => "LAYOUT PRESETS",
             "HUD Preset Keybinds"     => "HUD PRESETS",
             "TGT Preset Keybinds"     => "TGT PRESETS",
+            "Master Mode Keybinds"    => "MASTER MODES",
             "Immersion Keybinds"      => "IMMERSION OPTIONS",
             _ => section,
         };
@@ -701,6 +713,8 @@ namespace NOXMFD
                 "Keyboard only. Applies to every connected browser.",
             "Layout Preset Keybinds" =>
                 "Layout N loads the Nth saved layout for the view shown.",
+            "Master Mode Keybinds" =>
+                "Each switches every screen's layout, the HUD and TGT filters and the combat mode. Set them up on LYT.",
             "Immersion Keybinds" =>
                 "Tap to restrict Cycle Missiles; hold either to reset to ALL.",
             _ => null,

@@ -37,6 +37,10 @@ namespace NOXMFD
             // re-reports on every layout change; SOI cycles surfaces, not whole documents. Defaults to
             // 1 so a client that never reports behaves exactly as before (whole-instance focus).
             public int      PaneCount = 1;
+            // What the screen calls itself and which shell it runs (ScreenNames). Empty until the
+            // client's first screen.name.
+            public string   ScreenName = string.Empty;
+            public string   View       = "classic";
         }
 
         private static readonly ConcurrentDictionary<long, MfdInstance> _instances =
@@ -123,6 +127,8 @@ namespace NOXMFD
                 string lastServerPlayers = string.Empty;
                 string lastThemes = string.Empty;
                 string lastSysDmg = string.Empty;
+                string lastMasterMode = string.Empty;
+                string lastScreens = string.Empty;
                 int sinceFrame = FrameEveryMs;   // send a frame immediately on connect
                 while (!ct.IsCancellationRequested)
                 {
@@ -270,6 +276,27 @@ namespace NOXMFD
                         wrote = true;
                     }
 
+                    // Master modes (docs/master-mode.md): the five slots, the active one and its
+                    // stamp. Each shell loads its own screen's layout from this.
+                    string masterMode = MasterModeStore.StateJson;
+                    if (!string.Equals(masterMode, lastMasterMode, StringComparison.Ordinal))
+                    {
+                        lastMasterMode = masterMode;
+                        byte[] mbytes = Encoding.UTF8.GetBytes("event: master-mode\ndata: " + masterMode + "\n\n");
+                        await ctx.Response.OutputStream.WriteAsync(mbytes, 0, mbytes.Length, ct).ConfigureAwait(false);
+                        wrote = true;
+                    }
+
+                    // The connected screens' names and views, this one included.
+                    string screens = ScreenNames.StateJson;
+                    if (!string.Equals(screens, lastScreens, StringComparison.Ordinal))
+                    {
+                        lastScreens = screens;
+                        byte[] snbytes = Encoding.UTF8.GetBytes("event: screens\ndata: " + screens + "\n\n");
+                        await ctx.Response.OutputStream.WriteAsync(snbytes, 0, snbytes.Length, ct).ConfigureAwait(false);
+                        wrote = true;
+                    }
+
                     foreach (var kv in ExtensionRegistry.EventsSnapshot())
                     {
                         if (lastExtEvents.TryGetValue(kv.Key, out string prev) && prev == kv.Value) continue;
@@ -289,6 +316,7 @@ namespace NOXMFD
             finally
             {
                 _instances.TryRemove(conn, out _);
+                ScreenNames.Rebuild();
                 TelemetryServer.SoiReleaseOnDisconnect(cid);
                 try { ctx.Response.Close(); } catch { }
                 Plugin.Log?.LogInfo($"[NOXMFD] Client disconnected from {ctx.Request.RemoteEndPoint} (instance {conn})");

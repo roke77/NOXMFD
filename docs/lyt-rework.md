@@ -21,21 +21,22 @@ three alternatives in `_scratch/claude_designs/AVN page alternatives full.html`:
 - **KEYBINDS.** Two entries side by side, SAVE and LOAD: the `layout-save` / `layout-load` binds
   (keyboard only), set through `LayoutKeybinds.slotBox('save'|'load')`. It listens for a key only
   and shows `USED BY <bind>` when another bind holds it.
-- **SAVE LAYOUT key (CLASSIC).** Opens the layout dialog (`shell/shared/layout-edit-dialog.js`, used by
+- **SAVE LAYOUT (both shells).** Opens the layout dialog (`shell/shared/layout-edit-dialog.js`, used by
   both the shell and this page; its look is `shared/preset-dialog.css`, split out of `lit-panel.css`
   because the bezel uses `.lit` for its key flash). Top to bottom: a name entry, a `KEY FOR THIS
-  LAYOUT` box, one lit toggle per pane of the current screen (starting from the display's live SOI
-  membership), a message, and the five slots as rows (`pages/lyt/lyt-row.js`, `lyt-rows.css`, shared
-  with this page) each with a black-and-green radio button. The green button follows the chosen slot:
-  a taken slot reads REPLACE and writes the current arrangement over that layout through
-  `layout.update` (same id and position, so it keeps its Layout N key); the first empty slot reads SAVE
-  and stores a new layout through `layout.save` (preselected when one exists). Later empty slots are
-  shown dimmed and not selectable: the library is a list that appends, so a slot can't be skipped to.
-  With no name or no selection the entry shows an error and the dialog stays open.
+  LAYOUT` box, one lit toggle per pane or portal of the current screen (starting from the display's live SOI
+  membership), a message, and every saved layout plus a NEW LAYOUT row (`pages/lyt/lyt-row.js`,
+  `lyt-rows.css`, shared with this page) each with a black-and-green radio button. The green button follows
+  the chosen row: a saved layout reads REPLACE and writes the current arrangement over it through
+  `layout.update` (same id and position, so it keeps its Layout N key and the master modes that use it);
+  NEW LAYOUT, preselected, reads SAVE and stores a new layout through `layout.save`. The library has no
+  limit. With no name the entry shows an error and the dialog stays open.
   The key box only records a keyboard key or chord (`LayoutKeybinds.pendingKeyBox`); on submit it is
-  bound to the chosen slot (`setSlotKey`, which also clears that slot's joystick button once
+  bound to the chosen layout's slot (`setSlotKey`, which also clears that slot's joystick button once
   accepted). A key another bind already holds is refused by the plugin and the slot keeps its old key.
-  The F-35 shell keeps its name prompt.
+  From the sixth layout on there is no Layout N key, so the key box hides. Picking a saved layout puts its
+  name in the entry, unless the player typed one. The list scrolls on its own, which keeps the name and the
+  buttons in view.
 - **LOAD LAYOUT key (CLASSIC).** Opens the SAVED section as a popup (`shell/shared/layout-load-dialog.js`):
   the same rows as this page, built by the same code (`LytRow.renderList`: key box, edit, delete,
   LOAD, then the empty slots). LOAD closes the popup and applies the layout (`loadById`); edit opens the
@@ -93,11 +94,11 @@ saving is the keyboard shortcut only.
   when the row is narrow (a one-slot portal), so the name and pages keep the width.
 - **Narrow portals.** The LAYOUTS cards and the SAVE/LOAD key boxes stack when a column would be under
   220px, and LYT's labels stand upright like the other CFG pages' (`UPRIGHT_LABELS`).
-- **Thumbnails.** On the F-35 (`body[data-shell="f35"]`, set by `lyt.js`) a row's thumbnail is
+- **Thumbnails.** On the F-35 (`body[data-shell="f35"]`, set by `lyt.js`, and by `f35.html` for the save dialog) a row's thumbnail is
   100×58 rather than CLASSIC's 58×58 square. In both shells a pane's page name is centred and breaks
   onto centred lines when wider than its pane, instead of being clipped.
 - **MENU.** The strip's EDIT, WAKE and FULLSCREEN buttons fold into one MENU popover, which also
-  carries SAVE LAYOUT, LOAD LAYOUT (the F-35's existing dialogs, for a screen with no keyboard), PIN
+  carries SAVE LAYOUT, LOAD LAYOUT (for a screen with no keyboard), PIN
   and SWAP. PIN pins the whole glass (`LayoutPin` learns `{cells, pages}`), is lit while the glass
   matches the pin, and rides in saved layouts and the session state; SWAP's cycle is
   `LayoutPin.swapStep`, shared with the bezel.
@@ -108,6 +109,7 @@ saving is the keyboard shortcut only.
   that layout from any page.
 - In-game: a layout saved with a pane left out of SOI rotation skips it in SOI Next/Prev after LOAD;
   the plugin build with `layout.update` is needed for the dialog's SAVE.
+- In-game (F-35), checked: REPLACE on a layout a master mode uses; the master mode then loads the new version.
 - In-game (F-35): a layout whose portals were toggled out of SOI on the LYT page's edit dialog skips
   them in SOI Next/Prev after LOAD.
 

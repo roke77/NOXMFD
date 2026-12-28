@@ -96,6 +96,8 @@
     // UI (issue #105): saved colour themes. The glass applies each push's css to every frame
     // before relaying it, so the page re-renders from the new effective colours.
     ui: ['themes-push'],
+    // LYT: the master modes and connected screens (docs/master-mode.md), built by masterScreen.
+    lyt: ['master-mode-state'],
   };
 
   // The tap calls it 'targets'; TGT listens for 'tgt-targets'. The bezel renames it in exactly the
@@ -1361,7 +1363,9 @@
     if (e.source !== mapTap.contentWindow) return;
 
     // SOI control messages from the tap — not telemetry slices, so handle and return before caching.
-    if (m.type === 'soi-cid') { myCid = m.cid || ''; reportPanes(); return; }
+    if (m.type === 'soi-cid') { myCid = m.cid || ''; reportPanes(); masterScreen.onCid(myCid); return; }
+    if (m.type === 'master-mode-push') { masterScreen.onState(m.data); return; }
+    if (m.type === 'screens-push')     { masterScreen.onScreens(m.data); return; }
     if (m.type === 'soi')     { onSoiFocus(m); return; }
     if (m.type === 'soi-act') { onSoiAct(m.act); return; }
     if (m.type === 'cursor') {
@@ -1408,10 +1412,10 @@
     else if (m.type === 'mis') paintMisClocks();
     else if (m.type === 'loadout') { paintWpnModes(); paintWeapon(); }
   });
-  // The map tap may have received the battle-damage status before the listener above existed
-  // (docs/battle-damage.md) — ask for it now. If the tap isn't listening yet, its own first copy
+  // The map tap may have received what the server sends only on connect (battle damage, master
+  // modes) before the listener above existed — ask for it now. If the tap isn't listening yet, its own first copy
   // arrives after this point instead.
-  mapTap.contentWindow.postMessage({ mfd: true, action: 'sysdmg-request' }, '*');
+  mapTap.contentWindow.postMessage({ mfd: true, action: 'held-request' }, '*');
 
   // WPN's rects and the label decorators are derived from the portal's box, so they go stale when it
   // changes. The bezel recomputes from its separators for the same reason; every page's content
@@ -1450,7 +1454,7 @@
   // reuse avn-status-policy and avn-throttle-policy, so the GEAR-down-is-red rule and the MIL/AB
   // split stay in one place each, shared with the SYS and ENG pages.
   const stripEl      = document.querySelector('.master-strip');
-  const stripFlags   = [].slice.call(document.querySelectorAll('.ms-flag'));
+  const stripFlags   = [].slice.call(document.querySelectorAll('.ms-flag[data-kind]'));
   const stripStatus  = document.getElementById('ms-status');
   const stripName    = document.getElementById('ms-name');
   const stripThr  = gauge('ms-thr', 'thr');
@@ -1634,7 +1638,8 @@
   // is the leftmost, same order soi.panes already reports). Declared here for the same hoisting
   // reason as captureLayoutState/applyLayoutState above.
   function soiSurfaces() {
-    return { cid: myCid, labels: portals.map(function (_, i) { return 'Include portal ' + (i + 1) + ' in SOI'; }) };
+    return { cid: myCid, labels: portals.map(function (_, i) { return 'Include portal ' + (i + 1) + ' in SOI'; }),
+             names: portals.map(function (_, i) { return 'PORTAL ' + (i + 1); }) };
   }
 
   const { openSaveLayoutModal, openLoadLayoutModal, loadSlotAct, loadById, handleLayoutKeydown, wireLayoutKeydown } =
@@ -1651,8 +1656,9 @@
   function setLayout(name) { try { localStorage.setItem('layout', name); } catch (e) {} }
   function onLytAct(portal, m) {
     if (m.act === 'f35') { setLayout('f35'); portal.showPage('main'); }
-    else if (m.act === 'classic') { setLayout('classic'); location.href = '/'; }
+    else if (m.act === 'classic') { setLayout('classic'); location.href = '/' + location.search; }
     else if (m.act === 'load' && typeof m.id === 'string') loadById(m.id);
+    else if (m.act === 'rename-screen') masterScreen.rename(m.name);
   }
 
   // ── MENU ───────────────────────────────────────────────────────────────────────────────
@@ -1763,6 +1769,22 @@
     });
     widgetsEl.appendChild(box);
   });
+  // MASTER MODES: five buttons in the avionics flags' style, the slot's number where a flag has its
+  // glyph. Unlike WPN MODES' switches each mode is its own button: stepping through them would load
+  // every layout on the way.
+  const modesEl = document.createElement('div');
+  modesEl.className = 'ms-flags';
+  modesEl.dataset.widget = 'modes';
+  const modeEls = F35Strip.modeButtons(null).map(function (_, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ms-flag ms-mode-btn pad-hoverable';
+    b.innerHTML = '<span class="ms-flag-label"></span><span class="ms-flag-lamp"></span><span class="ms-mode-num">' + (i + 1) + '</span>';
+    b.addEventListener('click', function () { sendCommand('master-mode.load', { index: i + 1 }).catch(function () {}); });
+    modesEl.appendChild(b);
+    return b;
+  });
+  widgetsEl.appendChild(modesEl);
   const widgetEls = {};
   [].forEach.call(widgetsEl.querySelectorAll('[data-widget]'), function (el) { widgetEls[el.dataset.widget] = el; });
 
@@ -1898,6 +1920,22 @@
   }
   paintWeapon();
 
+  // From the same state as the LYT page's cards, so it lights whatever pressed the mode. Sent only on
+  // connect and on a change, so there is nothing to skip while the widget is off the strip.
+  function paintMasterModes() {
+    const msg = slices['master-mode-state'];
+    F35Strip.modeButtons(msg && msg.state).forEach(function (m, i) {
+      const b = modeEls[i], name = m.name || 'EMPTY';
+      b.firstChild.textContent = name;
+      b.title = name;
+      b.disabled = !m.name;
+      b.classList.toggle('on', m.on);
+      b.setAttribute('aria-pressed', String(m.on));
+      b.setAttribute('aria-label', 'Master mode ' + (i + 1) + ': ' + name);
+    });
+  }
+  paintMasterModes();
+
   // In edit mode a widget is inert: the capture listener runs before the flags' avn.toggle and stops
   // the event reaching it. The slot's own + and X pass through.
   widgetsEl.addEventListener('click', function (e) {
@@ -2019,6 +2057,17 @@
   let sessionState = null;
   try { sessionState = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) {}
   // A restored portal on an extension page needs the manifest first, or has() rejects the page.
-  if (sessionState) extNavLoaded.catch(function () {}).then(function () { applyLayoutState(sessionState); });
-  else buildGlass();
+  const sessionRestored = extNavLoaded.catch(function () {}).then(function () { if (sessionState) applyLayoutState(sessionState); });
+  // Master Mode (docs/master-mode.md): this screen's name, and its layout in the active mode.
+  const masterScreen = MasterScreen.start({
+    view: 'f35',
+    loadById: loadById,
+    ready: sessionRestored,
+    onChange: function (msg) {
+      slices[msg.type] = msg;
+      paintMasterModes();
+      livePortals().forEach(function (p) { p.onSlice(msg.type); });
+    },
+  });
+  if (!sessionState) buildGlass();
 })();

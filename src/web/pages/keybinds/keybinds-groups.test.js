@@ -20,6 +20,7 @@ const EXPECTED = [
   ['soi-next', 'SOI', 'displays', 'SOI'],
   ['cursor-up', 'CURSOR', 'displays', 'CURSOR'],
   ['map-follow', 'MAP', 'nav', 'MAP'],
+  ['master-mode-1', 'MASTER MODES', 'setup', 'MASTER MODES'],
   ['layout-save', 'LAYOUT', 'setup', 'LAYOUT'],
   ['layout-preset-1', 'LAYOUT PRESETS', 'setup', 'LAYOUT PRESETS'],
   ['hud-preset-1', 'HUD PRESETS', 'setup', 'HUD PRESETS'],

@@ -1,6 +1,6 @@
 // A saved layout as a row: its slot badge, a thumbnail of the panes (gray where the layout leaves
 // one out of the SOI rotation), its name and its split / pages — then whatever controls the host
-// adds. The LYT page's SAVED list and the CLASSIC shell's save and load popups share it
+// adds. The LYT page's SAVED list, both shells' save popup and CLASSIC's load popup share it
 // (lyt-rows.css is the look). `row` comes from LytSlots.describeLayout.
 //
 // Classic <script> (global LytRow), not a module, for the shell's sake.
@@ -54,12 +54,12 @@
   }
 
   // A slot with no layout yet.
-  function buildEmpty(n, controls) {
+  function buildEmpty(n, controls, name) {
     const li = el('li', 'lyt-row empty');
     li.appendChild(slotBadge(n));
     li.appendChild(el('span', 'lyt-row-thumb'));
     const text = el('span', 'lyt-row-text');
-    text.appendChild(el('span', 'lyt-row-name', 'EMPTY'));
+    text.appendChild(el('span', 'lyt-row-name', name || 'EMPTY'));
     li.appendChild(text);
     appendControls(li, controls);
     return li;
@@ -116,5 +116,5 @@
     for (let n = layouts.length + 1; n <= LytSlots.SLOT_COUNT; n++) ol.appendChild(buildEmpty(n));
   }
 
-  root.LytRow = { build: build, buildEmpty: buildEmpty, renderList: renderList };
+  root.LytRow = { build: build, thumb: thumb, buildEmpty: buildEmpty, renderList: renderList };
 })(typeof self !== 'undefined' ? self : this);

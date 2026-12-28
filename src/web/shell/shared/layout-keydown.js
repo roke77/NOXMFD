@@ -12,10 +12,7 @@
   // is the only thing that knows whether it's a full view, an H/V split, or an F-35 portal count,
   // so it owns the exact wording ("Include TOP panel in SOI", "Include portal 2 in SOI", ...);
   // this module only knows how to fetch/set the server's included/excluded state generically.
-  // slotDialog (optional, CLASSIC): {slots} — SAVE opens the layout dialog and stores into the next
-  // free slot, or, with all `slots` taken, asks which saved layout to replace. Without it SAVE is
-  // the plain name prompt.
-  function makeLayoutKeydownHandlers(shellName, captureLayoutState, applyLayoutState, getSoiSurfaces, slotDialog) {
+  function makeLayoutKeydownHandlers(shellName, captureLayoutState, applyLayoutState, getSoiSurfaces) {
     function shellLayouts() {
       return LayoutStore.list().then(function (data) {
         return (data.layouts || []).filter(function (l) { return l.shell === shellName; });
@@ -33,11 +30,10 @@
         .catch(function () { return all; });
     }
 
-    // SAVE LAYOUT (CLASSIC): pick a slot for the current arrangement. A taken slot is REPLACEd (same
-    // id and position, so it keeps its Layout N key); the first empty slot is a SAVE (the list
-    // appends, so later empty slots can't be skipped to and are shown but not selectable). The key
-    // recorded in the form goes to the chosen slot.
-    function openSaveSlotDialog() {
+    // SAVE LAYOUT: store the current arrangement as a new layout, or REPLACE a saved one (same id and
+    // position, so it keeps its Layout N key and the master modes that use it). The key recorded in the
+    // form goes to the chosen layout's slot.
+    function openSaveLayoutModal() {
       if (LayoutEditDialog.isOpen()) return;   // a held SAVE key repeating
       LayoutStore.list().then(function (data) {
         if (data.failed) {
@@ -48,35 +44,32 @@
         const arrangement = captureLayoutState();
         soiFlags().then(function (flags) {
           const rows = LytSlots.describeLayouts(items);
-          const FREE = 'free';   // the choice id of the first empty slot
-          const hasFree = items.length < slotDialog.slots;
+          const NEW = 'new';   // the choice id of the NEW LAYOUT row
+          const newSlot = items.length < LayoutKeybinds.SLOT_COUNT ? items.length + 1 : null;   // null: no key to bind
           LayoutEditDialog.open({
             title: 'SAVE LAYOUT',
             panes: getSoiSurfaces().names.map(function (label, i) { return { label: label, on: flags[i] }; }),
             pendingKey: true,
-            message: hasFree
-              ? 'Select a slot for this layout. A taken slot is replaced.'
-              : 'All ' + slotDialog.slots + ' layout slots are taken. Select the one to replace with this layout.',
-            submitLabel: hasFree ? 'SAVE' : 'REPLACE',
+            message: 'Save a new layout, or select one to replace.',
             onSubmit: function (name, soi, id, key) {
               const data = Object.assign(arrangement, { soi: soi });
               // The chosen layout may have been deleted from another browser meanwhile: then the
               // update is a no-op on the plugin and there is no slot to bind.
               const target = rows.filter(function (r) { return r.id === id; })[0];
-              const slot = id === FREE ? items.length + 1 : target && target.slot;
-              if (id === FREE) LayoutStore.save(name, shellName, data).catch(LayoutStore.warn('save'));
+              const slot = id === NEW ? newSlot : target && target.slot;
+              if (id === NEW) LayoutStore.save(name, shellName, data).catch(LayoutStore.warn('save'));
               else LayoutStore.update(id, name, data).catch(LayoutStore.warn('replace'));
               if (key && slot) LayoutKeybinds.setSlotKey(slot, key);
             },
             buildList: function (choose) {
               const ol = document.createElement('ol');
-              function addRow(li, radio, id, label) {
+              function addRow(li, radio, choice) {
                 radio.addEventListener('change', function () {
                   [].forEach.call(ol.children, function (c) { c.classList.toggle('picked', c === li); });
-                  choose(id, label);
+                  choose(choice);
                 });
                 // The whole row is the target, not just the small radio.
-                li.addEventListener('click', function (e) { if (e.target !== radio && !radio.disabled) radio.click(); });
+                li.addEventListener('click', function (e) { if (e.target !== radio) radio.click(); });
                 ol.appendChild(li);
               }
               function radioFor(text) {
@@ -87,29 +80,19 @@
               }
               rows.forEach(function (row) {
                 const radio = radioFor('Replace ' + row.name);
-                addRow(LytRow.build(row, [radio]), radio, row.id, 'REPLACE');
+                addRow(LytRow.build(row, [radio]), radio, { id: row.id, label: 'REPLACE', name: row.name, noKey: !row.slot });
               });
-              for (let n = items.length + 1; n <= slotDialog.slots; n++) {
-                const first = n === items.length + 1;
-                const radio = radioFor('Save in slot ' + n);
-                radio.disabled = !first;
-                const li = LytRow.buildEmpty(n, [radio]);
-                li.classList.toggle('inert', !first);
-                addRow(li, radio, FREE, 'SAVE');
-                if (first) { radio.checked = true; li.classList.add('picked'); choose(FREE, 'SAVE'); }
-              }
+              const radio = radioFor('Save as a new layout');
+              const li = LytRow.buildEmpty(newSlot, [radio], 'NEW LAYOUT');
+              const choice = { id: NEW, label: 'SAVE', name: '', noKey: !newSlot };
+              addRow(li, radio, choice);
+              radio.checked = true;
+              li.classList.add('picked');
+              choose(choice);
               return ol;
             },
           });
         });
-      });
-    }
-
-    function openSaveLayoutModal() {
-      if (slotDialog) { openSaveSlotDialog(); return; }
-      LayoutModal.prompt('SAVE LAYOUT', function (name) {
-        LayoutStore.save(name, shellName, captureLayoutState()).catch(LayoutStore.warn('save'));
-        LayoutModal.close();
       });
     }
 
@@ -144,7 +127,7 @@
 
     function openLoadLayoutModal() {
       // CLASSIC: the LYT page's SAVED section as a popup.
-      if (slotDialog) { if (!LayoutLoadDialog.isOpen()) LayoutLoadDialog.open(loadById); return; }
+      if (shellName === 'classic') { if (!LayoutLoadDialog.isOpen()) LayoutLoadDialog.open(loadById); return; }
       soiCheckboxes().then(function (checkboxes) {
         LayoutModal.pickList('LOAD LAYOUT', shellLayouts, {
           checkboxes: checkboxes,

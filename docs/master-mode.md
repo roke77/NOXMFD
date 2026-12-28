@@ -1,6 +1,6 @@
 # Master Mode
 
-**Status:** built, checked in the preview harness. The [in-game checks](#verification) are still to do.
+**Status:** built, checked in the preview harness and in the game.
 
 Related: [issue #61](https://github.com/roke77/NOXMFD/issues/61) (WPN modes overrides), A/A and A/G
 changing other pages' settings and the panes. Master Mode replaces it once pressing A/A or A/G can apply a
@@ -164,7 +164,9 @@ A second window opened in the same browser would find the first one's name in `l
 browser's other windows over `BroadcastChannel` whether the name is taken, and if so gets an automatic name
 instead.
 
-**Renaming.** The player can rename a screen at any time. The name is trimmed, upper-cased and limited to 12
+**Renaming.** The player can rename a screen at any time. The name is limited to 12 characters:
+capital letters, digits and special characters, no spaces. The entry corrects what is typed, and the plugin
+applies the same rule to every name it receives or loads. A master mode's name follows it too, up to 24
 characters. Master modes refer to the name, so `screen.rename {cid, wname}` also replaces the screen's old name
 with the new one in every master mode, with two exceptions:
 
@@ -282,12 +284,13 @@ handled, screen not in the mode); deleted layout and wrong view.
 command; two new windows get MFD-1 and MFD-2; a reload keeps a page changed by hand; a window opened
 later catches up; the name survives the CLASSIC / F-35 redirect.
 
-**In the game:**
+**In the game**, all checked on 2026-12-28:
 
 - one HOTAS button switches three real screens, the HUD filters, the target filters and the combat mode;
 - the HUD preset still wins when the combat mode also changes the weapon, with HUD By Mode on and off;
 - after a respawn, the filters and combat mode match the active master mode and no screen reloads;
 - a press at the main menu, before the HUD and target lists exist, takes effect on the first aircraft;
 - a new tablet gets MFD-1 or the next free number, and keeps a name typed on it after the game restarts;
+- the F-35 strip's MASTER MODES widget applies a mode and lights the one a HOTAS button picked;
 - a HOTAS button can be set from the editor's key box;
 - COPY works on a tablet that opened the page as `noxmfd.local`.

@@ -50,6 +50,11 @@ with the portals and their pages.
   lit state is read off the `loadout` slice, as WPN's own ARM/SAFE and A/A/A/G marks are, so it
   shows what the game applied rather than the press. MODE includes ALL as its own state, unlike
   WPN's A/A/A/G pair (where holding resets to ALL).
+- **MASTER MODES** ([master-mode.md](master-mode.md)): one button per slot in the flags' style, with the
+  slot's number where a flag has its glyph; the active mode is lit. A press sends `master-mode.load`. Each
+  mode is its own button rather than a WPN MODES-style switch, because stepping through the modes would load
+  every layout on the way. An empty slot keeps its place, dashed and disabled. Names are cut at 96 px, about
+  12 characters. The state is the `master-mode` event the LYT page's cards use (`F35Strip.modeButtons`).
 - **Persistence: presets plus per-window state.** `captureLayoutState` adds the slots to the F-35
   layout blob as `strip`, four entries of an id or null. `applyLayoutState` applies it when
   present; a layout saved before this feature has no `strip` and leaves the current strip alone,
@@ -104,5 +109,8 @@ with the portals and their pages.
 - WPN MODES in the harness: presses send `master-arms.set`/`combat-mode.set` with the next state,
   and the lit segment follows the mock's `loadout` (`__setFrame` in `tools/preview-mock.js`); the
   weapon block shows pips (AIM-9X 1/2), a fill (GUN 310/400), red when empty (0/1), and `--`.
+- MASTER MODES in the harness: a press loads the mode and this screen's layout and moves the lamp, a press in
+  edit mode does nothing, long names are cut, an empty slot is disabled. Checked in game: the lamp follows a
+  mode switched by its key or HOTAS button.
 - Checked in game: the strip's widgets against the cockpit — FLIGHT DATA, CLOCKS, HEAT's colour and
   WPN MODES.
