@@ -303,7 +303,8 @@ See `docs/tgp-lifecycle-investigation.md` for live-stream memory validation.
 
 F-35 uses `services/telemetry-tap.html` through `/map-view?telemetry=1` for its permanent
 transport. This document has no renderer; besides relaying telemetry it answers only the shells'
-`held-request`, which asks for the last of each message the server sends only on connect and on change. Classic retains its MAP transport and sends
+`held-request`, which asks for the last of each message the server sends only on connect and on
+change. Classic retains its MAP transport and sends
 `map-active` to suspend rendering outside full-view MAP. MAP disposes render resources on page
 exit. Neither one is the connection each *visible MAP pane/portal* used to open for itself —
 those now render from the owning document's relayed frames instead

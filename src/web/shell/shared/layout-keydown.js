@@ -146,12 +146,13 @@
       shellLayouts().then(function (items) { if (items[n - 1]) applyItem(items[n - 1]); });
     }
 
-    // The LYT page's LOAD button: apply the saved layout with this id. A layout deleted in the
-    // meantime is simply not found.
+    // The LYT page's LOAD button and master modes: apply the saved layout with this id. One that was
+    // deleted, or saved in the other view, isn't found and the screen stays as it is.
     function loadById(id) {
       shellLayouts().then(function (items) {
         const item = items.find(function (l) { return l.id === id; });
         if (item) applyItem(item);
+        else console.warn('[layout] no ' + shellName + ' layout ' + id + ' to load');
       });
     }
 

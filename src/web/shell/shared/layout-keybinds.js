@@ -232,8 +232,8 @@
     renderBox(box);
   }
 
-  // n: slot number 1..5, 'mode-1'..'mode-5', or 'save' / 'load' for those key-only binds. Returns the element to put in
-  // the row. unboundText (optional) replaces the '—' shown while no key is set, for a host with
+  // n: slot number 1..5, 'mode-1'..'mode-5', or 'save' / 'load' for those key-only binds. Returns the
+  // element to put in the row. unboundText (optional) replaces the '—' shown while no key is set, for a host with
   // room for words.
   function slotBox(n, unboundText) {
     const el = document.createElement('button');

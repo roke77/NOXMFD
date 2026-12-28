@@ -1,5 +1,5 @@
 // The layout dialog: one popup for editing a saved layout (LYT page) and for saving the current
-// arrangement (SAVE LAYOUT key, CLASSIC shell). Same scrim/dialog/entry/buttons as the TGT and HUD
+// arrangement (SAVE LAYOUT, both shells). Same scrim/dialog/entry/buttons as the TGT and HUD
 // SAVE PRESET dialog (shared/preset-dialog.css), plus a lit toggle per pane for its place in the SOI
 // rotation. Styles: layout-edit-dialog.css.
 //
@@ -13,7 +13,7 @@
 //     panes: [{label, on}],      one lit toggle each; omit for none
 //     notice,                    instead of the form: just this text and a CLOSE button
 //     message,                   a line of text under the toggles (optional)
-//     buildList(choose),         returns an element shown under the message — the list of slots to
+//     buildList(choose),         returns an element shown under the message — the layouts to
 //                                choose from; its radio buttons call
 //                                choose({id, label, name, noKey}): label goes on the green button,
 //                                name into the entry unless the player typed one, and noKey hides the

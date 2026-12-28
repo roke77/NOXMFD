@@ -1,5 +1,5 @@
-/* Shared modal primitive (layout-modal.js) — used by both shells for SAVE's name-prompt and LOAD's
-   layout-picker. Built only from shared/colors.css tokens so it looks the same, and correct,
+/* The F-35 shell's plain modal (layout-modal.js) and the key box both shells and the LYT page show
+   (.layout-modal-kb). Built only from shared/colors.css tokens so it looks the same, and correct,
    whether it's opened over the bezel (mfd.css) or the glass (f35.css) — neither shell's own chrome
    colour (e.g. f35.css's teal) belongs to a control that isn't part of that shell's own frame. */
 .layout-modal-backdrop {

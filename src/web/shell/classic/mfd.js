@@ -2322,8 +2322,8 @@ window.addEventListener('message', function(e) {
   }
 });
 // The map tap may have received what the server sends only on connect (battle damage, master modes)
-// before the listener above existed — ask for it now. If the tap isn't listening yet, its own first copy
-// arrives after this point instead.
+// before the listener above existed — ask for it now. If the tap isn't listening yet, its own first
+// copy arrives after this point instead.
 mapSend('held-request');
 
 // Drive the map iframe without reaching into it (keeps the map a standalone component;

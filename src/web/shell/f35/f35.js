@@ -1413,8 +1413,8 @@
     else if (m.type === 'loadout') { paintWpnModes(); paintWeapon(); }
   });
   // The map tap may have received what the server sends only on connect (battle damage, master
-  // modes) before the listener above existed — ask for it now. If the tap isn't listening yet, its own first copy
-  // arrives after this point instead.
+  // modes) before the listener above existed — ask for it now. If the tap isn't listening yet, its
+  // own first copy arrives after this point instead.
   mapTap.contentWindow.postMessage({ mfd: true, action: 'held-request' }, '*');
 
   // WPN's rects and the label decorators are derived from the portal's box, so they go stale when it
