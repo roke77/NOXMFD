@@ -135,10 +135,6 @@ button { font-family: inherit; }
   .lyt-shell { min-height: 0; }
 }
 
-/* On the F-35 (lyt.js marks the shell on <body>) a saved layout's thumbnail is wider than CLASSIC's
-   square, so a one-slot portal's column still has room for its page name. */
-body[data-shell="f35"] .lyt-row-thumb { width: 100px; height: 58px; }
-
 /* ── Master mode editor ── on preset-dialog.css's dialog; .led-key is layout-edit-dialog.css's. */
 .preset-kp.mm-dialog { width: min(772px, 94%); max-height: 96vh; overflow-y: auto; gap: 14px; outline: none; scrollbar-width: thin; scrollbar-color: var(--no-green-dark) transparent; }
 .preset-kp.mm-dialog > * { flex: none; }

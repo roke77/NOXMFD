@@ -39,8 +39,12 @@
   border-top: 1px solid var(--no-green-dark);   /* separates the buttons from the fields above */
 }
 
-/* With the list of layouts to replace: wider, and scrolls on a short screen. */
+/* With a list of layouts: wider, and the list scrolls so the name and the buttons stay in view. On a
+   screen too short even for one row of it, the whole dialog scrolls. */
 .preset-kp.led-wide { width: min(720px, 94%); max-height: 94vh; overflow-y: auto; }
+.led-wide > * { flex: none; }
+.led-wide > .led-list { flex: 0 1 auto; min-height: 84px; overflow-y: auto; }
+.led-wide, .led-list { scrollbar-width: thin; scrollbar-color: var(--no-green-dark) transparent; }
 .led-list ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .led-list .lyt-row { cursor: pointer; }
 .led-list .lyt-row.picked { border-color: var(--no-green); background: var(--no-control-bg-on); }
@@ -56,8 +60,6 @@
   transform: scale(0); transition: transform 0.1s;
 }
 .led-pick:checked { border-color: var(--no-green); }
-.led-pick:disabled { opacity: 0.35; cursor: not-allowed; }
-.led-list .lyt-row.inert { cursor: default; }
 .led-pick:checked::after { transform: scale(1); }
 .led-pick:focus-visible { outline: 2px solid var(--no-amber); outline-offset: 2px; }
 .led-actions.led-actions-one { grid-template-columns: 1fr; }

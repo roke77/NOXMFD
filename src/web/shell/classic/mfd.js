@@ -3108,8 +3108,7 @@ function goToLyt() {
 // SAVE/LOAD LAYOUT keyboard wiring is shared with f35.js via src/web/shell/layout-keydown.js —
 // only captureLayoutState/applyLayoutState (this shell's own state shape) stay here.
 const { openSaveLayoutModal, openLoadLayoutModal, loadSlotAct, loadById, handleLayoutKeydown, wireLayoutKeydown } =
-  LayoutKeydown.makeLayoutKeydownHandlers('classic', captureLayoutState, applyLayoutState, soiSurfaces,
-    { slots: LayoutKeybinds.SLOT_COUNT });
+  LayoutKeydown.makeLayoutKeydownHandlers('classic', captureLayoutState, applyLayoutState, soiSurfaces);
 window.addEventListener('keydown', handleLayoutKeydown);
 wireLayoutKeydown(mapFrame);
 wireLayoutKeydown(pageFrame);

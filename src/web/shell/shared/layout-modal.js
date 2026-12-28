@@ -1,7 +1,5 @@
-// Shared modal primitive — the only overlay dialog in src/web/ (contrast WPT's inline editRow in
-// src/web/pages/wpt/wpt.js, an in-place text-input swap, not an overlay). Both shells (mfd.js,
-// f35.js) load this and build SAVE's name-prompt and LOAD's layout-picker list from the one
-// primitive here, rather than each rolling its own.
+// The F-35 shell's plain modal: LOAD LAYOUT's list (pickList) and the strip's ADD WIDGET list (open).
+// The layout-modal-kb key box in layout-modal.css is used by both shells.
 //
 // Classic <script>, not a module, same as layout-store.js — a plain global, no build step.
 (function (root) {
@@ -18,7 +16,7 @@
     if (e.key === 'Escape') { e.preventDefault(); close(); }
   }
 
-  // contentEl: the panel's body, built by the caller (prompt/pickList below, or a future one-off).
+  // contentEl: the panel's body, built by the caller (pickList below, or a one-off).
   function open(titleText, contentEl) {
     close();   // only one at a time
     const backdrop = document.createElement('div');
@@ -51,36 +49,6 @@
       actions.appendChild(b);
     });
     return actions;
-  }
-
-  // SAVE's name-prompt: a text input + Cancel/Save. onSubmit(name) fires on Enter or Save; an
-  // empty/whitespace-only name is rejected inline instead of saving a blank one.
-  function prompt(titleText, onSubmit) {
-    const body = document.createElement('div');
-    body.className = 'layout-modal-body';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'layout-modal-input';
-    input.placeholder = 'Layout name';
-    input.maxLength = 60;
-    const err = document.createElement('div');
-    err.className = 'layout-modal-error';
-
-    function submit() {
-      const name = input.value.trim();
-      if (!name) { err.textContent = 'Enter a name.'; return; }
-      onSubmit(name);
-    }
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
-
-    body.appendChild(input);
-    body.appendChild(err);
-    body.appendChild(makeActions([
-      { label: 'Cancel', onClick: close },
-      { label: 'Save', primary: true, onClick: submit },
-    ]));
-    open(titleText, body);
-    input.focus();
   }
 
   // LOAD's picker: a list of {id,name,...} items, refetched fresh each time it needs to redraw
@@ -205,7 +173,7 @@
     refresh();
   }
 
-  const api = { open: open, close: close, prompt: prompt, pickList: pickList };
+  const api = { open: open, close: close, pickList: pickList };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LayoutModal = api;
 })(typeof self !== 'undefined' ? self : this);

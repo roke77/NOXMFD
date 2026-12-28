@@ -14,10 +14,11 @@
 //     notice,                    instead of the form: just this text and a CLOSE button
 //     message,                   a line of text under the toggles (optional)
 //     buildList(choose),         returns an element shown under the message — the list of slots to
-//                                choose from; its radio buttons call choose(id, submitLabel), which
-//                                also relabels the green button. Submitting then needs a choice, and
-//                                onSubmit gets it as a third argument.
-//     submitLabel,               the green button's label (default SAVE)
+//                                choose from; its radio buttons call
+//                                choose({id, label, name, noKey}): label goes on the green button,
+//                                name into the entry unless the player typed one, and noKey hides the
+//                                key box. onSubmit gets its id as a third argument, so
+//                                buildList makes the first choice itself.
 //     onSubmit(name, flags, id, key), flags = each toggle's state, in order; id = the list's choice;
 //                                key = the pendingKey box's key name ('' when none was set)
 //   })
@@ -89,7 +90,6 @@
     const spec = current.spec;
     const name = dom.input.value.trim();
     if (!name) { setError('Enter a name.'); return; }
-    if (spec.buildList && current.chosen == null) { setError('Pick a layout to replace.'); return; }
     const flags = current.flags, chosen = current.chosen;
     const key = current.pendingBox ? current.pendingBox.value() : '';
     close();
@@ -98,7 +98,7 @@
 
   function open(spec) {
     if (!dom) dom = build();
-    current = { spec: spec, chosen: null, pendingBox: null, flags: (spec.panes || []).map(function (p) { return !!p.on; }) };
+    current = { spec: spec, chosen: null, pendingBox: null, filled: spec.name || '', flags: (spec.panes || []).map(function (p) { return !!p.on; }) };
     dom.title.textContent = spec.title;
     dom.input.value = spec.name || '';
     dom.input.placeholder = 'LAYOUT NAME';
@@ -128,18 +128,22 @@
     }
     dom.message.textContent = spec.notice || spec.message || '';
     dom.message.hidden = !(spec.notice || spec.message);
+    dom.submit.textContent = 'SAVE';
     dom.list.textContent = '';
     dom.list.hidden = !spec.buildList;
     if (spec.buildList) {
-      dom.list.appendChild(spec.buildList(function (id, label) {
-        current.chosen = id;
-        if (label) dom.submit.textContent = label;
+      dom.list.appendChild(spec.buildList(function (c) {
+        current.chosen = c.id;
+        dom.submit.textContent = c.label;
+        dom.key.hidden = !spec.pendingKey || !!c.noKey;
+        if (dom.input.value === current.filled) dom.input.value = current.filled = c.name;
         setError('');
       }));
     }
     dom.box.classList.toggle('led-wide', !!spec.buildList);
-    dom.submit.textContent = spec.submitLabel || 'SAVE';
     dom.scrim.hidden = false;
+    const picked = dom.list.querySelector('.picked');
+    if (picked) picked.scrollIntoView({ block: 'nearest' });   // a long list scrolls
     if (form) { dom.input.focus(); dom.input.select(); }
   }
 

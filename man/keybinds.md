@@ -456,7 +456,7 @@ again applies it again.
 ### Layout
 
 - **Save Layout** — save the current split/portal arrangement and which page each pane or portal
-  shows, under a name (on CLASSIC, into a slot you pick).
+  shows, as a new layout or over a saved one.
 - **Load Layout** — pick a saved arrangement and apply it immediately.
 
 ![Layout binds](images/KEY_LAYOUT.png)

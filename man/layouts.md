@@ -169,6 +169,9 @@ Good to know:
   screens stay as they are.
 - A master mode never switches a screen between CLASSIC and F-35. If its layout belongs to the other view,
   or was deleted (**MISSING** in the editor), the screen stays as it is.
+- An F-35 layout also brings the [top strip](#editing-the-top-strip) it was saved with. To keep the
+  **MASTER MODES** widget there in every master mode, load each of those layouts, add the widget, and
+  **REPLACE** the layout with [Save Layout](#saveload-layout).
 - A master mode's HUD preset wins over **HUD By Mode**.
 - While TGT's **HUD** button is on, the target filters follow the HUD filters, so a master mode that
   changes the HUD filters also changes the target filters.
@@ -199,9 +202,11 @@ shared by every connected browser.
   - a key for the layout (a keyboard key or chord);
   - **Include in SOI rotation** — one lit toggle per pane of the current screen (or **FULL VIEW**),
     starting from what is selected now;
-  - the five slots. The first empty slot is selected, and the green button reads **SAVE**. Pick a
-    taken slot instead and it reads **REPLACE** — the current screen replaces that layout and keeps
-    its Layout key. When all five are taken you choose which one to replace.
+  - your saved layouts and **NEW LAYOUT**, which is selected, and the green button reads **SAVE**. Pick a
+    saved layout instead and it reads **REPLACE** — the current screen replaces that layout, which keeps
+    its Layout key and its place in your master modes. Its name is filled in unless you typed one.
+
+  You can save as many layouts as you like. Only the first five can have a key.
 - **Load Layout** key — opens the same **SAVED** rows as the LYT page: set keys, edit, delete, or **LOAD**.
 
 ![Save Layout](images/LYT_SAVE.png)
@@ -210,11 +215,12 @@ shared by every connected browser.
 
 **F-35** — the keys, or **SAVE LAYOUT** / **LOAD LAYOUT** in the strip's MENU:
 
-- **Save Layout** — prompts for a name, then saves.
+- **Save Layout** — the same form as CLASSIC's, with one SOI toggle per portal. The top strip is
+  saved with the layout.
 - **Load Layout** — lists every saved layout; pick one to apply it. A pencil renames and an × deletes.
   Above the list, one checkbox per portal ("Include portal N in SOI") removes that portal from
   [SOI Next/Prev](keybinds.md#sensor-of-interest-soi)'s cycle on this display. A layout whose portals
-  were set on the LYT page's **✎** applies those SOI choices when loaded.
+  were set when saving it, or on the LYT page's **✎**, applies those SOI choices when loaded.
 
 Each view keeps its own list, and **Layout 1-5** load the 1st-5th in the list of the view the browser
 shows. Both keys are configured on the LYT page or on [KEY](keybinds.md#layout); they are keyboard-only

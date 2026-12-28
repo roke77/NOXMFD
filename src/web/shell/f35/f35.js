@@ -1638,7 +1638,8 @@
   // is the leftmost, same order soi.panes already reports). Declared here for the same hoisting
   // reason as captureLayoutState/applyLayoutState above.
   function soiSurfaces() {
-    return { cid: myCid, labels: portals.map(function (_, i) { return 'Include portal ' + (i + 1) + ' in SOI'; }) };
+    return { cid: myCid, labels: portals.map(function (_, i) { return 'Include portal ' + (i + 1) + ' in SOI'; }),
+             names: portals.map(function (_, i) { return 'PORTAL ' + (i + 1); }) };
   }
 
   const { openSaveLayoutModal, openLoadLayoutModal, loadSlotAct, loadById, handleLayoutKeydown, wireLayoutKeydown } =
@@ -1768,7 +1769,6 @@
     });
     widgetsEl.appendChild(box);
   });
-  const widgetEls = {};
   // MASTER MODES: five buttons in the avionics flags' style, the slot's number where a flag has its
   // glyph. Unlike WPN MODES' switches each mode is its own button: stepping through them would load
   // every layout on the way.
@@ -1785,6 +1785,7 @@
     return b;
   });
   widgetsEl.appendChild(modesEl);
+  const widgetEls = {};
   [].forEach.call(widgetsEl.querySelectorAll('[data-widget]'), function (el) { widgetEls[el.dataset.widget] = el; });
 
   // Each slot holds its widget plus edit mode's two controls: + (empty slot) and X (filled slot).
@@ -1919,7 +1920,6 @@
   }
   paintWeapon();
 
-  // In edit mode a widget is inert: the capture listener runs before the flags' avn.toggle and stops
   // From the same state as the LYT page's cards, so it lights whatever pressed the mode. Sent only on
   // connect and on a change, so there is nothing to skip while the widget is off the strip.
   function paintMasterModes() {
@@ -1936,6 +1936,7 @@
   }
   paintMasterModes();
 
+  // In edit mode a widget is inert: the capture listener runs before the flags' avn.toggle and stops
   // the event reaching it. The slot's own + and X pass through.
   widgetsEl.addEventListener('click', function (e) {
     if (!stripEditing || e.target.closest('.ms-slot-add, .ms-slot-clear')) return;
@@ -2064,8 +2065,8 @@
     ready: sessionRestored,
     onChange: function (msg) {
       slices[msg.type] = msg;
-      livePortals().forEach(function (p) { p.onSlice(msg.type); });
       paintMasterModes();
+      livePortals().forEach(function (p) { p.onSlice(msg.type); });
     },
   });
   if (!sessionState) buildGlass();
