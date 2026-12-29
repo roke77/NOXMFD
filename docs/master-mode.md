@@ -1,10 +1,9 @@
 # Master Mode
 
-**Status:** built, checked in the preview harness and in the game.
+**Status:** released in 0.94.0, checked in the preview harness and in the game.
 
-Related: [issue #61](https://github.com/roke77/NOXMFD/issues/61) (WPN modes overrides), A/A and A/G
-changing other pages' settings and the panes. Master Mode replaces it once pressing A/A or A/G can apply a
-master mode, which is [not in the first version](#not-in-the-first-version).
+Ticket: [issue #61](https://github.com/roke77/NOXMFD/issues/61). Pressing A/A or A/G doesn't apply a master
+mode; that is [not in the first version](#not-in-the-first-version).
 
 ## Goal
 
