@@ -90,20 +90,20 @@ pilot, with HOTAS-friendly keybinds to match.
 
 - **AVN** — avionics hub.
   - **[ADI](man/adi.md)** — attitude indicator with airspeed and altitude tapes.
-  - **[ENG](man/eng.md)** — per-engine status, throttle and heat, fuel tanks, burn, endurance and range.
+  - **[ENG](man/eng.md)** — engines and fuel.
   - **[HSI](man/hsi.md)** — compass and navigation to the active waypoint or steer point.
-  - **[SYS](man/sys.md)** — airframe damage, loaded weapons and system toggles.
+  - **[SYS](man/sys.md)** — airframe damage and system toggles.
 - **CFG** — configuration and settings hub.
   - **[HUD](man/hud.md)** — in-cockpit HUD config.
   - **[KEY](man/keybinds.md)** — extended keybinds.
-  - **[LYT](man/layouts.md)** — layout chooser, saved layouts and master modes (one press sets up every screen, the filters and the combat mode).
+  - **[LYT](man/layouts.md)** — layouts and master modes.
   - **[SET](man/settings.md)** — the mod's ON/OFF settings.
   - **[UI](man/ui.md)** — colour themes for the whole MFD.
 - **[EXT](man/ext.md)** — third-party extension pages.
 - **[MAIN](man/main.md)** — landing page.
 - **[MAP](man/map.md)** — tactical map.
-  - **[CFG](man/mapcfg.md)** — MAP's own settings: refresh rates, pilot colors and names, icon look.
-  - **[WPT](man/wpt.md)** — waypoint/route manager, with RTD (route) and SPD (steer-point) guidance pages.
+  - **[CFG](man/mapcfg.md)** — MAP settings.
+  - **[WPT](man/wpt.md)** — waypoints and routes.
 - **MD** — mission data hub.
   - **[AKF](man/akf.md)** — kill feed.
   - **[BDF / PAL](man/bdf.md)** — faction forces.
@@ -114,10 +114,10 @@ pilot, with HOTAS-friendly keybinds to match.
   - **[FCR](man/rdr.md#fcr)** — Fire Control Radar
   - **[HSD](man/rdr.md#hsd)** — Horizontal Situation Display
 - **[RWR](man/rwr.md)** — radar warning receiver.
-- **[SQD](man/sqd.md)** — squadrons: set your own callsign, form and lead a squad, and see every squad in your faction.
+- **[SQD](man/sqd.md)** — squadrons and callsigns.
   - **[STAT](man/stat.md)** — your squad's fuel and munitions (requires leading a squad).
 - **[TGP](man/tgp.md)** — targeting-pod camera.
-  - **[CFG](man/tgpcfg.md)** — feed rate, resolution, and quality settings.
+  - **[CFG](man/tgpcfg.md)** — TGP settings.
 - **[TGT](man/tgt.md)** — target-selection table.
   - **[TD](man/td.md)** — hand off targets to squad members (requires a squad).
 - **[WPN](man/wpn.md)** — weapon loadout.
