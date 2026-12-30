@@ -95,6 +95,10 @@ namespace NOXMFD
         private static Vector3 _localPanDir = Vector3.forward;
         private static float   _desiredFov = MaxFov;
         private static float   _panInputX, _panInputY;      // held state, written every frame by Keybinds.Poll
+        private static float   _pagePanX, _pagePanY;        // held state from the TGP page, screen-space (down positive)
+        private static float   _pagePanLeft;                // seconds until that state expires without a resend
+        private const float    PagePanTtlSec = 0.25f;       // a lost release or closed page can't leave the camera turning
+        private const float    PagePanPicturesPerSec = 1.5f; // full deflection, in picture heights per second: 30°/s at the widest FOV
         private static bool    _zoomInHeld, _zoomOutHeld;
         private static float?  _zoomAxisValue;               // non-null while a calibrated zoom axis is bound — absolute, applied when moved
         private static float?  _zoomAxisAppliedValue;         // the axis value FOV was last set from — compared each tick to detect real movement
@@ -128,6 +132,53 @@ namespace NOXMFD
         {
             _panInputX = Mathf.Clamp(x, -1f, 1f);
             _panInputY = Mathf.Clamp(y, -1f, 1f);
+        }
+
+        // Pressing and dragging the picture on the TGP page (docs/tgp-manual-control.md's "Drag to
+        // steer"): x/y are the held deflection, right/down positive. Kept apart from SetPan because that
+        // one is rewritten every frame from the PAD cursor and only while the camera holds SOI.
+        internal static void SetPagePan(float x, float y)
+        {
+            if (!ManualMode) return;
+            if (!float.IsFinite(x) || !float.IsFinite(y))
+            {
+                // Applied, it would stick in the aim until the next reset.
+                Plugin.Log?.LogWarning($"[NOXMFD] TGP page pan: ignored non-finite input ({x}, {y}).");
+                return;
+            }
+            _pagePanX = x;
+            _pagePanY = y;
+            _pagePanLeft = PagePanTtlSec;
+        }
+
+        // Applies the page's held deflection for this frame. True while there is one, which is what
+        // tells Point Track a nudge is in progress.
+        private static bool SteerFromPage(Aircraft ac, float dt)
+        {
+            if (_pagePanX == 0f && _pagePanY == 0f) return false;
+            _pagePanLeft -= dt;
+            if (_pagePanLeft <= 0f)
+            {
+                _pagePanX = _pagePanY = 0f;
+                return false;
+            }
+
+            Vector3 dir = _pointTrackActive ? _panDir : ac.transform.TransformDirection(_localPanDir).normalized;
+            (float az, float el) = ToAzimuthElevation(dir);
+            float step = PagePanPicturesPerSec * dt;
+            (float dAz, float dEl) = TgpManualAimMath.PictureMove(_pagePanX * step, _pagePanY * step, _desiredFov, el, MaxElevationDeg);
+            if (_pointTrackActive)
+            {
+                _pointTrackOffsetAz += dAz;
+                _pointTrackOffsetEl = Mathf.Clamp(_pointTrackOffsetEl + dEl, -MaxElevationDeg, MaxElevationDeg);
+                return true;
+            }
+            // Turned in world axes, then stored aircraft-local: the picture's own up is world up
+            // (Tick()'s LookRotation), so turning in the aircraft's axes would steer off diagonally from
+            // the drag whenever the aircraft is banked.
+            dir = FromAzimuthElevation(az + dAz, Mathf.Clamp(el + dEl, -MaxElevationDeg, MaxElevationDeg));
+            _localPanDir = ac.transform.InverseTransformDirection(dir).normalized;
+            return true;
         }
 
         // dir: +1 = zoom in (narrower FOV), -1 = zoom out. Mirrors the remote fire.set shape
@@ -487,12 +538,15 @@ namespace NOXMFD
             // ambient-light formula) keeps this correct even if the game changes that formula later.
             TgpManualTargetCamAccess.UpdateExposure(tc);
 
+            bool steering = SteerFromPage(ac, dt);
+
             // Point Track: aim = _pointTrackBaseline (aircraft-motion correction) rotated by the
             // (_pointTrackOffsetAz, _pointTrackOffsetEl) nudge offset — two independent writers,
             // not one field both fight over. See the field comment for why that decoupling matters.
             if (_pointTrackActive)
             {
-                bool nudging = Mathf.Abs(_panInputX) > PointTrackNudgeThreshold || Mathf.Abs(_panInputY) > PointTrackNudgeThreshold;
+                bool panning = Mathf.Abs(_panInputX) > PointTrackNudgeThreshold || Mathf.Abs(_panInputY) > PointTrackNudgeThreshold;
+                bool nudging = panning || steering;   // SteerFromPage has already moved the offset itself
 
                 // Baseline: DIRECT toward the locked point every tick, unconditionally, matching
                 // the game's own AimCamera() (a plain Quaternion.LookRotation at the target, no
@@ -503,7 +557,7 @@ namespace NOXMFD
                 Vector3 toPoint = _trackedPoint.ToLocalPosition() - mount.position;
                 if (toPoint.sqrMagnitude > 0.0001f) _pointTrackBaseline = toPoint.normalized;
 
-                if (nudging)
+                if (panning)
                 {
                     // Zoom-scaled (see ZoomScale) so the offset itself doesn't feel twitchy at
                     // high zoom — this is the "user-driven slew" case ZoomScale is actually for.
@@ -511,7 +565,7 @@ namespace NOXMFD
                     _pointTrackOffsetAz += _panInputX * PanSpeedDegPerSec * scale * dt;
                     _pointTrackOffsetEl = Mathf.Clamp(_pointTrackOffsetEl + _panInputY * TiltSpeedDegPerSec * scale * dt, -MaxElevationDeg, MaxElevationDeg);
                 }
-                else if (_wasNudgingPointTrack)
+                else if (!nudging && _wasNudgingPointTrack)
                 {
                     // Just released — commit exactly one fresh raycast along the current combined
                     // aim (baseline+offset, i.e. _panDir as of last tick), not one every tick
@@ -583,7 +637,7 @@ namespace NOXMFD
                 _diagTimer = 0f;
                 (float az, float el) = ToAzimuthElevation(_panDir);
                 string zoomAxisStr = _zoomAxisValue.HasValue ? _zoomAxisValue.Value.ToString("0.00") : "unbound";
-                Plugin.Log?.LogDebug($"[NOXMFD] TGP manual control diag: az={az:0.0} el={el:0.0} fov={_desiredFov:0.00} pointTrack={_pointTrackActive} panIn=({_panInputX:0.00},{_panInputY:0.00}) zoomIn={_zoomInHeld} zoomOut={_zoomOutHeld} zoomAxis={zoomAxisStr}.");
+                Plugin.Log?.LogDebug($"[NOXMFD] TGP manual control diag: az={az:0.0} el={el:0.0} fov={_desiredFov:0.00} pointTrack={_pointTrackActive} panIn=({_panInputX:0.00},{_panInputY:0.00}) pagePan=({_pagePanX:0.00},{_pagePanY:0.00}) zoomIn={_zoomInHeld} zoomOut={_zoomOutHeld} zoomAxis={zoomAxisStr}.");
             }
         }
 
@@ -652,6 +706,7 @@ namespace NOXMFD
             _panDir = aircraft.transform.forward;
             _desiredFov = MaxFov;
             _panInputX = _panInputY = 0f;
+            _pagePanX = _pagePanY = 0f;
             _zoomInHeld = _zoomOutHeld = false;
             _zoomAxisAppliedValue = null;   // force a fresh sync to the axis's current position on the first tick, if one's bound
             _pointTrackActive = false;

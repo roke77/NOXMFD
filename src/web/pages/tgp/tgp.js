@@ -44,7 +44,7 @@ function suspendTgp(reason) {
   tgpTornDown = true;
   if (tgpRetryTimer) { clearTimeout(tgpRetryTimer); tgpRetryTimer = null; }
   overlayObserver.disconnect();
-  stopJoystickDrag();
+  stopSteer();
   tgpImg.removeAttribute('src');
   ovBoxes.replaceChildren();
 }
@@ -67,6 +67,15 @@ window.addEventListener('pageshow', function (e) {
   if (e.persisted && window.location.hash !== '#cfg') resumeTgp('pageshow persisted');
 });
 
+// The picture's own size inside the panel, without the letterbox bars; 0x0 until the first frame.
+function pictureSize() {
+  const nw = tgpImg.naturalWidth, nh = tgpImg.naturalHeight;
+  const pw = tgpPanel.clientWidth, ph = tgpPanel.clientHeight;
+  if (!nw || !nh || !pw || !ph) return { w: 0, h: 0 };
+  const imgAspect = nw / nh;
+  return imgAspect > pw / ph ? { w: pw, h: pw / imgAspect } : { w: ph * imgAspect, h: ph };
+}
+
 // Keeps the overlay's box pinned to the <img>'s real letterboxed content rect, not the panel's
 // own box — object-fit:contain centers the picture inside whatever box the panel ends up with,
 // and that box's aspect only matches the frame's 3:2 when the container's own shape allows it
@@ -76,14 +85,9 @@ window.addEventListener('pageshow', function (e) {
 // orientation change, browser resize).
 function syncOverlayRect() {
   if (tgpTornDown) return;
-  const nw = tgpImg.naturalWidth, nh = tgpImg.naturalHeight;
-  if (!nw || !nh) return;
+  const { w, h } = pictureSize();
+  if (!w) return;
   const pw = tgpPanel.clientWidth, ph = tgpPanel.clientHeight;
-  if (!pw || !ph) return;
-  const panelAspect = pw / ph, imgAspect = nw / nh;
-  let w, h;
-  if (imgAspect > panelAspect) { w = pw; h = w / imgAspect; }
-  else                          { h = ph; w = h * imgAspect; }
   tgpOverlay.style.left   = ((pw - w) / 2) + 'px';
   tgpOverlay.style.top    = ((ph - h) / 2) + 'px';
   tgpOverlay.style.width  = w + 'px';
@@ -252,6 +256,7 @@ window.addEventListener('message', function(e) {
   if (m.type === 'tgp') {
     tgpPanel.classList.toggle('has-feed', !!m.active);
     tgpPanel.classList.toggle('tgp-manual', !!m.manual);
+    if (!m.manual) stopSteer();   // a real lock took the camera over
     const resolution = m.resolution || (m.quality === 'hq' ? 'mid' : 'native');
     applyOverlay(resolution, m.data || null);
   } else if (m.type === 'sysdmg-push') {
@@ -262,138 +267,63 @@ window.addEventListener('message', function(e) {
     // orientation rules track the device, not the (wide+short) pane box.
     document.body.classList.toggle('portrait',  m.orientation === 'portrait');
     document.body.classList.toggle('landscape', m.orientation !== 'portrait');
-  } else if (m.action === 'cursor') {
-    onShellCursorUpdate(m.x || 0, m.y || 0);
   }
 });
 
-// ── On-screen joystick: mouse/touch pan/tilt for the manual camera ──────────────────────────
-// Sends the exact same cursor.set { x, y } command remote-keybinds.js already sends for a
-// remote-mapped physical key (RemoteInputState.SetCursor, 250ms TTL) — Keybinds.Poll() merges it
-// into the PAD cursor vector every frame and feeds TgpManualControl.SetPan unchanged, so this
-// needed no plugin-side change at all. x/y follow the same screen-space convention Keybinds.cs's
-// own Cursor Left/Right/Up/Down already use before their Y gets negated for elevation (right/down
-// = positive) — dragging the knob right or down produces a positive x/y here, matching that
-// convention exactly, so no sign-flip is needed on this side either.
-const tgpJoystick = document.getElementById('tgp-joystick');
-const tgpJoystickKnob = document.getElementById('tgp-joystick-knob');
-const JOYSTICK_KEEPALIVE_MS = 50;   // comfortably under RemoteInputState's 250ms cursor TTL
-// Full deflection sends 0.5 instead of 1.0 — TgpManualControl's PanSpeedDegPerSec/TiltSpeedDegPerSec
-// are shared with the physical PAD Cursor keys/axis (docs/tgp-manual-control.md), which are already
-// tuned separately, so this scales only what THIS control sends rather than the server-side rate
-// everything else also uses. Applied to the sent vector only, not the knob's own transform below —
-// the knob still tracks the pointer 1:1 out to the pad's edge, only the resulting turn rate is halved.
-const JOYSTICK_SENSITIVITY = 0.5;
-// Response curve on the sent vector's magnitude, mirroring why Keybinds.cs's ReadAxis shapes the
-// physical stick axis instead of sending it raw — except here there's no deadzone to rescale past,
-// only a floor. A raw linear pad maps a small real-world nudge (a few px near center) to an
-// equally small fraction of JOYSTICK_SENSITIVITY, which pans too slowly to see: indistinguishable
-// from a dead zone even though the value sent was never literally zero. Any nonzero deflection is
-// floored to at least this fraction of full rate so the smallest detectable nudge still visibly
-// pans; full deflection is untouched (curve(1) === 1) so JOYSTICK_SENSITIVITY's top-end rate is
-// unchanged. Flat constant tuned by feel — raise it if small nudges still feel sluggish.
-const JOYSTICK_MIN_OUTPUT = 0.15;
-function shapeJoystickMagnitude(mag) {
-  return mag === 0 ? 0 : JOYSTICK_MIN_OUTPUT + (1 - JOYSTICK_MIN_OUTPUT) * mag;
-}
-let joystickPointerId = null;
-let joystickKeepalive = null;
-let joystickX = 0, joystickY = 0;   // last SENT [-1,1] (post-sensitivity), resent on the keepalive tick
+// ── Press and drag to steer the manual camera (docs/tgp-manual-control.md's "Drag to steer") ─────
+// A joystick with nothing drawn: its centre is wherever the press lands, and the camera turns toward
+// the drag for as long as it is held, faster the further out. Mouse and touch alike.
+const STEER_KEEPALIVE_MS = 50;    // the plugin drops a held pan it hasn't heard about for 250ms
+const STEER_FULL_RADIUS = 0.25;   // full speed at this distance from the press, in picture heights
+const STEER_DEADZONE = 0.08;      // fraction of that radius, so a press or a shaky finger holds still
+// The slowest pan just past the dead zone. A curve starting from zero turns too slowly to see at first,
+// which feels like a much larger dead zone.
+const STEER_MIN_OUTPUT = 0.15;
+let steerPointerId = null;
+let steerStartX = 0, steerStartY = 0;
+let steerX = 0, steerY = 0;       // held deflection, [-1,1], right/down positive
+let steerTimer = null;
 
-function sendJoystickState() {
-  if (tgpTornDown && (joystickX !== 0 || joystickY !== 0)) return;
-  sendCommand('cursor.set', { x: joystickX, y: joystickY }).catch(function () {});
+function sendSteer() { sendCommand('tgp.pan.set', { x: steerX, y: steerY }).catch(function () {}); }
+
+function setSteer(x, y) {
+  const wasHeld = steerX !== 0 || steerY !== 0;
+  steerX = x; steerY = y;
+  if (wasHeld && !x && !y) sendSteer();   // stop now rather than when the plugin times it out
 }
 
-function updateJoystickFromEvent(e) {
-  const rect = tgpJoystick.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-  const radius = rect.width / 2;
-  let dx = (e.clientX - cx) / radius, dy = (e.clientY - cy) / radius;
-  const mag = Math.hypot(dx, dy);
-  if (mag > 1) { dx /= mag; dy /= mag; }   // clamp to the circular pad, not a square
-  // Direction stays exactly dx/dy — only the radial magnitude is reshaped, then reapplied via a
-  // scale factor so the sent vector still points exactly where the knob is.
-  const clampedMag = Math.min(mag, 1);
-  const scale = clampedMag === 0 ? 0 : shapeJoystickMagnitude(clampedMag) / clampedMag;
-  joystickX = dx * scale * JOYSTICK_SENSITIVITY; joystickY = dy * scale * JOYSTICK_SENSITIVITY;
-  tgpJoystickKnob.style.transform = 'translate(' + (dx * radius) + 'px,' + (dy * radius) + 'px)';
-  sendJoystickState();
-}
-
-function resetJoystick() {
-  joystickX = joystickY = 0;
-  tgpJoystickKnob.style.transform = '';
-  sendJoystickState();   // explicit zero now — snappier stop than waiting out the 250ms TTL
-}
-
-tgpJoystick.addEventListener('pointerdown', function (e) {
-  if (tgpTornDown) return;
-  if (joystickPointerId !== null) return;   // one drag at a time
-  joystickPointerId = e.pointerId;
-  tgpJoystick.setPointerCapture(e.pointerId);
-  tgpJoystick.classList.add('dragging');
-  updateJoystickFromEvent(e);
-  joystickKeepalive = setInterval(sendJoystickState, JOYSTICK_KEEPALIVE_MS);
+tgpPanel.addEventListener('pointerdown', function (e) {
+  if (tgpTornDown || e.button !== 0 || steerPointerId !== null) return;   // one press at a time
+  if (!tgpPanel.classList.contains('tgp-manual')) return;
+  // First, because it throws if the touch has already ended; a press marked as started here would then
+  // never see its pointerup and would block every later one.
+  tgpPanel.setPointerCapture(e.pointerId);
+  steerPointerId = e.pointerId;
+  steerStartX = e.clientX; steerStartY = e.clientY;
+  steerTimer = setInterval(function () { if (steerX || steerY) sendSteer(); }, STEER_KEEPALIVE_MS);
 });
-tgpJoystick.addEventListener('pointermove', function (e) {
-  if (e.pointerId !== joystickPointerId) return;
-  updateJoystickFromEvent(e);
+tgpPanel.addEventListener('pointermove', function (e) {
+  if (e.pointerId !== steerPointerId) return;
+  const radius = pictureSize().h * STEER_FULL_RADIUS;
+  const dx = e.clientX - steerStartX, dy = e.clientY - steerStartY;
+  const dist = Math.hypot(dx, dy);
+  if (!radius || dist <= radius * STEER_DEADZONE) { setSteer(0, 0); return; }
+  const past = (Math.min(dist / radius, 1) - STEER_DEADZONE) / (1 - STEER_DEADZONE);
+  const speed = STEER_MIN_OUTPUT + (1 - STEER_MIN_OUTPUT) * past;
+  setSteer(dx / dist * speed, dy / dist * speed);
 });
-function endJoystickDrag(e) {
-  if (e.pointerId !== joystickPointerId) return;
-  stopJoystickDrag();
+function stopSteer() {
+  if (steerPointerId === null) return;
+  const pointerId = steerPointerId;
+  steerPointerId = null;
+  clearInterval(steerTimer);
+  steerTimer = null;
+  if (tgpPanel.hasPointerCapture(pointerId)) tgpPanel.releasePointerCapture(pointerId);
+  setSteer(0, 0);
 }
-function stopJoystickDrag() {
-  if (joystickPointerId === null) return;
-  const pointerId = joystickPointerId;
-  joystickPointerId = null;
-  clearInterval(joystickKeepalive);
-  joystickKeepalive = null;
-  if (tgpJoystick.hasPointerCapture(pointerId)) tgpJoystick.releasePointerCapture(pointerId);
-  tgpJoystick.classList.remove('dragging');
-  resetJoystick();
-}
-tgpJoystick.addEventListener('pointerup', endJoystickDrag);
-tgpJoystick.addEventListener('pointercancel', endJoystickDrag);
-tgpJoystick.addEventListener('lostpointercapture', endJoystickDrag);
-window.addEventListener('blur', stopJoystickDrag);
-
-// ── Auto-hide when physical PAD Cursor input is active ───────────────────────────────────────
-// The joystick and the physical PAD Cursor keys/axes both ultimately drive the same
-// TgpManualControl.SetPan — leaving the joystick sitting on top reads as broken the moment a
-// HOTAS stick or bound key is what's actually moving the camera, so it gets out of the way the
-// instant something else is clearly doing that. Sticky, not a live toggle: once hidden, it stays
-// hidden until the player deliberately asks for it back (tapping the picture, or reopening the
-// page — this script re-runs fresh on every navigation onto TGP, mfd.js/f35.js's own iframe/portal
-// reload, so joystickHidden already starts false there) rather than flickering back the instant
-// physical input pauses for a single frame.
-//
-// ponytail: the incoming vector is "physical PAD Cursor input, scoped to whichever page is
-// currently shell-focused" (mfd.js/f35.js's PAD_CURSOR_PAGES forwarding), not literally "is the
-// physical input currently reaching TgpManualControl.SetPan server-side" (that also needs
-// TelemetryServer.IsTgpSoi, a separate native SOI concept this page has no visibility into). The
-// two agree in the overwhelmingly common case (viewing TGP while its camera holds native SOI,
-// which manual mode's own Engage() already arranges), and only disagree in an edge case — SOI
-// Next/Prev tabbed away from the camera while TGP is still the page on screen — where the worst
-// outcome is a slightly early/late hide of a control the player can always tap to bring straight
-// back. Upgrade path if that ever proves annoying in practice: have the server-side 'tgp' message
-// carry an explicit "physical input is currently steering this camera" flag instead of inferring
-// it client-side from page focus.
-const CURSOR_HIDE_DEADZONE = 0.05;
-let joystickHidden = false;
-
-function setJoystickHidden(hidden) {
-  joystickHidden = hidden;
-  tgpPanel.classList.toggle('tgp-joystick-hidden', hidden);
-}
-
-function onShellCursorUpdate(x, y) {
-  if (joystickPointerId !== null) return;   // our own drag — never hide out from under the player
-  if (joystickHidden) return;
-  if (Math.hypot(x, y) > CURSOR_HIDE_DEADZONE) setJoystickHidden(true);
-}
-
-// Tapping the picture itself (not the joystick, which is already interactive on its own) is the
-// explicit "give it back to me" gesture the auto-hide above promises.
-tgpImg.addEventListener('pointerdown', function () { if (!tgpTornDown) setJoystickHidden(false); });
+function endSteer(e) { if (e.pointerId === steerPointerId) stopSteer(); }
+tgpPanel.addEventListener('pointerup', endSteer);
+tgpPanel.addEventListener('pointercancel', endSteer);
+tgpPanel.addEventListener('lostpointercapture', endSteer);
+window.addEventListener('blur', stopSteer);
+window.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // long-press must not pop a menu

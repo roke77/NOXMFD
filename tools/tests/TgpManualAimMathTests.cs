@@ -54,6 +54,24 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
+        public void Moving_by_a_full_picture_height_turns_by_exactly_the_fov_toward_the_move()
+        {
+            var (dAz, dEl) = TgpManualAimMath.PictureMove(1f, -1f, fov: 5f, elevationDeg: 0f, maxElevationDeg: 85f);
+            Near(dAz, 5f);   // toward the right edge: turns right
+            Near(dEl, 5f);   // toward the top edge: tilts up
+        }
+
+        [Fact]
+        public void Picture_move_turns_further_in_azimuth_away_from_the_horizon_but_stays_bounded_at_the_poles()
+        {
+            var (dAz, dEl) = TgpManualAimMath.PictureMove(1f, 1f, 5f, -60f, 85f);
+            Near(dAz, 10f);
+            Near(dEl, -5f);
+            float atLimit = TgpManualAimMath.PictureMove(1f, 0f, 5f, 85f, 85f).dAz;
+            Near(TgpManualAimMath.PictureMove(1f, 0f, 5f, 90f, 85f).dAz, atLimit);
+        }
+
+        [Fact]
         public void Zoom_axis_maps_full_travel_to_native_fov_limits()
         {
             Near(TgpManualAimMath.ZoomFromAxis(-1f, minFov: 0.25f, maxFov: 20f), 20f);

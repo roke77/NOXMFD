@@ -35,6 +35,12 @@
 .tgp-panel:not(.has-feed) .tgp-img { visibility: hidden; }
 .tgp-panel.has-feed .tgp-empty { display: none; }
 
+/* Manual mode: the picture itself is the pointing control (tgp.js). */
+.tgp-panel.tgp-manual { cursor: all-scroll; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* The panel takes the press: on the <img> itself a mouse drag starts the browser's own image drag and
+   a long touch opens its image menu, and either one cancels the pointer. */
+.tgp-panel.tgp-manual .tgp-img { pointer-events: none; }
+
 /* Boresight reticle (docs/tgp-manual-control.md) — shown only while manually pointing AND in HQ
    quality. Native quality's captured video already bakes this in for free: Native captures the
    game's own stacked-camera UICam output directly, and TgpNativeOverlay.SyncCrosshair draws its
@@ -255,69 +261,3 @@
 }
 .tgp-ov-box.lased::before { width: 16px; height: 2px; transform: translate(-50%, -50%); }
 .tgp-ov-box.lased::after  { width: 2px; height: 16px; transform: translate(-50%, -50%); }
-
-/* On-screen joystick (tgp.js) — mouse/touch pan/tilt for the manual camera, bottom-right of the
-   SCREEN, not the picture: a body-level sibling of .tgp-panel (tgp.html), not a descendant of it,
-   so its bottom/right offsets resolve against the real screen instead of the letterboxed 3:2
-   picture box — a screen much taller than 3:2 (a wide split pane) would otherwise leave the
-   picture vertically centered with a lot of empty space below it, stranding a panel-relative
-   joystick mid-screen instead of down where a pilot expects a pan/tilt control to sit.
-   `bottom: 16px` puts it at the true screen bottom, same edge inset the shell's own NAV item
-   labels use on the sides (.overlay-item, mfd.css). `right: 100px` clears the right-column NAV
-   labels' own translucent pills (.tgp-scrim, up to ~53px wide starting 16px in) with a further gap
-   to spare, rather than sharing their 16px edge inset and overlapping Z+/ZOOM/Z-. Fixed px size
-   rather than the panel-percentage scaling the overlay above uses: a drag target needs a stable
-   minimum touch size regardless of how small the panel gets, unlike text that can just shrink. */
-.tgp-joystick {
-  position: absolute;
-  right: 100px;
-  bottom: 16px;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  border: 2px solid var(--no-white-dark);
-  /* Same translucent pill background as the stat overlay text (.tgp-ov-stat, .tgp-ov-compass). */
-  background: var(--no-scrim);
-  opacity: 0.35;
-  pointer-events: none;
-  touch-action: none;
-}
-/* Live only in manual mode — outside it SetPan is already a no-op server-side (TgpManualControl.
-   Tick() returns immediately whenever ManualMode is off), but a control that looks interactive
-   and silently does nothing would read as broken. General sibling combinator (~), not a descendant
-   selector: tgp.js still toggles this class on #tgp-panel, but the joystick is now a body-level
-   sibling of it rather than a child (see the comment on .tgp-joystick above). */
-.tgp-panel.tgp-manual ~ .tgp-joystick {
-  opacity: 0.85;
-  pointer-events: auto;
-}
-/* Auto-hidden while physical PAD Cursor input is active (tgp.js) — same specificity as the
-   .tgp-manual rule above, placed after it in source order so it wins the tie. Deliberately no
-   transition on either rule: a `transition` on a lower-specificity rule for a property a
-   higher-specificity rule also sets can end up never resolving to the override's value at all, in
-   at least one tested environment (see docs/tgp-manual-control.md's "On-screen joystick" section
-   for the full story) — this rule just snaps instantly rather than risk that again. */
-.tgp-panel.tgp-manual.tgp-joystick-hidden ~ .tgp-joystick {
-  opacity: 0;
-  pointer-events: none;
-}
-.tgp-joystick-knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 50%;
-  background: var(--no-white-dim);
-  border: 1px solid var(--no-white);
-  /* Only while NOT actively dragged — tgp.js sets the live offset as an inline transform during
-     a drag, and this transition would otherwise fight that frame-by-frame update, making the
-     knob visibly lag behind the pointer. */
-  transition: transform 0.15s;
-}
-.tgp-joystick.dragging .tgp-joystick-knob {
-  background: var(--no-amber);
-  border-color: var(--no-amber);
-  transition: none;
-}

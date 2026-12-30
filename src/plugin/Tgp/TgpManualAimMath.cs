@@ -102,6 +102,18 @@ namespace NOXMFD
             return Math.Max(minFov, Math.Min(maxFov, fov));
         }
 
+        // How far to turn so the aim moves across the picture by moveX/moveY: screen-space (right/down
+        // positive), in units of the picture's height, which spans exactly the vertical FOV, so the same
+        // move turns less the tighter the zoom. Azimuth is divided by cos(elevation) because a degree of
+        // azimuth covers less of the picture the further the aim is from the horizon; maxElevationDeg
+        // bounds that factor near the poles.
+        internal static (float dAz, float dEl) PictureMove(float moveX, float moveY, float fov,
+            float elevationDeg, float maxElevationDeg)
+        {
+            float el = Math.Min(Math.Abs(elevationDeg), maxElevationDeg);
+            return (moveX * fov / (float)Math.Cos(el * Math.PI / 180.0), -moveY * fov);
+        }
+
         internal static AimVector NudgeDirection(float x, float y, float z,
             float panInputX, float panInputY, float dt,
             float desiredFov, float maxFov,

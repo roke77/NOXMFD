@@ -2430,11 +2430,9 @@ function reportPanes() {
 // ── PAD cursor forwarding (docs/page-cursor.md, docs/map-cursor.md) ───────────────────
 // Pages that carry their own PAD cursor (pad-cursor.js) — MAP's canvas crosshair, and everyone
 // else's DOM-hit-test cursor. AKF has its ALL/PLAYER resizer to click; BDF/PAL stay
-// out: read-only, nothing to click (docs/page-cursor.md). TGP is the one exception to "draws a
-// crosshair": it doesn't use pad-cursor.js at all, but still wants the raw vector while it's the
-// focused page — its on-screen joystick uses it purely to detect physical PAD Cursor input and
-// hide itself in favor of prioritizing that (docs/tgp-manual-control.md's "On-screen joystick").
-const PAD_CURSOR_PAGES = { map: true, tgt: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, akf: true, doc: true, hsd: true, tgp: true, td: true, stat: true };
+// out: read-only, nothing to click (docs/page-cursor.md). TGP stays out too: the plugin steers its
+// camera from the PAD cursor itself (docs/tgp-manual-control.md).
+const PAD_CURSOR_PAGES = { map: true, tgt: true, hud: true, rdr: true, wpt: true, rtd: true, spd: true, sqd: true, akf: true, doc: true, hsd: true, td: true, stat: true };
 
 // The focused surface is drivable as a PAD cursor only while it's actually SHOWING an eligible
 // page — the SOI ring/bezel-key cursor above frames "the recess," but the cursor needs the real
