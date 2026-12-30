@@ -35,9 +35,8 @@
 .tgp-panel:not(.has-feed) .tgp-img { visibility: hidden; }
 .tgp-panel.has-feed .tgp-empty { display: none; }
 
-/* Manual mode: the picture itself is the pointing control (tgp.js's drag handlers). */
-.tgp-panel.tgp-manual { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.tgp-panel.tgp-manual.dragging { cursor: grabbing; }
+/* Manual mode: the picture itself is the pointing control (tgp.js). */
+.tgp-panel.tgp-manual { cursor: all-scroll; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* The panel takes the press: on the <img> itself a mouse drag starts the browser's own image drag and
    a long touch opens its image menu, and either one cancels the pointer. */
 .tgp-panel.tgp-manual .tgp-img { pointer-events: none; }

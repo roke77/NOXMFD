@@ -257,7 +257,7 @@ shell's LIST label (docs/advanced-rwr.md).
   too) — one HOTAS bind, per-page meaning (docs/page-cursor.md). `tgp` is not in
   the set: the plugin steers the manual camera from the PAD cursor itself (docs/tgp-manual-control.md).
 - **Write commands:** `src/web/services/send-command.js` POSTs the flat `{cmd, …}` envelope to `/command`
-  — from pages (MAP tap → `target.select`, right-click/Cursor Deselect → `target.deselect`, SLEW/grid keypad → `tgp.slew`; TGP drag → `tgp.drag`;
+  — from pages (MAP tap → `target.select`, right-click/Cursor Deselect → `target.deselect`, SLEW/grid keypad → `tgp.slew`; TGP drag → `tgp.pan.set`;
   TGT → `tgt.*` + `target.deselect`; SYS → `avn.toggle`;
   HUD → `hud.*`/`declutter.set`/`preset.*` (issue #50 follow-up); KEYBINDS → the `keybind.*` family;
   WPT → the `wpt.*` family, including its squad-share sub-group (docs/squadron-transport.md); SQD →
@@ -291,8 +291,8 @@ probe/poke state, `computer` for clicks and screenshots, `read_console_messages`
 
 ## TGP lifecycle
 
-TGP releases its MJPEG source, retry timer, observer, and any drag in progress on
-pagehide. Browser-history restoration reconnects without resuming the drag.
+TGP releases its MJPEG source, retry timer, observer, and any held steering input on
+pagehide. Browser-history restoration reconnects without resuming held input.
 TGP and its CFG view share one document per display surface. `#cfg` suspends the
 feed and shows lazily imported settings; returning reuses TGP DOM and handlers.
 The settings controller refreshes values on entry without reinstalling listeners.

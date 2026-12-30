@@ -103,10 +103,10 @@ Manual control reuses the same PAD Cursor every other display already uses (see
   (roughly doubling each press: 0.5x, 1x, 2x, 4x, 8x, 16x, 32x, 40x) — no SOI needed. Press and
   hold to keep stepping through levels until you let go. **Nav Select** on either steps one level. See [Zoom during a real
   lock](#zoom-during-a-real-lock) for what they do outside manual control.
-- **Drag the picture** with a finger, or with the left mouse button held: the scene follows the
-  pointer, at any zoom, and stops when you do. Works without SOI too. A drag covers less ground the
-  further you're zoomed in, so zoom out for big turns. While Point Track is locked, dragging moves
-  the locked point.
+- **Press and drag the picture**, with a finger or the left mouse button, to use it as a joystick.
+  Wherever you press is the center: drag away from it and the camera turns that way, the further the
+  faster, and keeps turning until you let go or move back. Works without SOI too. While Point Track
+  is locked, it moves the locked point.
 
 ## Slewing from the map
 

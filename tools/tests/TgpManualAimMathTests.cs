@@ -54,20 +54,21 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
-        public void Dragging_the_full_picture_height_turns_by_exactly_the_fov_against_the_drag()
+        public void Moving_by_a_full_picture_height_turns_by_exactly_the_fov_toward_the_move()
         {
-            var (dAz, dEl) = TgpManualAimMath.DragOffset(1f, 1f, fov: 5f, elevationDeg: 0f, maxElevationDeg: 85f);
-            Near(dAz, -5f);   // dragged right: the camera turns left
-            Near(dEl, 5f);    // dragged down: the camera tilts up
+            var (dAz, dEl) = TgpManualAimMath.PictureMove(1f, -1f, fov: 5f, elevationDeg: 0f, maxElevationDeg: 85f);
+            Near(dAz, 5f);   // toward the right edge: turns right
+            Near(dEl, 5f);   // toward the top edge: tilts up
         }
 
         [Fact]
-        public void Drag_turns_further_in_azimuth_away_from_the_horizon_but_stays_bounded_at_the_poles()
+        public void Picture_move_turns_further_in_azimuth_away_from_the_horizon_but_stays_bounded_at_the_poles()
         {
-            Near(TgpManualAimMath.DragOffset(1f, 1f, 5f, -60f, 85f).dAz, -10f);
-            Near(TgpManualAimMath.DragOffset(1f, 1f, 5f, -60f, 85f).dEl, 5f);
-            float atLimit = TgpManualAimMath.DragOffset(1f, 0f, 5f, 85f, 85f).dAz;
-            Near(TgpManualAimMath.DragOffset(1f, 0f, 5f, 90f, 85f).dAz, atLimit);
+            var (dAz, dEl) = TgpManualAimMath.PictureMove(1f, 1f, 5f, -60f, 85f);
+            Near(dAz, 10f);
+            Near(dEl, -5f);
+            float atLimit = TgpManualAimMath.PictureMove(1f, 0f, 5f, 85f, 85f).dAz;
+            Near(TgpManualAimMath.PictureMove(1f, 0f, 5f, 90f, 85f).dAz, atLimit);
         }
 
         [Fact]

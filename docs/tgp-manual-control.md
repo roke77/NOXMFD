@@ -6,7 +6,7 @@
 HQ mirror. Harmony gates the native drive methods while manual mode owns the camera, and a real
 target lock returns ownership to the game immediately. `TgpManualControl.cs` owns the feature
 instead of `TgpFeed.cs`. It takes the PAD cursor (local or remote keybinds), the TGP page's own
-buttons, and a [drag on the picture](#drag-to-point-built); the drag still needs its in-game check.
+buttons, and a [drag on the picture](#drag-to-steer-built); the drag still needs its in-game check.
 Gear or landing-camera activation and aircraft loss are explicit exit triggers. Point Track stores
 its world hit through `GlobalPosition` because a direction alone drifts as the aircraft moves and
 the floating origin rebases.
@@ -120,8 +120,8 @@ needs, proven twice over:
   pair of roles and a `tgp-pan.set { x, y }` command, with its own TTL state alongside the existing
   cursor/fire TTL blocks in `RemoteInputState`, is the same pattern, not a new one.
   The remote-keybind path for pan/tilt is the existing `cursor.set`, merged into the PAD cursor
-  vector while TGP holds SOI. Dragging the picture on the TGP page is a separate command, `tgp.drag`
-  (see [Drag to point](#drag-to-point-built)), because it is a displacement rather than a held rate.
+  vector while TGP holds SOI. Dragging the picture on the TGP page is a separate command, `tgp.pan.set`
+  (see [Drag to steer](#drag-to-steer-built)), because it works without SOI.
 - **Zoom in/out** is a continuous, held, single-direction input — the same shape as the remote fire
   actions (`fireRoleForBind`/`fireGroupsFromActive`/`fire.set`, `RemoteFireMinPressTicks` guaranteeing
   a fast tap survives at least one `Poll()` frame). `tgp-zoom-in`/`tgp-zoom-out` roles and a
@@ -883,34 +883,39 @@ checked `has()` and a handful of `*_ACTIONS` lookup objects, none of which these
 belong to) — so the buttons rendered permanently `disabled` despite working fine once clickable.
 Fixed with an explicit `TGP_ONESHOT_ACTIONS` list `canDo()` also checks.
 
-## Drag to point (built)
+## Drag to steer (built)
 
-Mouse and touch pointing on the TGP page (`tgp.js`): press anywhere on the picture in manual mode and
-drag, and the scene follows the pointer 1:1. It replaces an on-screen joystick that sat over the
-picture's corner; the picture itself is now the control, so nothing covers it.
+Mouse and touch pointing on the TGP page (`tgp.js`): in manual mode, press anywhere on the picture and
+drag. It is a joystick with nothing drawn over the picture: the press point is its centre, and the
+camera turns toward the drag until release.
 
-- **A displacement, not a rate.** `tgp.drag { x, y }` carries how far the pointer moved since the last
-  step. `cursor.set`'s held rate would overshoot, because the feed the pilot is watching runs behind
-  the camera, and it only reaches the camera while TGP holds SOI. A displacement ends on the right
-  spot however late the picture is, needs no SOI, and leaves nothing turning if the page goes away
-  mid-drag, so it needs no keepalive or TTL.
-- **Units**: picture heights, right/down positive. The camera's vertical FOV spans exactly the
-  picture's height, so `TgpManualAimMath.DragOffset` turns a drag into an angle by multiplying by the
-  current FOV, and the page never needs to know the zoom. The page measures the letterboxed picture,
-  not the panel.
+A drag that moved the scene 1:1 with the pointer, like panning a map, was built first and rejected in
+the game: the camera turned away from the drag, and a big turn took several swipes.
+
+- **Centre at the press point**, not the middle of the picture, so a drag to the right always steers
+  right wherever it starts, and a plain press never moves the camera.
+- **Deflection**: full at a quarter of the picture's height from the press, clamped to a circle. A
+  small dead zone (`STEER_DEADZONE`) lets a press hold still; past it the speed starts at
+  `STEER_MIN_OUTPUT` rather than zero, because a slower start is too slow to see. The page measures
+  the letterboxed picture, not the panel.
+- **Held state**: `tgp.pan.set { x, y }`, right/down positive, resent every 50 ms while deflected, with
+  an explicit zero on release. The plugin drops it after 0.25 s without a resend, so a lost release or
+  a closed page can't leave the camera turning.
+- **Not `cursor.set`**: that one drives whichever display holds SOI, so a drag here could move the MAP
+  cursor instead. `SetPagePan` reaches the camera directly and adds to the PAD cursor's own pan.
+- **Speed**: `PagePanPicturesPerSec` is in picture heights per second, so it looks the same at every
+  zoom and in both directions.
 - **World axes**: Area Track stores its aim aircraft-local, but the picture's up is world up
-  (`LookRotation(_panDir, Vector3.up)`). The drag turns in world azimuth/elevation and converts back,
-  so the scene follows the pointer with the aircraft banked. The azimuth part is divided by
-  cos(elevation), bounded at `MaxElevationDeg`.
-- **Point Track**: a drag moves the same nudge offset Pan/Tilt does. The steps are discrete, so
-  `Tick()` treats 0.25 s without one as the release and redesignates then.
-- **Sending**: movement is summed and posted at most every 40 ms, with the remainder sent on release.
+  (`LookRotation(_panDir, Vector3.up)`). `SteerFromPage` turns in world azimuth/elevation and converts
+  back, so the camera follows the drag with the aircraft banked. `TgpManualAimMath.PictureMove` divides
+  the azimuth part by cos(elevation), bounded at `MaxElevationDeg`.
+- **Point Track**: it moves the same nudge offset Pan/Tilt does, and redesignates on release.
 - **PAD cursor forwarding**: `tgp` is not in `PAD_CURSOR_PAGES`. The page has nothing to do with the
   vector; the plugin steers the camera from it directly.
 
-Needs an in-game check: the scene stays under the pointer at minimum and maximum zoom, with the
-aircraft level and banked, in LOW and in MID/HIGH resolution; dragging while Point Track is locked
-redesignates on release; dragging works from a second device while another display holds SOI.
+Needs an in-game check: direction and speed at minimum and maximum zoom, level and banked; holding
+keeps turning and release stops it; Point Track redesignates on release; steering from a second device
+while another display holds SOI.
 
 ## Native-lock CLR/IR override (built)
 

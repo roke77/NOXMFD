@@ -58,14 +58,13 @@ global.ResizeObserver = class {
   disconnect() { observing = false; }
 };
 
-// Fakes for the drag's outbound command + send timer, so the drag tests below run without a real
+// Fakes for the steering's outbound command + keepalive timer, so its tests below run without a real
 // network call or a real wait.
 const commandLog = [];
 global.sendCommand = function (cmd, args) { commandLog.push({ cmd, args }); return { catch() {} }; };
 let timerFn = null;
-global.setTimeout = function (fn) { timerFn = fn; return 1; };
-global.clearTimeout = function () { timerFn = null; };
-function fireTimer() { const fn = timerFn; timerFn = null; fn(); }
+global.setInterval = function (fn) { timerFn = fn; return 1; };
+global.clearInterval = function () { timerFn = null; };
 
 const tgp = require('./tgp.js');
 
@@ -145,81 +144,97 @@ listeners.message({ data: { mfd: true, type: 'orient', orientation: 'portrait' }
 assert.ok(document.body.classList.contains('portrait'), 'portrait orientation should be reflected on body');
 assert.ok(!document.body.classList.contains('landscape'), 'portrait orientation should clear landscape');
 
-// Drag to point (docs/tgp-manual-control.md) — exercised through the registered pointer listeners,
+// Drag to steer (docs/tgp-manual-control.md) — exercised through the registered pointer listeners,
 // since this fake DOM has no real event dispatch. The fake panel and image are both 300x200, so the
-// picture is 200px high.
+// picture is 200px high and full deflection is 50px from the press.
 const panel = elements['tgp-panel'];
 const at = (pointerId, clientX, clientY, button = 0) => ({ pointerId, clientX, clientY, button });
 const setManual = (on) => listeners.message({ data: { mfd: true, type: 'tgp', active: true, manual: on } });
+const sent = () => commandLog.at(-1).args;
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, msg + ': ' + a + ' vs ' + b);
 
 panel.listeners.pointerdown(at(1, 100, 100));
-panel.listeners.pointermove(at(1, 150, 100));
-assert.strictEqual(timerFn, null, 'outside manual mode a drag does nothing');
-
+assert.strictEqual(timerFn, null, 'outside manual mode a press does nothing');
 setManual(true);
 panel.listeners.pointerdown(at(1, 100, 100, 2));
-assert.ok(!panel.classList.contains('dragging'), 'only the left button drags');
+assert.strictEqual(timerFn, null, 'only the left button steers');
 
-panel.listeners.pointerdown(at(1, 100, 100));
-assert.ok(panel.classList.contains('dragging'));
-assert.strictEqual(commandLog.length, 0, 'a press without movement sends nothing');
-panel.listeners.pointermove(at(1, 110, 100));
-panel.listeners.pointermove(at(1, 120, 90));
-assert.strictEqual(commandLog.length, 0, 'movement is summed until the timer fires');
-fireTimer();
-assert.deepStrictEqual(commandLog, [{ cmd: 'tgp.drag', args: { x: 0.1, y: -0.05 } }],
-  'movement is sent in picture heights, right/down positive');
+// The press point is the stick's centre, wherever on the picture it lands.
+panel.listeners.pointerdown(at(1, 20, 180));
+panel.listeners.pointermove(at(1, 23, 180));
+timerFn();
+assert.strictEqual(commandLog.length, 0, 'a press, or a wobble inside the dead zone, sends nothing');
 
+panel.listeners.pointermove(at(1, 220, -20));
+timerFn(); timerFn(); timerFn();
+assert.strictEqual(commandLog.length, 3, 'holding still keeps sending, so the camera keeps turning');
+assert.strictEqual(commandLog[0].cmd, 'tgp.pan.set');
+near(sent().x, Math.SQRT1_2, 'top right steers right');
+near(sent().y, -Math.SQRT1_2, 'top right steers up, capped at full deflection on the diagonal');
+
+panel.listeners.pointermove(at(1, 24.1, 180));
+timerFn();
+assert.ok(sent().x > 0.15 && sent().x < 0.16 && sent().y === 0, 'just past the dead zone turns slowly, not imperceptibly');
+
+let count = commandLog.length;
 panel.listeners.pointerdown(at(2, 0, 0));
 panel.listeners.pointermove(at(2, 50, 50));
 panel.listeners.pointerup(at(2, 50, 50));
-assert.strictEqual(timerFn, null, 'a second finger neither moves the camera nor ends the drag');
+assert.ok(timerFn && commandLog.length === count, 'a second finger neither steers nor ends the press');
 
-panel.listeners.pointermove(at(1, 120, 110));
-panel.listeners.pointerup(at(1, 120, 110));
-assert.deepStrictEqual(commandLog.at(-1).args, { x: 0, y: 0.1 }, 'release sends the last unsent movement');
-assert.strictEqual(commandLog.length, 2);
-assert.strictEqual(timerFn, null, 'release clears the send timer');
-assert.ok(!panel.classList.contains('dragging'));
+panel.listeners.pointermove(at(1, 20, 180));
+assert.deepStrictEqual(sent(), { x: 0, y: 0 }, 'back at the press point stops at once');
+count = commandLog.length;
+timerFn();
+assert.strictEqual(commandLog.length, count, 'and goes quiet');
+
+panel.listeners.pointermove(at(1, 70, 180));
+timerFn();
+near(sent().x, 1, 'full deflection at a quarter of the picture height');
+panel.listeners.pointerup(at(1, 70, 180));
+assert.deepStrictEqual(sent(), { x: 0, y: 0 }, 'release stops the camera');
+assert.strictEqual(timerFn, null);
 
 // A panel taller than the picture letterboxes it: the scale is the picture's height, not the panel's.
 panel.clientHeight = 400;
 panel.listeners.pointerdown(at(3, 0, 0));
 panel.listeners.pointermove(at(3, 0, 50));
-fireTimer();
-assert.deepStrictEqual(commandLog.at(-1).args, { x: 0, y: 0.25 }, 'letterbox bars do not change the scale');
+timerFn();
+near(sent().y, 1, 'letterbox bars do not change the scale');
 panel.clientHeight = 200;
+panel.listeners.pointerup(at(3, 0, 50));
 
 panel.setPointerCapture = () => { throw new Error('NotFoundError'); };
-panel.listeners.pointerup(at(3, 0, 50));
 assert.throws(() => panel.listeners.pointerdown(at(7, 0, 0)));
 delete panel.setPointerCapture;
 panel.listeners.pointerdown(at(8, 0, 0));
-assert.ok(panel.classList.contains('dragging'), 'a press that ended before capture does not block the next one');
-
+assert.ok(timerFn, 'a press that ended before capture does not block the next one');
+panel.listeners.pointermove(at(8, 50, 0));
+timerFn();
 setManual(false);
-assert.ok(!panel.classList.contains('dragging'), 'manual mode ending ends the drag');
+assert.strictEqual(timerFn, null, 'manual mode ending ends the press');
+assert.deepStrictEqual(sent(), { x: 0, y: 0 });
 
 setManual(true);
 panel.listeners.pointerdown(at(4, 0, 0));
+panel.listeners.pointermove(at(4, 50, 0));
+timerFn();
 elements['tgp-img'].listeners.error();
 listeners.pagehide();
 assert.strictEqual(observing, false);
 assert.strictEqual(timerFn, null);
 assert.strictEqual(elements['tgp-img'].src, undefined);
-assert.ok(!panel.classList.contains('dragging'), 'teardown ends the drag');
+assert.deepStrictEqual(sent(), { x: 0, y: 0 }, 'teardown stops the camera');
 listeners.pagehide();
 panel.listeners.pointerdown(at(5, 0, 0));
-panel.listeners.pointermove(at(5, 50, 0));
 assert.strictEqual(timerFn, null, 'teardown is idempotent and blocks new input');
 listeners.pageshow({ persisted: true });
 assert.strictEqual(observing, true);
 assert.strictEqual(elements['tgp-img'].src, '/tgp.mjpg');
-panel.listeners.pointermove(at(4, 50, 0));
-assert.strictEqual(timerFn, null, 'restoration never resumes a drag');
+assert.strictEqual(timerFn, null, 'restoration never resumes a press');
 panel.listeners.pointerdown(at(6, 0, 0));
 listeners.blur();
-assert.ok(!panel.classList.contains('dragging'), 'focus loss ends the drag');
+assert.strictEqual(timerFn, null, 'focus loss ends the press');
 
 // Battle damage (docs/battle-damage.md): laser designator lost alone → the feed keeps running, the
 // standalone tag shows and [LASE] reads [LASER FAIL]; camera lost → the TGP FAIL screen instead.

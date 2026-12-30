@@ -44,7 +44,7 @@ function suspendTgp(reason) {
   tgpTornDown = true;
   if (tgpRetryTimer) { clearTimeout(tgpRetryTimer); tgpRetryTimer = null; }
   overlayObserver.disconnect();
-  stopDrag();
+  stopSteer();
   tgpImg.removeAttribute('src');
   ovBoxes.replaceChildren();
 }
@@ -256,7 +256,7 @@ window.addEventListener('message', function(e) {
   if (m.type === 'tgp') {
     tgpPanel.classList.toggle('has-feed', !!m.active);
     tgpPanel.classList.toggle('tgp-manual', !!m.manual);
-    if (!m.manual) stopDrag();   // a real lock took the camera over
+    if (!m.manual) stopSteer();   // a real lock took the camera over
     const resolution = m.resolution || (m.quality === 'hq' ? 'mid' : 'native');
     applyOverlay(resolution, m.data || null);
   } else if (m.type === 'sysdmg-push') {
@@ -270,51 +270,59 @@ window.addEventListener('message', function(e) {
   }
 });
 
-// ── Drag to point the manual camera (docs/tgp-manual-control.md's "Drag to point") ───────────────
-// The scene follows the pointer, mouse or touch. Each step sends how far the pointer moved since the
-// last one, in picture heights: the camera's FOV spans exactly that height, so the plugin can turn it
-// by the matching angle at any zoom without this page knowing the zoom.
-const DRAG_SEND_MS = 40;   // movement is summed between sends, so a fast mouse doesn't post per event
-let dragPointerId = null;
-let dragLastX = 0, dragLastY = 0;
-let dragDx = 0, dragDy = 0;   // px moved but not sent yet
-let dragTimer = null;
+// ── Press and drag to steer the manual camera (docs/tgp-manual-control.md's "Drag to steer") ─────
+// A joystick with nothing drawn: its centre is wherever the press lands, and the camera turns toward
+// the drag for as long as it is held, faster the further out. Mouse and touch alike.
+const STEER_KEEPALIVE_MS = 50;    // the plugin drops a held pan it hasn't heard about for 250ms
+const STEER_FULL_RADIUS = 0.25;   // full speed at this distance from the press, in picture heights
+const STEER_DEADZONE = 0.08;      // fraction of that radius, so a press or a shaky finger holds still
+// The slowest pan just past the dead zone. A curve starting from zero turns too slowly to see at first,
+// which feels like a much larger dead zone.
+const STEER_MIN_OUTPUT = 0.15;
+let steerPointerId = null;
+let steerStartX = 0, steerStartY = 0;
+let steerX = 0, steerY = 0;       // held deflection, [-1,1], right/down positive
+let steerTimer = null;
 
-function sendDrag() {
-  if (!dragDx && !dragDy) return;
-  const height = pictureSize().h;
-  if (height) sendCommand('tgp.drag', { x: dragDx / height, y: dragDy / height }).catch(function () {});
-  dragDx = dragDy = 0;
+function sendSteer() { sendCommand('tgp.pan.set', { x: steerX, y: steerY }).catch(function () {}); }
+
+function setSteer(x, y) {
+  const wasHeld = steerX !== 0 || steerY !== 0;
+  steerX = x; steerY = y;
+  if (wasHeld && !x && !y) sendSteer();   // stop now rather than when the plugin times it out
 }
 
 tgpPanel.addEventListener('pointerdown', function (e) {
-  if (tgpTornDown || e.button !== 0 || dragPointerId !== null) return;   // one drag at a time
+  if (tgpTornDown || e.button !== 0 || steerPointerId !== null) return;   // one press at a time
   if (!tgpPanel.classList.contains('tgp-manual')) return;
-  // First, because it throws if the touch has already ended; a drag marked as started here would then
+  // First, because it throws if the touch has already ended; a press marked as started here would then
   // never see its pointerup and would block every later one.
   tgpPanel.setPointerCapture(e.pointerId);
-  dragPointerId = e.pointerId;
-  dragLastX = e.clientX; dragLastY = e.clientY;
-  tgpPanel.classList.add('dragging');
+  steerPointerId = e.pointerId;
+  steerStartX = e.clientX; steerStartY = e.clientY;
+  steerTimer = setInterval(function () { if (steerX || steerY) sendSteer(); }, STEER_KEEPALIVE_MS);
 });
 tgpPanel.addEventListener('pointermove', function (e) {
-  if (e.pointerId !== dragPointerId) return;
-  dragDx += e.clientX - dragLastX; dragDy += e.clientY - dragLastY;
-  dragLastX = e.clientX; dragLastY = e.clientY;
-  if (!dragTimer) dragTimer = setTimeout(function () { dragTimer = null; sendDrag(); }, DRAG_SEND_MS);
+  if (e.pointerId !== steerPointerId) return;
+  const radius = pictureSize().h * STEER_FULL_RADIUS;
+  const dx = e.clientX - steerStartX, dy = e.clientY - steerStartY;
+  const dist = Math.hypot(dx, dy);
+  if (!radius || dist <= radius * STEER_DEADZONE) { setSteer(0, 0); return; }
+  const past = (Math.min(dist / radius, 1) - STEER_DEADZONE) / (1 - STEER_DEADZONE);
+  const speed = STEER_MIN_OUTPUT + (1 - STEER_MIN_OUTPUT) * past;
+  setSteer(dx / dist * speed, dy / dist * speed);
 });
-function stopDrag() {
-  if (dragPointerId === null) return;
-  const pointerId = dragPointerId;
-  dragPointerId = null;
-  clearTimeout(dragTimer);
-  dragTimer = null;
+function stopSteer() {
+  if (steerPointerId === null) return;
+  const pointerId = steerPointerId;
+  steerPointerId = null;
+  clearInterval(steerTimer);
+  steerTimer = null;
   if (tgpPanel.hasPointerCapture(pointerId)) tgpPanel.releasePointerCapture(pointerId);
-  tgpPanel.classList.remove('dragging');
-  sendDrag();   // the last movement still counts
+  setSteer(0, 0);
 }
-function endDrag(e) { if (e.pointerId === dragPointerId) stopDrag(); }
-tgpPanel.addEventListener('pointerup', endDrag);
-tgpPanel.addEventListener('pointercancel', endDrag);
-tgpPanel.addEventListener('lostpointercapture', endDrag);
-window.addEventListener('blur', stopDrag);
+function endSteer(e) { if (e.pointerId === steerPointerId) stopSteer(); }
+tgpPanel.addEventListener('pointerup', endSteer);
+tgpPanel.addEventListener('pointercancel', endSteer);
+tgpPanel.addEventListener('lostpointercapture', endSteer);
+window.addEventListener('blur', stopSteer);
