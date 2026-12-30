@@ -139,8 +139,13 @@ namespace NOXMFD
         // and Tick() redesignates once the steps stop.
         internal static void Drag(float dx, float dy)
         {
-            // A non-finite step would stick in the aim until the next reset.
-            if (!ManualMode || !float.IsFinite(dx) || !float.IsFinite(dy)) return;
+            if (!ManualMode) return;
+            if (!float.IsFinite(dx) || !float.IsFinite(dy))
+            {
+                // Applied, it would stick in the aim until the next reset.
+                Plugin.Log?.LogWarning($"[NOXMFD] TGP drag: ignored non-finite step ({dx}, {dy}).");
+                return;
+            }
             GameManager.GetLocalAircraft(out Aircraft ac);
             if (ac == null) return;
 

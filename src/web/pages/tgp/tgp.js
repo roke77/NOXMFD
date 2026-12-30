@@ -67,13 +67,7 @@ window.addEventListener('pageshow', function (e) {
   if (e.persisted && window.location.hash !== '#cfg') resumeTgp('pageshow persisted');
 });
 
-// Keeps the overlay's box pinned to the <img>'s real letterboxed content rect, not the panel's
-// own box — object-fit:contain centers the picture inside whatever box the panel ends up with,
-// and that box's aspect only matches the frame's 3:2 when the container's own shape allows it
-// (see tgp.css's .tgp-overlay comment). 'load' only fires once per MJPEG connection, but that's
-// enough to learn naturalWidth/naturalHeight since the capture size doesn't change frame to frame;
-// ResizeObserver re-derives the rect whenever the panel itself changes shape (split-pane resize,
-// orientation change, browser resize).
+// The picture's own size inside the panel, without the letterbox bars; 0x0 until the first frame.
 function pictureSize() {
   const nw = tgpImg.naturalWidth, nh = tgpImg.naturalHeight;
   const pw = tgpPanel.clientWidth, ph = tgpPanel.clientHeight;
@@ -81,6 +75,14 @@ function pictureSize() {
   const imgAspect = nw / nh;
   return imgAspect > pw / ph ? { w: pw, h: pw / imgAspect } : { w: ph * imgAspect, h: ph };
 }
+
+// Keeps the overlay's box pinned to the <img>'s real letterboxed content rect, not the panel's
+// own box — object-fit:contain centers the picture inside whatever box the panel ends up with,
+// and that box's aspect only matches the frame's 3:2 when the container's own shape allows it
+// (see tgp.css's .tgp-overlay comment). 'load' only fires once per MJPEG connection, but that's
+// enough to learn naturalWidth/naturalHeight since the capture size doesn't change frame to frame;
+// ResizeObserver re-derives the rect whenever the panel itself changes shape (split-pane resize,
+// orientation change, browser resize).
 function syncOverlayRect() {
   if (tgpTornDown) return;
   const { w, h } = pictureSize();
@@ -288,9 +290,11 @@ function sendDrag() {
 tgpPanel.addEventListener('pointerdown', function (e) {
   if (tgpTornDown || e.button !== 0 || dragPointerId !== null) return;   // one drag at a time
   if (!tgpPanel.classList.contains('tgp-manual')) return;
+  // First, because it throws if the touch has already ended; a drag marked as started here would then
+  // never see its pointerup and would block every later one.
+  tgpPanel.setPointerCapture(e.pointerId);
   dragPointerId = e.pointerId;
   dragLastX = e.clientX; dragLastY = e.clientY;
-  tgpPanel.setPointerCapture(e.pointerId);
   tgpPanel.classList.add('dragging');
 });
 tgpPanel.addEventListener('pointermove', function (e) {

@@ -5,10 +5,11 @@
 **Built and confirmed working in-game.** Manual control targets the real `TargetCam`, not only the
 HQ mirror. Harmony gates the native drive methods while manual mode owns the camera, and a real
 target lock returns ownership to the game immediately. `TgpManualControl.cs` owns the feature
-instead of `TgpFeed.cs`; its command surface remains remote-capable even though only local controls
-are wired. Gear or landing-camera activation and aircraft loss are explicit exit triggers. Point
-Track stores its world hit through `GlobalPosition` because a direction alone drifts as the aircraft
-moves and the floating origin rebases.
+instead of `TgpFeed.cs`. It takes the PAD cursor (local or remote keybinds), the TGP page's own
+buttons, and a [drag on the picture](#drag-to-point-built); the drag still needs its in-game check.
+Gear or landing-camera activation and aircraft loss are explicit exit triggers. Point Track stores
+its world hit through `GlobalPosition` because a direction alone drifts as the aircraft moves and
+the floating origin rebases.
 
 Shipped beyond the original scope after live testing surfaced real needs: **Point Track**
 (lock the aim to a fixed world point instead of a free direction), a **calibrated Zoom Axis**
@@ -958,8 +959,9 @@ manual control is on or a real target is locked — no separate bind or button w
   into the video like the rest of Native mode's picture. Since extended to also override a real
   (native) unit lock's own automatic switching — see
   [Native-lock CLR/IR override](#native-lock-clrir-override-built) below.
-- Remote-keybind wiring for TGP pointing — the command surface is designed for it (see
-  [above](#fit-with-noxmfds-existing-architecture)), but only local KEY binds are wired so far.
+- ~~Remote-keybind wiring for TGP pointing~~ — **built**: pan/tilt and zoom ride the remote PAD cursor,
+  and the TGP binds each have a one-shot command (see
+  [above](#fit-with-noxmfds-existing-architecture)).
 - Changes to `tgp-suppress-native-render.md`'s cockpit-hide feature or `tgp-high-quality-mode.md`'s
   HQ mirror pipeline — related, unmodified by this feature.
 

@@ -190,6 +190,13 @@ fireTimer();
 assert.deepStrictEqual(commandLog.at(-1).args, { x: 0, y: 0.25 }, 'letterbox bars do not change the scale');
 panel.clientHeight = 200;
 
+panel.setPointerCapture = () => { throw new Error('NotFoundError'); };
+panel.listeners.pointerup(at(3, 0, 50));
+assert.throws(() => panel.listeners.pointerdown(at(7, 0, 0)));
+delete panel.setPointerCapture;
+panel.listeners.pointerdown(at(8, 0, 0));
+assert.ok(panel.classList.contains('dragging'), 'a press that ended before capture does not block the next one');
+
 setManual(false);
 assert.ok(!panel.classList.contains('dragging'), 'manual mode ending ends the drag');
 
