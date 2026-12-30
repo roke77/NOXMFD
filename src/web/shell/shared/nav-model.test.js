@@ -183,13 +183,14 @@ assert.deepStrictEqual(NAV.pal, [
   { label: 'DOC',  action: 'doc' },
 ]);
 
-// DOC (kneeboard documents viewer, issue #82) — reached via the switch above, but its own nav is just
-// MAIN + MD (back to the switch's landing page), not the whole switch mirrored back. INDX/NEXT/PREV
-// are deliberately absent — mfd.js hand-places them only while an image is open (docView), same
-// shape as TGP's own dynamic extras, not a static NAV entry.
 assert.deepStrictEqual(NAV.doc, [
   { label: 'MAIN', action: 'main' },
-  { label: 'MD',   action: 'akf' },
+  { label: 'AKF',  action: 'akf' },
+  { label: 'MIS',  action: 'mis' },
+  { label: 'OBJ',  action: 'obj' },
+  { label: 'BDF',  action: 'bdf' },
+  { label: 'PAL',  action: 'pal' },
+  { label: 'DOC',  action: 'doc', mark: true },
 ]);
 
 // WPN contributes no navigation of its own: its MAIN/PREV/NEXT are pagination, i.e. shell state

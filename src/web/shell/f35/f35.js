@@ -298,8 +298,9 @@
   // glyph and the page gets the width. The same pages the bezel stands up (mfd.js isVmainPage);
   // extension pages join them in renderNav.
   const UPRIGHT_LABELS = { adi: true, afm: true, hsi: true, avn: true, tgt: true, td: true, sqd: true, stat: true,
-                           wpt: true, rtd: true, spd: true, akf: true, bdf: true, pal: true, mis: true,
-                           obj: true, keys: true, hud: true, set: true, ui: true, lyt: true };
+                           wpt: true, rtd: true, spd: true, akf: true, bdf: true, pal: true, mis: true, doc: true,
+                           obj: true, keys: true, hud: true, set: true, ui: true, lyt: true,
+                           mapcfg: true, tgpcfg: true };
 
   const slices  = Object.create(null);   // the tap's latest message, by type — shared by all portals
   // Not the source of orientation — a portal measures its own box for that (forwardOrientation).
@@ -626,28 +627,12 @@
     //          (mapNavItems — see its own comment).
     //   tgp  — MAIN + CFG via explicit cells (tgpNavItems), CFG pinned to the bottom row rather
     //          than landing right under MAIN via the generic index-into-6-rows overflow.
-    // DOC (issue #82 follow-up) — MAIN/MD (NAV.doc) via explicit cells, same shape as tgpNavItems,
-    // with INDX/PREV/NEXT appended only while this portal's own DOC instance has an image open
-    // (docView, set by setDocView above from doc.js's 'doc-view' messages) — mirrors the bezel's
-    // placeDocNavLabels exactly: one column (col 1), the left side.
-    function docNavItems() {
-      const items = [
-        Object.assign({}, NAV.doc[0], { cell: { row: 1, col: 1 } }),
-        Object.assign({}, NAV.doc[1], { cell: { row: 2, col: 1 } }),
-      ];
-      if (docView === 'image') {
-        items.push({ label: 'INDX', action: 'doc-indx', cell: { row: 3, col: 1 } });
-        items.push({ label: 'PREV', action: 'doc-prev', cell: { row: 4, col: 1 } });
-        items.push({ label: 'NEXT', action: 'doc-next', cell: { row: 5, col: 1 } });
-      }
-      return items;
-    }
-
     function itemsFor(page) {
       if (page === 'wpn') return wpnState().nav.concat(MASTER_ARMS_NAV, COMBAT_MODE_NAV);
       if (page === 'map') return mapNavItems();
       if (page === 'tgp') return tgpNavItems().concat(TGP_MAN_NAV, TGP_VIEW_NAV, TGP_IR_NAV, TGP_ZOOM_NAV, TGP_STP_NAV, TGP_TRK_NAV, TGP_RST_NAV);
-      if (page === 'doc') return docNavItems();
+      // INDX/PREV/NEXT only while this portal's own DOC has an image open (setDocView above).
+      if (page === 'doc') return docView === 'image' ? NAV.doc.concat(NavModel.DOC_IMAGE_KEYS) : NAV.doc;
       if (page === 'rwr') return NAV.rwr.concat(RWR_LIST_NAV);
       const items = (NAV[page] || []).slice();
       if (page !== 'main') return items;

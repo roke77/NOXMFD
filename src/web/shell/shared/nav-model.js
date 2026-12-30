@@ -245,22 +245,29 @@
     td: [ { label: 'TGT', action: 'tgt' } ],
     // STAT (docs/flight-lead-page.md) — squad fuel and munitions, the same way back to SQD.
     stat: [ { label: 'SQD', action: 'sqd' } ],
-    // DOC (kneeboard documents viewer, issue #82) — reached via the AKF/MIS/OBJ/BDF/PAL switch above
-    // (its own DOC entry there), but once open shows its OWN small nav rather than mirroring that
-    // whole switch back: MAIN and MD (MD = the same "back to the switch's landing page" action
-    // BEZEL_EXTRAS.main's own MD button uses) are static, always present; INDX/NEXT/PREV are NOT
-    // here — they only make sense once an image is open, so mfd.js hand-places them (like TGP's own
-    // MAN/CLR/IR/etc.) gated on doc.js's live view state ('doc-view' messages — docs/doc-page.md),
-    // rather than sitting here clickable-but-inert over the index. They act on the page in place
-    // rather than naming a destination — same shape as RDR/HSD's own R+/R- above
-    // (layout-coverage.test.js's BEHAVIOURS lists them, not CLASSIC_FULL/CLASSIC_SPLIT/F35).
+    // DOC (kneeboard documents viewer, issue #82, docs/doc-page.md) — the same switch as its siblings
+    // above. DOC_IMAGE_KEYS below join it while an image is open.
     doc: [
       { label: 'MAIN', action: 'main' },
-      { label: 'MD',   action: 'akf' },
+      { label: 'AKF',  action: 'akf' },
+      { label: 'MIS',  action: 'mis' },
+      { label: 'OBJ',  action: 'obj' },
+      { label: 'BDF',  action: 'bdf' },
+      { label: 'PAL',  action: 'pal' },
+      { label: 'DOC',  action: 'doc', mark: true },
     ],
   };
 
-  const api = { NAV };
+  // DOC's own keys, added by each shell only while doc.js reports an image open ('doc-view'
+  // messages), so they never sit inert over the index. They act on the page in place rather than
+  // naming a destination, like RDR/HSD's own R+/R- above.
+  const DOC_IMAGE_KEYS = [
+    { label: 'INDX', action: 'doc-indx' },
+    { label: 'PREV', action: 'doc-prev' },
+    { label: 'NEXT', action: 'doc-next' },
+  ];
+
+  const api = { NAV, DOC_IMAGE_KEYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NavModel = api;
 })(typeof self !== 'undefined' ? self : this);
