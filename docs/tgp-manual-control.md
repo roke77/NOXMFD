@@ -6,7 +6,7 @@
 HQ mirror. Harmony gates the native drive methods while manual mode owns the camera, and a real
 target lock returns ownership to the game immediately. `TgpManualControl.cs` owns the feature
 instead of `TgpFeed.cs`. It takes the PAD cursor (local or remote keybinds), the TGP page's own
-buttons, and a [drag on the picture](#drag-to-steer-built); the drag still needs its in-game check.
+buttons, and a [drag on the picture](#drag-to-steer-built).
 Gear or landing-camera activation and aircraft loss are explicit exit triggers. Point Track stores
 its world hit through `GlobalPosition` because a direction alone drifts as the aircraft moves and
 the floating origin rebases.
@@ -913,9 +913,7 @@ the game: the camera turned away from the drag, and a big turn took several swip
 - **PAD cursor forwarding**: `tgp` is not in `PAD_CURSOR_PAGES`. The page has nothing to do with the
   vector; the plugin steers the camera from it directly.
 
-Needs an in-game check: direction and speed at minimum and maximum zoom, level and banked; holding
-keeps turning and release stops it; Point Track redesignates on release; steering from a second device
-while another display holds SOI.
+Tested in the game before its release in 0.94.1.
 
 ## Native-lock CLR/IR override (built)
 
