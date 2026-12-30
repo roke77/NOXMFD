@@ -37,15 +37,9 @@
   The MJPEG <img> connects to /tgp.mjpg directly; the server only emits frames while a target
   is locked, so it stays hidden (NO LOCK shown) until 'tgp' active flips true.
 
-  On-screen joystick (#tgp-joystick, tgp.js's own pointerdown/move/up handlers, no shell message
-  involved): a mouse/touch-only pan/tilt control for the manual camera, since HOTAS pan/tilt has
-  no on-screen equivalent otherwise. Sends the SAME cursor.set { x, y } command
-  remote-keybinds.js already sends for a remote-mapped physical key — Keybinds.Poll() merges it
-  into the PAD cursor vector and feeds TgpManualControl.SetPan unchanged
-  (docs/tgp-manual-control.md), so no plugin-side change was needed for this. Dimmed and inert
-  via .tgp-manual (outside manual mode SetPan is a no-op anyway — TgpManualControl.Tick() returns
-  immediately whenever ManualMode is off — but a live-looking control that does nothing would be
-  confusing).
+  Page -> plugin: in manual mode, pressing and dragging the picture (mouse or touch) turns the camera
+  so the scene follows the pointer, as `tgp.drag` steps (tgp.js, docs/tgp-manual-control.md's "Drag
+  to point"). No shell message is involved.
 -->
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
@@ -53,7 +47,7 @@
 <link rel="stylesheet" href="/assets/pages/tgpcfg/tgpcfg.css">
 <style>
 html:not(.tgp-config-open), html:not(.tgp-config-open) body { overflow: hidden; }
-.tgp-config-open .tgp-panel, .tgp-config-open .tgp-joystick { display: none; }
+.tgp-config-open .tgp-panel { display: none; }
 #tgp-config-host[hidden] { display: none; }
 .tgp-config-open .bd-fail { display: none; }
 </style>
@@ -96,18 +90,6 @@ html:not(.tgp-config-open), html:not(.tgp-config-open) body { overflow: hidden; 
       <div id="tgp-ov-boxes"></div>
     </div>
     <div class="tgp-laser-fail" id="tgp-laser-fail" hidden>LASER FAIL</div>
-  </div>
-  <!-- A body-level sibling of .tgp-panel, not a child of it (docs/tgp-manual-control.md's
-       "On-screen joystick") — .tgp-panel is the letterboxed 3:2 picture box, which can end up
-       vertically centered with a lot of empty space above/below it on a screen much taller than
-       3:2 wide (e.g. a wide split pane). Anchoring the joystick to the panel's own bottom edge
-       then left it stranded mid-screen instead of near the true screen bottom pilots expect a
-       pan/tilt control to sit. As a body sibling instead, its own bottom/right offsets resolve
-       against the real screen (body fills the viewport, theme.css), independent of the picture's
-       own aspect-boxed size — .tgp-panel.<state> ~ .tgp-joystick sibling selectors (tgp.css) still
-       reach it for the same state-driven look/hide rules. -->
-  <div class="tgp-joystick" id="tgp-joystick">
-    <div class="tgp-joystick-knob" id="tgp-joystick-knob"></div>
   </div>
 <script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
 <script src="/assets/services/remote-keybinds.js"></script>

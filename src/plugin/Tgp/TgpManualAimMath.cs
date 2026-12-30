@@ -102,6 +102,20 @@ namespace NOXMFD
             return Math.Max(minFov, Math.Min(maxFov, fov));
         }
 
+        // Dragging the TGP picture: how far to turn so the scene stays under the pointer. dragX/dragY
+        // are screen-space (right/down positive) in units of the picture's height, which spans exactly
+        // the vertical FOV, so the same drag turns less the tighter the zoom. The camera turns against
+        // the drag: the scene moves right when the camera turns left. Azimuth is divided by
+        // cos(elevation) because a degree of azimuth covers less of the picture the further the aim is
+        // from the horizon; maxElevationDeg bounds that factor near the poles.
+        // ponytail: linear in the angle, about 1% off a true perspective drag at the widest FOV (20°).
+        internal static (float dAz, float dEl) DragOffset(float dragX, float dragY, float fov,
+            float elevationDeg, float maxElevationDeg)
+        {
+            float el = Math.Min(Math.Abs(elevationDeg), maxElevationDeg);
+            return (-dragX * fov / (float)Math.Cos(el * Math.PI / 180.0), dragY * fov);
+        }
+
         internal static AimVector NudgeDirection(float x, float y, float z,
             float panInputX, float panInputY, float dt,
             float desiredFov, float maxFov,

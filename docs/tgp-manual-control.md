@@ -118,14 +118,9 @@ needs, proven twice over:
   `RemoteInputState` behind `TelemetryServer.GetRemoteCursorState`/`SetRemoteCursorState`). A `tgp-pan`/`tgp-tilt`
   pair of roles and a `tgp-pan.set { x, y }` command, with its own TTL state alongside the existing
   cursor/fire TTL blocks in `RemoteInputState`, is the same pattern, not a new one.
-  **(Built, but not this way — see below.)** The TGP page's own on-screen joystick (`#tgp-joystick`,
-  `tgp.js`) sends `cursor.set { x, y }` directly — the *existing* command, not a new `tgp-pan.set` —
-  since `Keybinds.Poll()` already merges `GetRemoteCursorState` into the PAD cursor vector it feeds
-  `SetPan` whenever TGP holds SOI (the "PAD Cursor consolidation plan" above). No plugin change was
-  needed for this. What's still deferred is the *remote-keybinds.js role* wiring this bullet
-  describes — a separate physical/remote device mapping its own keys to `tgp-pan`/`tgp-tilt` roles
-  the way it already does for MAP's cursor — which is a distinct feature from a mouse/touch drag
-  control on this same page.
+  The remote-keybind path for pan/tilt is the existing `cursor.set`, merged into the PAD cursor
+  vector while TGP holds SOI. Dragging the picture on the TGP page is a separate command, `tgp.drag`
+  (see [Drag to point](#drag-to-point-built)), because it is a displacement rather than a held rate.
 - **Zoom in/out** is a continuous, held, single-direction input — the same shape as the remote fire
   actions (`fireRoleForBind`/`fireGroupsFromActive`/`fire.set`, `RemoteFireMinPressTicks` guaranteeing
   a fast tap survives at least one `Poll()` frame). `tgp-zoom-in`/`tgp-zoom-out` roles and a
@@ -887,98 +882,34 @@ checked `has()` and a handful of `*_ACTIONS` lookup objects, none of which these
 belong to) — so the buttons rendered permanently `disabled` despite working fine once clickable.
 Fixed with an explicit `TGP_ONESHOT_ACTIONS` list `canDo()` also checks.
 
-## On-screen joystick (built)
+## Drag to point (built)
 
-A mouse/touch-only pan/tilt control on the TGP page itself (`#tgp-joystick`, `tgp.js`), bottom-right
-of the panel — HOTAS pan/tilt and the KEY-page's own axis binds had no on-screen equivalent, so a
-mouse/touch pilot had no way to point the manual camera at all short of a bound keyboard key.
+Mouse and touch pointing on the TGP page (`tgp.js`): press anywhere on the picture in manual mode and
+drag, and the scene follows the pointer 1:1. It replaces an on-screen joystick that sat over the
+picture's corner; the picture itself is now the control, so nothing covers it.
 
-- **No plugin change.** Sends `cursor.set { x, y }` — the same command `remote-keybinds.js` already
-  sends for a remote-mapped physical key — which `RemoteInputState.SetCursor` already TTLs (250ms)
-  and `Keybinds.Poll()` already merges into the PAD cursor vector it feeds `TgpManualControl.SetPan`
-  whenever TGP holds SOI (see [PAD Cursor consolidation](#pad-cursor-consolidation-built) above).
-  This is the "Pan/tilt" bullet under [Remote control](#fit-with-noxmfds-existing-architecture)
-  above, reusing the *existing* command a page-local drag control already qualifies for, rather than
-  the new `tgp-pan.set` that bullet originally proposed for a remote *keybind role*.
-- **Math**: knob offset from the pad's center, divided by the pad's radius, clamped to the unit
-  CIRCLE (`Math.hypot(dx, dy) > 1` rescales both axes) rather than a unit square — a real joystick's
-  travel is circular, and clamping per-axis independently would let a diagonal drag report a
-  deflection magnitude greater than a straight one. Right/down are positive on both axes, matching
-  the screen-space convention `Keybinds.cs`'s own Cursor Left/Right/Up/Down already use before
-  their Y gets negated for elevation — no sign-flip needed between this control and that one.
-- **Sensitivity**: the clamped [-1,1] vector is scaled by `JOYSTICK_SENSITIVITY` (0.5) before it's
-  sent — full deflection sends 0.5, not 1.0 — because the raw 1:1 mapping turned the camera too
-  fast to aim precisely with a mouse/touch drag. Applied only to the SENT vector, not the knob's own
-  `translate()` (still the unscaled `dx * radius`), so the knob still tracks the pointer all the way
-  to the pad's edge — only the resulting turn rate is halved, not the control's own travel.
-  Client-side only, and specific to this control: `TgpManualControl`'s `PanSpeedDegPerSec`/
-  `TiltSpeedDegPerSec` (the actual deg/sec rate `_panInputX`/`_panInputY` drive) are shared with the
-  physical PAD Cursor keys/axis, already tuned separately — scaling those would have slowed those
-  down too.
-- **Response floor**: the clamped magnitude is reshaped by `JOYSTICK_MIN_OUTPUT` (0.15) before the
-  sensitivity scale above — direction is untouched, only the radial magnitude — so a small real
-  drag near the pad's center (worse mouse/finger precision there than a physical stick's travel)
-  doesn't scale down to an imperceptibly slow pan. Full deflection is unaffected (the curve is the
-  identity at magnitude 1), so the top-end rate `JOYSTICK_SENSITIVITY` sets stays exactly as tuned.
-- **Continuous while held**: a `setInterval` re-sends the last computed vector every 50ms while
-  dragging (comfortably under the 250ms TTL), the same keepalive cadence `remote-keybinds.js`
-  already uses for its own `cursor.set` sends — a `pointermove`-only send would let the camera stop
-  responding the moment the pointer stops moving while still held. Release sends an explicit
-  `{x:0,y:0}` immediately (`pointerup`/`pointercancel`) rather than waiting out the TTL, for a crisp
-  stop instead of up to 250ms of drift.
-- **Gating**: dimmed and `pointer-events: none` outside `.tgp-manual` (a real unit locked instead of
-  the manual camera) — functionally a no-op regardless, since `TgpManualControl.Tick()` returns
-  immediately whenever `ManualMode` is off, so the held vector this control sends is never read into
-  an actual pan — but a live-looking control that silently does nothing reads as broken.
-- **Layout**: fixed pixel size, not the panel-percentage scaling the stat overlay uses — a drag
-  target needs a stable minimum touch size regardless of how small the panel gets, unlike text that
-  can just shrink.
-- **Anchored to the screen, not the picture**: `#tgp-joystick` is a body-level sibling of
-  `.tgp-panel` in `tgp.html`, not a child of it, so its `bottom`/`right` offsets resolve against the
-  real screen instead of the letterboxed 3:2 picture box. A screen much taller than 3:2 (a wide
-  split pane) otherwise leaves the picture vertically centered with empty space below it, stranding
-  a panel-relative joystick mid-screen instead of down near the true bottom. `bottom: 16px` puts it
-  at the true screen bottom, the same edge inset the shell's own NAV item labels use on the sides;
-  `right: 100px` clears those labels' own translucent pills (`.tgp-scrim`, up to ~53px wide starting
-  16px in) — sharing their 16px inset would overlap `Z+`/`ZOOM`/`Z-`. The state-driven look/hide
-  rules (`.tgp-panel.tgp-manual`, `.tgp-panel.tgp-manual.tgp-joystick-hidden`) use the general
-  sibling combinator (`~`) instead of a descendant selector to still reach it.
-- A CSS gotcha worth remembering: a `transition` declared on a lower-specificity rule for a property
-  a higher-specificity rule also sets can end up never resolving to the override's value at all, in
-  at least one tested environment — dropping the transition (an instant opacity snap on the
-  `.tgp-manual` gate above) sidesteps it entirely rather than chasing the exact conditions that
-  trigger it.
-- **Colors**: white ring/knob at rest (`--no-white-dark` border, `--no-white-dim` knob fill,
-  `--no-white` knob border), amber (`--no-amber`) while actively dragging (`.dragging` class) — same
-  family/shade mapping the rest of the page's white-on-black look uses, so the control doesn't stand
-  out as its own color scheme. The pad's own translucent fill (`rgba(0, 0, 0, 0.6)`) matches the stat
-  overlay's own pill background (`.tgp-ov-stat`, `.tgp-ov-compass`) exactly, rather than an
-  independently-chosen alpha.
-- **Auto-hide on physical PAD Cursor input**: the joystick and the physical PAD Cursor keys/axes
-  both ultimately drive the same `TgpManualControl.SetPan` — leaving the joystick sitting on top
-  reads as broken the moment a HOTAS stick or bound key is what's actually moving the camera, so it
-  hides (`.tgp-joystick-hidden`) the instant something else is clearly doing that. Sticky, not a
-  live toggle: once hidden it stays hidden until the player deliberately asks for it back — tapping
-  the picture (`#tgp-img`'s own `pointerdown`), or reopening the page (this script re-runs fresh on
-  every navigation onto TGP, mfd.js/f35.js's own iframe/portal reload, so the hidden flag already
-  starts false there) — rather than flickering back the instant physical input pauses for a frame.
-  Requires forwarding the shell's own `'cursor'` broadcast to TGP too: `tgp` joins
-  `PAD_CURSOR_PAGES` in both `mfd.js` and `f35.js` (`src/web/README.md`'s "PAD cursor" section) even
-  though it draws no crosshair and doesn't use `pad-cursor.js` — it just wants the raw vector for
-  this one purpose. `joystickPointerId !== null` (an active local drag) always wins over the
-  broadcast, so dragging the knob never hides itself out from under the player mid-drag; a small
-  deadzone (`CURSOR_HIDE_DEADZONE = 0.05`) ignores stick noise.
-  <br>ponytail: the incoming vector is "physical PAD Cursor input, scoped to whichever page is
-  currently shell-focused" (the `PAD_CURSOR_PAGES` forward above), not literally "is the physical
-  input currently reaching `SetPan` server-side" (that also needs `TelemetryServer.IsTgpSoi`, a
-  separate native SOI concept this page has no visibility into). The two agree in the
-  overwhelmingly common case — viewing TGP while its camera holds native SOI, which manual mode's
-  own `Engage()` already arranges via `ClaimNativeTgpSoi()` — and only disagree in an edge case (SOI
-  Next/Prev tabbed away from the camera while TGP is still the page on screen), where the worst
-  outcome is a slightly early/late hide of a control the player can always tap straight back.
-  Upgrade path if that ever proves annoying in practice: have the server-side `'tgp'` message carry
-  an explicit "physical input is currently steering this camera" flag instead of inferring it
-  client-side from page focus.
+- **A displacement, not a rate.** `tgp.drag { x, y }` carries how far the pointer moved since the last
+  step. `cursor.set`'s held rate would overshoot, because the feed the pilot is watching runs behind
+  the camera, and it only reaches the camera while TGP holds SOI. A displacement ends on the right
+  spot however late the picture is, needs no SOI, and leaves nothing turning if the page goes away
+  mid-drag, so it needs no keepalive or TTL.
+- **Units**: picture heights, right/down positive. The camera's vertical FOV spans exactly the
+  picture's height, so `TgpManualAimMath.DragOffset` turns a drag into an angle by multiplying by the
+  current FOV, and the page never needs to know the zoom. The page measures the letterboxed picture,
+  not the panel.
+- **World axes**: Area Track stores its aim aircraft-local, but the picture's up is world up
+  (`LookRotation(_panDir, Vector3.up)`). The drag turns in world azimuth/elevation and converts back,
+  so the scene follows the pointer with the aircraft banked. The azimuth part is divided by
+  cos(elevation), bounded at `MaxElevationDeg`.
+- **Point Track**: a drag moves the same nudge offset Pan/Tilt does. The steps are discrete, so
+  `Tick()` treats 0.25 s without one as the release and redesignates then.
+- **Sending**: movement is summed and posted at most every 40 ms, with the remainder sent on release.
+- **PAD cursor forwarding**: `tgp` is not in `PAD_CURSOR_PAGES`. The page has nothing to do with the
+  vector; the plugin steers the camera from it directly.
+
+Needs an in-game check: the scene stays under the pointer at minimum and maximum zoom, with the
+aircraft level and banked, in LOW and in MID/HIGH resolution; dragging while Point Track is locked
+redesignates on release; dragging works from a second device while another display holds SOI.
 
 ## Native-lock CLR/IR override (built)
 

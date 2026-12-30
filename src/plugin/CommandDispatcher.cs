@@ -80,8 +80,8 @@ namespace NOXMFD
                                 // soi.page / soi.include : which of that instance's surfaces (pane index)
                                 // wpt.reorder-waypoint : the "to" index
         public float  hz;      // rates.set : desired rate in Hz (group picks which — "fast" | "contact" | "tgp")
-        public float  x;       // cursor.set : live cursor velocity X [-1,1]
-        public float  y;       // cursor.set : live cursor velocity Y [-1,1]
+        public float  x;       // cursor.set : live cursor velocity X [-1,1]; tgp.drag : pointer movement in picture heights
+        public float  y;       // cursor.set : live cursor velocity Y [-1,1]; tgp.drag : same, down positive
         public string peer;    // sqd.invite / sqd.relinquish / sqd.accept / sqd.decline / sqd.kick /
                                // td.cell / td.column / td.designate : a SteamID64,
                                // as text — a string, not a long, because a 17-digit SteamID64 exceeds
@@ -227,6 +227,8 @@ namespace NOXMFD
                 { "tgp.manual-reset", e => TgpManualControl.Reset() },
                 // MAP map/grid slew (issue #103): wx/wz is the ground point to look at.
                 { "tgp.slew",         e => TgpManualControl.SlewTo(e.wx, e.wz) },
+                // Dragging the picture on the TGP page: x/y is the movement since the last one.
+                { "tgp.drag",         e => TgpManualControl.Drag(ClampUnit(e.x), ClampUnit(e.y)) },
                 // TGP page's own Z+/Z- bezel buttons — discrete magnification LEVELS, one jump per
                 // command, not the physical Cursor Zoom In/Out keybind's own continuous held rate
                 // (tgp.zoom.set below is still that rate, kept for the keybind). The page itself

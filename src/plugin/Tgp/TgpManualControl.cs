@@ -114,6 +114,8 @@ namespace NOXMFD
         private static GlobalPosition _trackedPoint;
         private static Vector3        _pointTrackBaseline = Vector3.forward;
         private static float          _pointTrackOffsetAz, _pointTrackOffsetEl;
+        private const float           DragHoldSec = 0.25f;     // a drag arrives as separate steps; this long without one counts as released
+        private static float          _dragHoldLeft;
         private static bool           _wasNudgingPointTrack;   // true on a tick where nudge input was above threshold — redesignate fires the tick AFTER this drops back to false
 
         // Throttled diagnostic log (docs/tgp-manual-control.md testing) — az/el/FOV/Point Track
@@ -128,6 +130,35 @@ namespace NOXMFD
         {
             _panInputX = Mathf.Clamp(x, -1f, 1f);
             _panInputY = Mathf.Clamp(y, -1f, 1f);
+        }
+
+        // One step of dragging the picture on the TGP page (docs/tgp-manual-control.md's "Drag to point"):
+        // dx/dy are how far the pointer moved, in picture heights, right/down positive. A displacement
+        // rather than SetPan's held rate, applied once per call, so it needs no SOI and nothing keeps
+        // turning if the page goes away mid-drag. While Point Track is locked it moves the nudge offset,
+        // and Tick() redesignates once the steps stop.
+        internal static void Drag(float dx, float dy)
+        {
+            // A non-finite step would stick in the aim until the next reset.
+            if (!ManualMode || !float.IsFinite(dx) || !float.IsFinite(dy)) return;
+            GameManager.GetLocalAircraft(out Aircraft ac);
+            if (ac == null) return;
+
+            Vector3 dir = _pointTrackActive ? _panDir : ac.transform.TransformDirection(_localPanDir).normalized;
+            (float az, float el) = ToAzimuthElevation(dir);
+            (float dAz, float dEl) = TgpManualAimMath.DragOffset(dx, dy, _desiredFov, el, MaxElevationDeg);
+            if (_pointTrackActive)
+            {
+                _pointTrackOffsetAz += dAz;
+                _pointTrackOffsetEl = Mathf.Clamp(_pointTrackOffsetEl + dEl, -MaxElevationDeg, MaxElevationDeg);
+                _dragHoldLeft = DragHoldSec;
+                return;
+            }
+            // Turned in world axes, then stored aircraft-local: the picture's own up is world up
+            // (Tick()'s LookRotation), so turning in the aircraft's axes would send the scene off
+            // diagonally from the pointer whenever the aircraft is banked.
+            dir = FromAzimuthElevation(az + dAz, Mathf.Clamp(el + dEl, -MaxElevationDeg, MaxElevationDeg));
+            _localPanDir = ac.transform.InverseTransformDirection(dir).normalized;
         }
 
         // dir: +1 = zoom in (narrower FOV), -1 = zoom out. Mirrors the remote fire.set shape
@@ -304,6 +335,7 @@ namespace NOXMFD
             _pointTrackActive = true;
             _pointTrackBaseline = dir;
             _pointTrackOffsetAz = _pointTrackOffsetEl = 0f;
+            _dragHoldLeft = 0f;
             _wasNudgingPointTrack = false;
         }
 
@@ -492,7 +524,9 @@ namespace NOXMFD
             // not one field both fight over. See the field comment for why that decoupling matters.
             if (_pointTrackActive)
             {
-                bool nudging = Mathf.Abs(_panInputX) > PointTrackNudgeThreshold || Mathf.Abs(_panInputY) > PointTrackNudgeThreshold;
+                bool panning = Mathf.Abs(_panInputX) > PointTrackNudgeThreshold || Mathf.Abs(_panInputY) > PointTrackNudgeThreshold;
+                bool nudging = panning || _dragHoldLeft > 0f;   // Drag() has already moved the offset itself
+                _dragHoldLeft = Mathf.Max(0f, _dragHoldLeft - dt);
 
                 // Baseline: DIRECT toward the locked point every tick, unconditionally, matching
                 // the game's own AimCamera() (a plain Quaternion.LookRotation at the target, no
@@ -503,7 +537,7 @@ namespace NOXMFD
                 Vector3 toPoint = _trackedPoint.ToLocalPosition() - mount.position;
                 if (toPoint.sqrMagnitude > 0.0001f) _pointTrackBaseline = toPoint.normalized;
 
-                if (nudging)
+                if (panning)
                 {
                     // Zoom-scaled (see ZoomScale) so the offset itself doesn't feel twitchy at
                     // high zoom — this is the "user-driven slew" case ZoomScale is actually for.
@@ -511,7 +545,7 @@ namespace NOXMFD
                     _pointTrackOffsetAz += _panInputX * PanSpeedDegPerSec * scale * dt;
                     _pointTrackOffsetEl = Mathf.Clamp(_pointTrackOffsetEl + _panInputY * TiltSpeedDegPerSec * scale * dt, -MaxElevationDeg, MaxElevationDeg);
                 }
-                else if (_wasNudgingPointTrack)
+                else if (!nudging && _wasNudgingPointTrack)
                 {
                     // Just released — commit exactly one fresh raycast along the current combined
                     // aim (baseline+offset, i.e. _panDir as of last tick), not one every tick

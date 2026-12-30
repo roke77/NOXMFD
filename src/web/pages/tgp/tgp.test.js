@@ -28,8 +28,6 @@ class Element {
   addEventListener(type, cb) { this.listeners[type] = cb; }
   appendChild(child) { this.children.push(child); }
   replaceChildren(...children) { this.children = children; }
-  // Fixed rect for the joystick tests below: center (140,140), radius 40.
-  getBoundingClientRect() { return { left: 100, top: 100, width: 80, height: 80 }; }
   setPointerCapture() {}
   hasPointerCapture() { return false; }
   removeAttribute(name) { delete this[name]; }
@@ -39,7 +37,7 @@ const ids = [
   'tgp-panel', 'tgp-img', 'tgp-overlay', 'tgp-ov-type', 'tgp-ov-pilot', 'tgp-ov-rng',
   'tgp-ov-alt', 'tgp-ov-spd', 'tgp-ov-hdg', 'tgp-ov-relalt', 'tgp-ov-relspd',
   'tgp-ov-needle', 'tgp-ov-bearing', 'tgp-ov-grid', 'tgp-ov-mode', 'tgp-ov-mag',
-  'tgp-ov-boxes', 'tgp-joystick', 'tgp-joystick-knob', 'tgp-laser-fail',
+  'tgp-ov-boxes', 'tgp-laser-fail',
 ];
 const elements = Object.fromEntries(ids.map((id) => [id, new Element(id)]));
 const listeners = {};
@@ -60,13 +58,14 @@ global.ResizeObserver = class {
   disconnect() { observing = false; }
 };
 
-// Fakes for the on-screen joystick's outbound command + keepalive timer, so the drag math below
-// runs without a real network call or a real timer left running past this script's exit.
+// Fakes for the drag's outbound command + send timer, so the drag tests below run without a real
+// network call or a real wait.
 const commandLog = [];
 global.sendCommand = function (cmd, args) { commandLog.push({ cmd, args }); return { catch() {} }; };
-let activeIntervalFn = null;
-global.setInterval = function (fn) { activeIntervalFn = fn; return 1; };
-global.clearInterval = function () { activeIntervalFn = null; };
+let timerFn = null;
+global.setTimeout = function (fn) { timerFn = fn; return 1; };
+global.clearTimeout = function () { timerFn = null; };
+function fireTimer() { const fn = timerFn; timerFn = null; fn(); }
 
 const tgp = require('./tgp.js');
 
@@ -146,100 +145,74 @@ listeners.message({ data: { mfd: true, type: 'orient', orientation: 'portrait' }
 assert.ok(document.body.classList.contains('portrait'), 'portrait orientation should be reflected on body');
 assert.ok(!document.body.classList.contains('landscape'), 'portrait orientation should clear landscape');
 
-// On-screen joystick (manual camera pan/tilt) — exercised directly through the registered pointer
-// listeners, since this fake DOM has no real event dispatch. Element's fixed rect above puts the
-// pad's center at (140,140) with radius 40.
-const pad = elements['tgp-joystick'];
+// Drag to point (docs/tgp-manual-control.md) — exercised through the registered pointer listeners,
+// since this fake DOM has no real event dispatch. The fake panel and image are both 300x200, so the
+// picture is 200px high.
+const panel = elements['tgp-panel'];
+const at = (pointerId, clientX, clientY, button = 0) => ({ pointerId, clientX, clientY, button });
+const setManual = (on) => listeners.message({ data: { mfd: true, type: 'tgp', active: true, manual: on } });
 
-pad.listeners.pointerdown({ pointerId: 1, clientX: 140, clientY: 140 });
-assert.strictEqual(commandLog.length, 1, 'pointerdown sends one cursor.set');
-assert.deepStrictEqual(commandLog[0], { cmd: 'cursor.set', args: { x: 0, y: 0 } }, 'dead center is (0,0)');
-assert.ok(activeIntervalFn, 'pointerdown starts the keepalive interval');
+panel.listeners.pointerdown(at(1, 100, 100));
+panel.listeners.pointermove(at(1, 150, 100));
+assert.strictEqual(timerFn, null, 'outside manual mode a drag does nothing');
 
-pad.listeners.pointermove({ pointerId: 1, clientX: 160, clientY: 140 });
-// Raw magnitude 0.5 is floored/reshaped to 0.15 + 0.85*0.5 = 0.575 (JOYSTICK_MIN_OUTPUT's curve)
-// before JOYSTICK_SENSITIVITY halves it to 0.2875 — right is positive, matching Keybinds.cs's own
-// screen-space convention.
-assert.strictEqual(commandLog[1].cmd, 'cursor.set');
-assert.ok(Math.abs(commandLog[1].args.x - 0.2875) < 1e-9 && commandLog[1].args.y === 0,
-  'half-radius right-only drag is shaped to (0.575, 0) pre-sensitivity, halved to (0.2875, 0)');
+setManual(true);
+panel.listeners.pointerdown(at(1, 100, 100, 2));
+assert.ok(!panel.classList.contains('dragging'), 'only the left button drags');
 
-// A tiny nudge near center must still produce a visibly nonzero, near-floor pan rate rather than
-// reading as dead — the whole point of JOYSTICK_MIN_OUTPUT.
-pad.listeners.pointermove({ pointerId: 1, clientX: 141, clientY: 140 });   // dx = 1/40 = 0.025
-const tinyNudge = commandLog[commandLog.length - 1].args;
-assert.ok(tinyNudge.x > 0, 'a tiny nudge off-center must send a nonzero value, not a dead zero');
-const expectedFloor = (0.15 + 0.85 * 0.025) * 0.5;
-assert.ok(Math.abs(tinyNudge.x - expectedFloor) < 1e-9,
-  'a tiny nudge is floored close to JOYSTICK_MIN_OUTPUT * JOYSTICK_SENSITIVITY, not scaled all the way down to ~0');
+panel.listeners.pointerdown(at(1, 100, 100));
+assert.ok(panel.classList.contains('dragging'));
+assert.strictEqual(commandLog.length, 0, 'a press without movement sends nothing');
+panel.listeners.pointermove(at(1, 110, 100));
+panel.listeners.pointermove(at(1, 120, 90));
+assert.strictEqual(commandLog.length, 0, 'movement is summed until the timer fires');
+fireTimer();
+assert.deepStrictEqual(commandLog, [{ cmd: 'tgp.drag', args: { x: 0.1, y: -0.05 } }],
+  'movement is sent in picture heights, right/down positive');
 
-// Diagonal overshoot clamps to the unit CIRCLE, not a unit square: dx=dy=1.5x the radius has
-// magnitude 1.5*sqrt(2) before clamping, so both components land at 1/sqrt(2) pre-sensitivity, not 1;
-// JOYSTICK_SENSITIVITY (0.5) then halves that again.
-pad.listeners.pointermove({ pointerId: 1, clientX: 200, clientY: 200 });
-const overshoot = commandLog[3].args;
-assert.ok(Math.abs(overshoot.x - Math.SQRT1_2 / 2) < 1e-9 && Math.abs(overshoot.y - Math.SQRT1_2 / 2) < 1e-9,
-  'diagonal overshoot clamps each axis to 1/sqrt(2) pre-sensitivity, halved to 1/(2*sqrt(2))');
-assert.ok(Math.abs(Math.hypot(overshoot.x, overshoot.y) - 0.5) < 1e-9, 'clamped-and-scaled magnitude is exactly 0.5');
+panel.listeners.pointerdown(at(2, 0, 0));
+panel.listeners.pointermove(at(2, 50, 50));
+panel.listeners.pointerup(at(2, 50, 50));
+assert.strictEqual(timerFn, null, 'a second finger neither moves the camera nor ends the drag');
 
-// A second pointer id must not hijack an in-progress drag (one at a time).
-pad.listeners.pointerdown({ pointerId: 2, clientX: 100, clientY: 100 });
-pad.listeners.pointermove({ pointerId: 2, clientX: 100, clientY: 100 });
-assert.strictEqual(commandLog.length, 4, 'a second pointer id while dragging is ignored entirely');
+panel.listeners.pointermove(at(1, 120, 110));
+panel.listeners.pointerup(at(1, 120, 110));
+assert.deepStrictEqual(commandLog.at(-1).args, { x: 0, y: 0.1 }, 'release sends the last unsent movement');
+assert.strictEqual(commandLog.length, 2);
+assert.strictEqual(timerFn, null, 'release clears the send timer');
+assert.ok(!panel.classList.contains('dragging'));
 
-pad.listeners.pointerup({ pointerId: 1, clientX: 200, clientY: 200 });
-assert.deepStrictEqual(commandLog[4], { cmd: 'cursor.set', args: { x: 0, y: 0 } }, 'release resets to center');
-assert.strictEqual(activeIntervalFn, null, 'release clears the keepalive interval');
+// A panel taller than the picture letterboxes it: the scale is the picture's height, not the panel's.
+panel.clientHeight = 400;
+panel.listeners.pointerdown(at(3, 0, 0));
+panel.listeners.pointermove(at(3, 0, 50));
+fireTimer();
+assert.deepStrictEqual(commandLog.at(-1).args, { x: 0, y: 0.25 }, 'letterbox bars do not change the scale');
+panel.clientHeight = 200;
 
-// Auto-hide on physical PAD Cursor input — mfd.js/f35.js forward this as {action:'cursor', x, y}
-// while TGP is the shell-focused page (docs/tgp-manual-control.md's "On-screen joystick").
-listeners.message({ data: { mfd: true, action: 'cursor', x: 0.01, y: 0.01 } });
-assert.ok(!elements['tgp-panel'].classList.contains('tgp-joystick-hidden'),
-  'a magnitude under the deadzone does not hide the joystick');
+setManual(false);
+assert.ok(!panel.classList.contains('dragging'), 'manual mode ending ends the drag');
 
-listeners.message({ data: { mfd: true, action: 'cursor', x: 0.2, y: 0 } });
-assert.ok(elements['tgp-panel'].classList.contains('tgp-joystick-hidden'),
-  'nonzero physical cursor input past the deadzone hides the joystick');
-
-listeners.message({ data: { mfd: true, action: 'cursor', x: 0, y: 0 } });
-assert.ok(elements['tgp-panel'].classList.contains('tgp-joystick-hidden'),
-  'hidden is sticky — it does not come back just because physical input stopped');
-
-elements['tgp-img'].listeners.pointerdown({});
-assert.ok(!elements['tgp-panel'].classList.contains('tgp-joystick-hidden'),
-  'tapping the picture explicitly reveals it again');
-
-// While the player is actively dragging the joystick itself, its own remote-merged vector rides
-// back on the same 'cursor' broadcast — must never hide the control out from under them mid-drag.
-pad.listeners.pointerdown({ pointerId: 3, clientX: 160, clientY: 140 });
-listeners.message({ data: { mfd: true, action: 'cursor', x: 0.5, y: 0 } });
-assert.ok(!elements['tgp-panel'].classList.contains('tgp-joystick-hidden'),
-  'a cursor update while locally dragging must not hide the joystick mid-drag');
-pad.listeners.pointerup({ pointerId: 3, clientX: 160, clientY: 140 });
-
-listeners.message({ data: { mfd: true, action: 'cursor', x: 0.3, y: 0 } });
-assert.ok(elements['tgp-panel'].classList.contains('tgp-joystick-hidden'),
-  'physical input after releasing our own drag hides the joystick again');
-
-pad.listeners.pointerdown({ pointerId: 4, clientX: 160, clientY: 140 });
+setManual(true);
+panel.listeners.pointerdown(at(4, 0, 0));
 elements['tgp-img'].listeners.error();
 listeners.pagehide();
 assert.strictEqual(observing, false);
-assert.strictEqual(activeIntervalFn, null);
+assert.strictEqual(timerFn, null);
 assert.strictEqual(elements['tgp-img'].src, undefined);
-assert.deepStrictEqual(commandLog.at(-1).args, { x: 0, y: 0 });
-const stoppedCommands = commandLog.length;
+assert.ok(!panel.classList.contains('dragging'), 'teardown ends the drag');
 listeners.pagehide();
-pad.listeners.pointerdown({ pointerId: 5, clientX: 160, clientY: 140 });
-listeners.message({ data: { mfd: true, type: 'tgp', active: true } });
-assert.strictEqual(commandLog.length, stoppedCommands, 'teardown is idempotent and blocks new input');
+panel.listeners.pointerdown(at(5, 0, 0));
+panel.listeners.pointermove(at(5, 50, 0));
+assert.strictEqual(timerFn, null, 'teardown is idempotent and blocks new input');
 listeners.pageshow({ persisted: true });
 assert.strictEqual(observing, true);
 assert.strictEqual(elements['tgp-img'].src, '/tgp.mjpg');
-assert.strictEqual(activeIntervalFn, null, 'restoration never resumes held input');
-pad.listeners.pointerdown({ pointerId: 6, clientX: 160, clientY: 140 });
+panel.listeners.pointermove(at(4, 50, 0));
+assert.strictEqual(timerFn, null, 'restoration never resumes a drag');
+panel.listeners.pointerdown(at(6, 0, 0));
 listeners.blur();
-assert.strictEqual(activeIntervalFn, null, 'focus loss releases input');
+assert.ok(!panel.classList.contains('dragging'), 'focus loss ends the drag');
 
 // Battle damage (docs/battle-damage.md): laser designator lost alone → the feed keeps running, the
 // standalone tag shows and [LASE] reads [LASER FAIL]; camera lost → the TGP FAIL screen instead.
