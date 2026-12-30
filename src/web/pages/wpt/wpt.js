@@ -3,7 +3,7 @@
 // authoritative in the plugin (RouteStore.cs): each WaypointsStore mutator is a POST /command that
 // resolves once the plugin's state has been polled back, so callers chain .then(render).
 // WptRoute/WaypointsStore are classic <script> globals (wpt.html), loaded before this module.
-import { gridLabel, gridToWorld } from '/assets/services/telemetry-source.js';
+import { gridLabel, gridToWorld, GRID_REF } from '/assets/services/telemetry-source.js';
 import { createPadCursor } from '/assets/services/pad-cursor.js';
 
 if (window.parent !== window) {
@@ -374,7 +374,7 @@ function mapMeta() { return mapinfo.ox == null || mapinfo.w == null ? null : { o
 function parsedGrid() {
   const text = $('wpt-grid-input').value.trim();
   if (!text) return { state: 'empty' };
-  if (!/^[a-z]{2}\d{2}$/i.test(text)) return { state: 'bad', why: 'not a grid' };
+  if (!GRID_REF.test(text)) return { state: 'bad', why: 'not a grid' };
   const meta = mapMeta();
   if (!meta) return { state: 'bad', why: 'needs a mission' };
   const at = gridToWorld(text, meta);
@@ -384,7 +384,7 @@ function parsedGrid() {
 function updateGridHint() {
   const g = parsedGrid(), hint = $('wpt-grid-hint'), input = $('wpt-grid-input');
   const count = (WaypointsStore.load().steerPoints || []).length;
-  hint.textContent = g.state === 'empty' ? 'two letters, two digits' : g.state === 'ok' ? 'adds STP' + (count + 1) + ' at ' + g.label.toUpperCase() : g.why;
+  hint.textContent = g.state === 'empty' ? 'two letters, then the digits' : g.state === 'ok' ? 'adds STP' + (count + 1) + ' at ' + g.label.toUpperCase() : g.why;
   hint.className = 'wpt-entry-hint' + (g.state === 'ok' ? ' ok' : g.state === 'bad' ? ' bad' : '');
   input.classList.toggle('bad', g.state === 'bad');
   $('wpt-grid-add').disabled = g.state !== 'ok';

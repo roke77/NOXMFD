@@ -2,7 +2,7 @@
 // interactions. The telemetry transport + the derive-and-broadcast "provider" role live in
 // TelemetrySource (telemetry-source.js); this file instantiates it and renders the frames it
 // hands back. See src/web/README.md for why MAP is the telemetry tap.
-import { TelemetrySource, gridLabel, gridToWorld, gridEntryRange } from '/assets/services/telemetry-source.js';
+import { TelemetrySource, gridLabel, gridToWorld, gridEntryRange, gridEastingPrefix } from '/assets/services/telemetry-source.js';
 import { createPadCursor } from '/assets/services/pad-cursor.js';
 
 let viewActive = true;
@@ -1520,9 +1520,10 @@ function slewToCursor() {
   if (w) slewTo(w);
 }
 
-// Keypad. The entry is two letters then two digits ("Ig69") and shows one tile set at a time: the
-// map's own major letters, then A-J (the minor letter), then digits, so a tile that can't extend
-// the entry into something on the map is never offered. The buffer is always a valid prefix.
+// Keypad. The entry is two letters then two or three digits ("Ig69", "Gd104") and shows one tile
+// set at a time: the map's own major letters, then A-J (the minor letter), then digits, so a tile
+// that can't extend the entry into something on the map is never offered. The buffer is always a
+// valid prefix.
 let slewBuf = '';
 function slewText() { return slewBuf.slice(0, 1).toUpperCase() + slewBuf.slice(1, 2).toLowerCase() + slewBuf.slice(2); }
 function slewTile(label, key, disabled) {
@@ -1536,7 +1537,9 @@ function slewTile(label, key, disabled) {
 }
 function renderSlewPad(err) {
   const range = gridEntryRange(mapMeta);
-  slewDisp.textContent = (slewText() + '____').slice(0, 4).split('').join(' ');
+  // A fifth blank only where a third digit leads somewhere; ENTER already takes the two-digit square.
+  const slots = slewBuf.length > 4 || (slewBuf.length === 4 && gridEastingPrefix(slewBuf.slice(2) + '1', mapMeta)) ? 5 : 4;
+  slewDisp.textContent = (slewText() + '_____').slice(0, slots).split('').join(' ');
   slewDisp.classList.toggle('bad', !!err);
   slewErr.textContent = err || '';
   slewKeys.textContent = '';
@@ -1556,12 +1559,7 @@ function renderSlewPad(err) {
   }
   document.getElementById('slew-enter').disabled = step < 4;
 }
-// The first digit is bounded by the map's width; the last is free.
-function slewDigitOk(d) {
-  if (slewBuf.length !== 2) return true;
-  const range = gridEntryRange(mapMeta);
-  return Number(d) >= range.x[0] && Number(d) <= range.x[1];
-}
+function slewDigitOk(d) { return gridEastingPrefix(slewBuf.slice(2) + d, mapMeta); }
 function slewPadOpen() { return !slewPad.hidden; }
 // A second open while the keypad is up is a no-op, so a repeated keybind press keeps the entry.
 function openSlewPad() {
@@ -1585,7 +1583,7 @@ function slewPadKey(k) {
   const letter = k.charCodeAt(0) - 65;
   const ok = step === 0 ? letter >= range.z[0] && letter <= range.z[1]
            : step === 1 ? letter >= 0 && letter <= 9
-           : step < 4 && /^\d$/.test(k) && slewDigitOk(k);
+           : /^\d$/.test(k) && slewDigitOk(k);
   if (ok) { slewBuf += k; renderSlewPad(); }
 }
 document.getElementById('slew-cancel').addEventListener('click', function() { slewPadKey('X'); });

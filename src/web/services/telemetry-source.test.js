@@ -17,7 +17,7 @@
 const assert = require('assert');
 
 (async () => {
-  const { TelemetrySource, gridLabel, gridToWorld, gridEntryRange } = await import('./telemetry-source.js');
+  const { TelemetrySource, gridLabel, gridToWorld, gridEntryRange, gridEastingPrefix } = await import('./telemetry-source.js');
 
   // ── gridLabel ───────────────────────────────────────────────────────────────────────
   // Reproduces the game's own grid label from world coords, and is read in two places (the MAP
@@ -71,6 +71,19 @@ const assert = require('assert');
     assert.deepStrictEqual(gridEntryRange({ w: 100000, h: 300000, ox: 50000, oy: 150000 }).z, [0, 25],
       'letters cap at Z');
     assert.strictEqual(gridEntryRange(null), null);
+
+    // Past 100 km the easting has three digits, so every square the map labels must be enterable.
+    const wide = { w: 81920, h: 81920, ox: 80000, oy: 80000 };
+    for (let x = -40500; x < 40960; x += 1000) {
+      const label = gridLabel(x, 0, wide), at = gridToWorld(label, wide);
+      assert.ok(at && gridLabel(at.x, at.z, wide) === label, label + ' should round-trip');
+      for (let n = 1; n <= label.length - 2; n++) assert.ok(gridEastingPrefix(label.slice(2, 2 + n), wide), label);
+    }
+    assert.strictEqual(gridToWorld('Ia040', wide), null, 'a padded third digit is not a reference');
+    assert.strictEqual(gridEastingPrefix('2', wide), false, 'no easting on this map starts with 2');
+    assert.strictEqual(gridEastingPrefix('104', wide), true);
+    assert.strictEqual(gridEastingPrefix('1040', wide), false, 'no fourth digit');
+    assert.strictEqual(gridEastingPrefix('104', meta), false, 'a 100 km map stops at two digits');
 
     // The label range this scheme supports: majZ indexes from 'A', so it stays alphabetic while the
     // map is under ~260km tall. Pinned so a bigger map fails here rather than rendering '[c87'

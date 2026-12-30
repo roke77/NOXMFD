@@ -39,25 +39,35 @@ export function gridLabel(wx, wz, meta) {
   return vert + `${majX}${minX}`;
 }
 
+// The easting is the kilometre number padded to two digits, so it takes a third past 100 km ("Gd104").
+export const GRID_REF = /^([a-z])([a-z])(\d\d|[1-9]\d\d)$/i;
+
 // Inverse of gridLabel: the world centre {x, z} of a grid square like "Ig69" (case-insensitive), or
 // null when the text isn't a grid reference or the square lies outside the map.
 export function gridToWorld(text, meta) {
-  const m = meta && /^([a-z])([a-z])(\d)(\d)$/i.exec(String(text).trim());
+  const m = meta && GRID_REF.exec(String(text).trim());
   if (!m) return null;
   const vz = ((m[1].toUpperCase().charCodeAt(0) - 65) * 10 + (m[2].toLowerCase().charCodeAt(0) - 97)) * 1000 + 500;
-  const vx = (Number(m[3]) * 10 + Number(m[4])) * 1000 + 500;
+  const vx = Number(m[3]) * 1000 + 500;
   const x = vx - meta.ox, z = meta.oy - vz;
   return Math.abs(x) <= meta.w / 2 && Math.abs(z) <= meta.h / 2 ? { x, z } : null;
 }
 
 // The major grid indices a map spans, {z: [min, max], x: [min, max]} — z is the first letter of a
-// grid reference (A = 0, capped at Z), x its first digit. Bounds the keypad's first two tiles sets.
+// grid reference (A = 0, capped at Z), x its easting without the last digit. Bounds the keypad's tiles.
 export function gridEntryRange(meta) {
   if (!meta) return null;
   const idx = (lo, hi) => [Math.max(0, Math.floor(lo / 10000)), Math.floor((hi - 1) / 10000)];
   const z = idx(meta.oy - meta.h / 2, meta.oy + meta.h / 2), x = idx(meta.ox - meta.w / 2, meta.ox + meta.w / 2);
   z[1] = Math.min(z[1], 25);
   return { z, x };
+}
+
+// Whether `digits` starts an easting on this map: the keypad offers only digits that lead somewhere.
+export function gridEastingPrefix(digits, meta) {
+  const { x } = gridEntryRange(meta);
+  for (let e = x[0] * 10; e <= x[1] * 10 + 9; e++) if (String(e).padStart(2, '0').startsWith(digits)) return true;
+  return false;
 }
 
 // AKF advanced kill feed (docs/akf-page.md) default/reset shape — shared by the mission-present

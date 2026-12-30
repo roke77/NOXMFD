@@ -65,7 +65,7 @@ Points the [TGP](tgp.md) at a spot on the map. The pod turns manual control on i
 - **SLEW** (bezel key) arms the map: the label flashes between its normal colour and bordered amber, and the next click, tap or
   Cursor Select slews. Tap SLEW again to cancel.
 - **Hold SLEW**, or press **TGP Slew Grid Entry** (keybind), to open a keypad. Enter a grid
-  reference such as `Ig69` (two letters, then two digits) and press ENTER to look at the centre of
+  reference such as `Ig69` (two letters, then two digits, or three past 100 km) and press ENTER to look at the centre of
   that square. The keypad shows the letters your map actually has, then A-J, then digits, and BACKSPACE
   steps back. An incomplete or off-map entry turns red and leaves the pod where it is. It takes the
   PAD cursor, mouse, touch or the keyboard, and pressing the keybind again while it is open changes nothing.
