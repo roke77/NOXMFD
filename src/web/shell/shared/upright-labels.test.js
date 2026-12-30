@@ -10,7 +10,7 @@ const path = require('path');
 const { CLASSIC_FULL, F35 } = require('./layout-pages.js');
 
 // Pictures and lists with room for a horizontal label, plus the MAIN and EXT menus.
-const HORIZONTAL = ['main', 'ext', 'map', 'mapcfg', 'tgp', 'tgpcfg', 'rwr', 'rdr', 'hsd', 'wpn', 'doc'];
+const HORIZONTAL = ['main', 'ext', 'map', 'tgp', 'rwr', 'rdr', 'hsd', 'wpn'];
 
 const read = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
 const pick = (src, re, what) => { const m = src.match(re); assert.ok(m, `${what} not found`); return m[1]; };

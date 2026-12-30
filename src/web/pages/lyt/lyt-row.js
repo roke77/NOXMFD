@@ -92,9 +92,18 @@
     });
   }
 
+  // Deleting a layout moves the ones below it up a slot, which is what Layout N keys follow.
+  function askDelete(name, pos, count) {
+    const moves = pos < count && pos <= LytSlots.SLOT_COUNT;
+    return ConfirmDialog.ask({
+      title: 'DELETE ' + name + '?', ok: 'DELETE',
+      text: moves ? 'The layouts below it move up one slot, so their Layout keys load a different layout.' : '',
+    });
+  }
+
   // A saved layout with its controls: the slot's key box, edit, delete and LOAD. h.onLoad(row) runs
-  // on LOAD; h.changed() after an edit or delete has been sent.
-  function buildSaved(row, h) {
+  // on LOAD; h.changed() after an edit or delete has been sent. `count` is how many layouts are saved.
+  function buildSaved(row, count, h) {
     const load = el('button', 'lyt-load', 'LOAD');
     load.type = 'button';
     load.addEventListener('click', function () { h.onLoad(row); });
@@ -103,7 +112,9 @@
       row.slot == null ? el('span', 'lyt-noslot', 'NO KEY SLOT') : LayoutKeybinds.slotBox(row.slot, 'SET KEY'),
       iconButton('✎', 'Edit ' + row.name, function () { edit(row, h.changed); }),
       iconButton('×', 'Delete ' + row.name, function () {
-        LayoutStore.remove(row.id).then(h.changed).catch(LayoutStore.warn('delete'));
+        askDelete(row.name, row.pos, count).then(function (yes) {
+          if (yes) LayoutStore.remove(row.id).then(h.changed).catch(LayoutStore.warn('delete'));
+        });
       }, 'danger'),
       load,
     ]);
@@ -112,9 +123,9 @@
   // The SAVED section's rows: every saved layout, then empty slots up to the five that have keys.
   function renderList(ol, layouts, h) {
     ol.textContent = '';
-    LytSlots.describeLayouts(layouts).forEach(function (row) { ol.appendChild(buildSaved(row, h)); });
+    LytSlots.describeLayouts(layouts).forEach(function (row) { ol.appendChild(buildSaved(row, layouts.length, h)); });
     for (let n = layouts.length + 1; n <= LytSlots.SLOT_COUNT; n++) ol.appendChild(buildEmpty(n));
   }
 
-  root.LytRow = { build: build, thumb: thumb, buildEmpty: buildEmpty, renderList: renderList };
+  root.LytRow = { build: build, thumb: thumb, buildEmpty: buildEmpty, renderList: renderList, askDelete: askDelete };
 })(typeof self !== 'undefined' ? self : this);

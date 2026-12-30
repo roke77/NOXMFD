@@ -36,6 +36,12 @@ generic index-into-12 sweep in `showPage`) and F-35's glass (`itemsFor`'s generi
 fallback, 12-slot `edge` grid) needed **no** equivalent change for that group — both already place
 an arbitrary-length list generically, and 7 comfortably fits without special-casing.
 
+**Update: DOC now carries the switch too**, with DOC marked, so every mission-data page has the same
+keys in the same places. `NAV.doc` holds it, and `NavModel.DOC_IMAGE_KEYS` (INDX/PREV/NEXT) joins it
+while an image is open: after DOC in full view and on the F-35, in place of the switch in a CLASSIC
+split pane, whose switch is already paged with keys that read PREV and NEXT. The two paragraphs
+below describe the first version, which showed MAIN and MD only.
+
 **DOC's own nav is deliberately NOT the switch mirrored back.** Once actually on DOC, showing
 MAIN/AKF/MIS/OBJ/BDF/PAL/DOC/INDX/NEXT/PREV (an early iteration's 10-item shape) read as "here's
 every sibling again" when the player just wants a way out and, if relevant, to cycle the image

@@ -1,11 +1,21 @@
 /* DOC — kneeboard documents viewer (issue #82). Panel shape is the shared page-chrome.css .doc-panel/
-   .doc-back lineage (WPT/SQD/KB's own pattern) — no page title, unlike those three, so both views
-   clear the floated back-link themselves instead of relying on a title block to do it for them. */
+   .doc-back lineage (SQD/KB's own pattern), widened to its MD siblings' full pane. */
 
 /* PAD cursor (docs/page-cursor.md): same override SQD/WPT use — position:fixed, since this page scrolls as a whole. */
 #pad-cursor { position: fixed; }
 
-#doc-index, #doc-image { clear: both; }
+.doc-panel { max-width: none; padding: var(--page-top) clamp(6px, 1.8vmin, 16px) 18px; }
+
+/* Header, as TGT's .tgt-head; the open file's name sits opposite the title. */
+.doc-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 2px 14px;
+  border-bottom: 1px solid var(--no-green-dark);
+  padding-bottom: var(--page-head-gap);
+  margin-bottom: 10px;
+}
+.doc-back { float: none; padding: 0; }
+.doc-title { margin: 0 auto 0 0; font-weight: normal; }
 
 .doc-row {
   cursor: pointer;
@@ -18,17 +28,16 @@
 .doc-image-name {
   font-size: 13px;
   letter-spacing: 1px;
-  color: var(--no-green-dim);
-  text-align: center;
-  margin-bottom: 10px;
+  color: var(--no-white-dim);
   word-break: break-all;
 }
 
-/* Fit-to-width: scales to the panel, never enlarging a smaller source image; taller-than-page
-   diagrams extend the page instead of cropping (page-chrome.css's html/body already scroll). */
+/* Fit-to-width, up to a kneeboard sheet's 584px: wider would push a portrait page's foot off the
+   screen. Taller diagrams extend the page instead of cropping (page-chrome.css's html/body scroll). */
 .doc-image-img {
   display: block;
   width: 100%;
   height: auto;
-  max-width: 100%;
+  max-width: 584px;
+  margin: 0 auto;
 }

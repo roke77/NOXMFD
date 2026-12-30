@@ -56,8 +56,8 @@
   //   opts.onPick(item)          — required. Picking a row closes the modal and applies it.
   //   opts.onRename(item, name)  — optional. Adds a pencil button per row: an inline text-input
   //                                 swap (mirrors WPT's own editRow — wpt.js), Enter/✓ to commit.
-  //   opts.onDelete(item)        — optional. Adds a "×" button per row, no confirm step (mirrors
-  //                                 WPT's own route/waypoint delete — low-stakes, easy to redo).
+  //   opts.onDelete(item, index, count) — optional. Adds a "×" button per row; the callback
+  //                                 asks first.
   //   opts.rowExtra(item, index) — optional. Returns an element (or null) placed between the row's
   //                                 name and its buttons — LOAD LAYOUT's per-slot keybind box.
   //   opts.checkboxes            — optional array of {label, checked, onChange(checked)}, rendered
@@ -101,10 +101,10 @@
         listEl.appendChild(empty);
         return;
       }
-      items.forEach(function (item, i) { listEl.appendChild(buildRow(item, i)); });
+      items.forEach(function (item, i) { listEl.appendChild(buildRow(item, i, items.length)); });
     }
 
-    function buildRow(item, index) {
+    function buildRow(item, index, count) {
       const row = document.createElement('div');
       row.className = 'layout-modal-row';
 
@@ -134,7 +134,7 @@
         del.className = 'layout-modal-row-btn';
         del.textContent = '×';
         del.title = 'Delete';
-        del.addEventListener('click', function () { opts.onDelete(item).then(refresh); });
+        del.addEventListener('click', function () { opts.onDelete(item, index, count).then(refresh); });
         row.appendChild(del);
       }
       return row;

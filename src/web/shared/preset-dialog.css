@@ -50,6 +50,10 @@
 .preset-kp-input::selection { background: rgba(var(--no-amber-rgb), 0.3); color: var(--no-amber); }
 .preset-kp-input.bad { border-color: var(--no-red); }
 .preset-kp-error { height: 14px; font-size: 12px; letter-spacing: 1px; color: var(--no-red); }
+.preset-kp-text { font-size: 13px; line-height: 1.5; letter-spacing: 1px; color: var(--no-white); }
+/* The confirm question (services/confirm-dialog.js) opens over the other dialogs, under the PAD cursor. */
+.confirm-scrim { z-index: 45; }
+.preset-kp-actions.confirm-actions { grid-template-columns: repeat(2, 1fr); }
 .preset-kp-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(4px, 1vh, 10px); }
 .preset-kp-btn {
   height: var(--kp-key);

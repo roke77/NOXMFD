@@ -133,7 +133,9 @@
           checkboxes: checkboxes,
           onPick: applyItem,
           onRename: function (item, name) { return LayoutStore.rename(item.id, name); },
-          onDelete: function (item) { return LayoutStore.remove(item.id); },
+          onDelete: function (item, i, count) {
+            return LytRow.askDelete(item.name, i + 1, count).then(function (yes) { return yes && LayoutStore.remove(item.id); });
+          },
           // Layout Preset slots (issue #90) are positional: the first five rows carry slot 1-5's box.
           rowExtra: function (item, i) { return i < LayoutKeybinds.SLOT_COUNT ? LayoutKeybinds.slotBox(i + 1) : null; },
         });

@@ -80,7 +80,7 @@ function tick() {
   $('rtd-kind').textContent = s.route || SPD ? s.kind : 'NEXT WAYPOINT';
   $('rtd-point').textContent = s.big || '—';
   $('rtd-name').textContent = p ? (p.name || '—') : '';
-  $('rtd-grid').textContent = p ? gridOf(p).toUpperCase() : '';
+  $('rtd-grid').textContent = p ? gridOf(p) : '';
   const dp = distParts(db ? db.distM : null);
   $('rtd-dist').textContent = dp[0]; $('rtd-unit').textContent = dp[1];
   $('rtd-brg').textContent = db ? fmtDeg(db.brgDeg) : '—';
@@ -186,7 +186,7 @@ function renderStrip(route) {
     b.onclick = function () { WaypointsStore.resetWaypoint(i).then(render); };
     strip.appendChild(place(b, cx(nd.col, -1), cy(nd.row, 3)));
     strip.appendChild(place(el('span', 'rtd-nlabel ' + st, wp.name || 'WPT ' + (i + 1)), cx(nd.col, -3), cy(nd.row, 5.5), 'calc(' + FS + ' * 6)'));
-    strip.appendChild(place(el('span', 'rtd-nlabel grid ' + st, gridOf(wp).toUpperCase()), cx(nd.col, -3), cy(nd.row, 6.625), 'calc(' + FS + ' * 6)'));
+    strip.appendChild(place(el('span', 'rtd-nlabel grid ' + st, gridOf(wp)), cx(nd.col, -3), cy(nd.row, 6.625), 'calc(' + FS + ' * 6)'));
   });
   youEl = el('span', 'rtd-you', '▼ YOU');
   strip.appendChild(youEl);
@@ -221,7 +221,7 @@ function renderCards(route) {
     if (i < n) {
       const w = route.waypoints[i];
       card.appendChild(el('span', 'rtd-card-t', 'WPT ' + (i + 1) + (w.name ? ' ' + w.name : '')));
-      card.appendChild(el('span', 'rtd-card-s', gridOf(w).toUpperCase() + ' · +' + fmtDist(legs[i])));
+      card.appendChild(el('span', 'rtd-card-s', gridOf(w) + ' · +' + fmtDist(legs[i])));
     } else {
       card.appendChild(el('span', 'rtd-card-t dim', i === n ? 'END OF ROUTE' : '—'));
       card.appendChild(el('span', 'rtd-card-s', '—'));

@@ -21,13 +21,12 @@ html, body {
 
 /* Header */
 .bdf-header {
-  text-align: center;
   border-bottom: 1px solid var(--no-green-dark);
   padding-bottom: clamp(2px, 0.8vh, 6px);
 }
 .bdf-faction {
-  font-size: clamp(14px, 2.8vmin, 24px);
-  letter-spacing: 0.1em;
+  font-size: var(--page-title-size);
+  letter-spacing: var(--page-title-tracking);
   color: var(--no-green);
 }
 

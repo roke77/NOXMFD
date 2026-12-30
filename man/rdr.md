@@ -90,9 +90,9 @@ The **MODE** bezel key toggles two display formats, matching the real F-16 HSD:
 
 ![HSD page, DEP mode](images/HSD_DEP.png)
 
-Switching modes carries your selected range across with it — CEN's 40nm and DEP's 60nm are treated
+Switching modes carries your selected range across with it — CEN's 40 nm and DEP's 60 nm are treated
 as the same setting, not two independent ones, so toggling MODE doesn't reset your range. DEP's
-range options reach further than CEN's (up to 240nm vs. 160nm) since there's more forward screen
+range options reach further than CEN's (up to 240 nm vs. 160 nm) since there's more forward screen
 space to use at the biggest scale.
 
 ## When a target is locked

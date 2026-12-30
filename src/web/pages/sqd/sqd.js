@@ -186,7 +186,12 @@ createConfirmBtn.onclick = function () {
   if (name && me().callsign) sendCommand('sqd.create', { name: name, index: flights.create }).catch(function () {});
 };
 
-disbandBtn.onclick = function () { sendCommand('sqd.disband', {}).catch(function () {}); };
+disbandBtn.onclick = function () {
+  const text = state && state.members.length > 0
+    ? 'This ends the squad for everyone in it. LEAVE hands it to another member instead.' : '';
+  ConfirmDialog.ask({ title: 'DISBAND SQUAD?', text: text, ok: 'DISBAND' })
+    .then(function (yes) { if (yes) sendCommand('sqd.disband', {}).catch(function () {}); });
+};
 leaveBtn.onclick = function () {
   if (!state) return;
   if (state.role === 'leader' && state.members.length > 0) {

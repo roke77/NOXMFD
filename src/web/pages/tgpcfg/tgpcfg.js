@@ -4,7 +4,7 @@
 
 (function () {
 if (window.parent !== window) {
-  var back = document.querySelector('.tcfg-back');
+  var back = document.querySelector('.cfg-back');
   if (back) back.remove();
 }
 
@@ -28,7 +28,7 @@ function setSlider(hz) {
 var TGP_HZ_WARNING_ABOVE = 15;
 
 function updateTgpWarning(hz) {
-  document.getElementById('tcfg-tgp-hz-warning').classList.toggle('shown', hz > TGP_HZ_WARNING_ABOVE);
+  document.getElementById('tcfg-tgp-hz-warning').hidden = hz <= TGP_HZ_WARNING_ABOVE;
 }
 
 document.getElementById('tcfg-tgp-slider').oninput = function () {
@@ -41,22 +41,22 @@ document.getElementById('tcfg-tgp-slider').onchange = function () {
 };
 
 function updateFeedWarnings() {
-  document.getElementById('tcfg-tgp-resolution-warning').classList.toggle('shown', tgpResolution !== 'native');
-  document.getElementById('tcfg-tgp-jpeg-quality-warning').classList.toggle('shown', tgpJpegQuality === 'high');
-  document.getElementById('tcfg-tgp-combined-warning').classList.toggle('shown',
-    tgpResolution === 'high' && tgpJpegQuality === 'high');
+  document.getElementById('tcfg-tgp-resolution-warning').hidden = tgpResolution === 'native';
+  document.getElementById('tcfg-tgp-jpeg-quality-warning').hidden = tgpJpegQuality !== 'high';
+  document.getElementById('tcfg-tgp-combined-warning').hidden =
+    !(tgpResolution === 'high' && tgpJpegQuality === 'high');
 }
 
 function setResolution(resolution) {
   tgpResolution = resolution;
-  var buttons = document.querySelectorAll('#tcfg-tgp-resolution-row .tcfg-quality-btn');
+  var buttons = document.querySelectorAll('#tcfg-tgp-resolution-row .cfg-choice');
   buttons.forEach(function (btn) {
-    btn.classList.toggle('active', btn.dataset.resolution === resolution);
+    btn.setAttribute('aria-pressed', String(btn.dataset.resolution === resolution));
   });
   updateFeedWarnings();
 }
 
-document.querySelectorAll('#tcfg-tgp-resolution-row .tcfg-quality-btn').forEach(function (btn) {
+document.querySelectorAll('#tcfg-tgp-resolution-row .cfg-choice').forEach(function (btn) {
   btn.onclick = function () {
     var resolution = btn.dataset.resolution;
     setResolution(resolution);
@@ -66,14 +66,14 @@ document.querySelectorAll('#tcfg-tgp-resolution-row .tcfg-quality-btn').forEach(
 
 function setJpegQuality(quality) {
   tgpJpegQuality = quality;
-  var buttons = document.querySelectorAll('#tcfg-tgp-jpeg-quality-row .tcfg-quality-btn');
+  var buttons = document.querySelectorAll('#tcfg-tgp-jpeg-quality-row .cfg-choice');
   buttons.forEach(function (btn) {
-    btn.classList.toggle('active', btn.dataset.jpegQuality === quality);
+    btn.setAttribute('aria-pressed', String(btn.dataset.jpegQuality === quality));
   });
   updateFeedWarnings();
 }
 
-document.querySelectorAll('#tcfg-tgp-jpeg-quality-row .tcfg-quality-btn').forEach(function (btn) {
+document.querySelectorAll('#tcfg-tgp-jpeg-quality-row .cfg-choice').forEach(function (btn) {
   btn.onclick = function () {
     var quality = btn.dataset.jpegQuality;
     setJpegQuality(quality);
@@ -88,8 +88,7 @@ function setSuppressNative(on) {
 
 function renderSuppressToggle() {
   var btn = document.getElementById('tcfg-tgp-suppress-btn');
-  btn.textContent = tgpSuppressNative ? 'ON' : 'OFF';
-  btn.classList.toggle('on', tgpSuppressNative);
+  btn.setAttribute('aria-pressed', String(tgpSuppressNative));
 }
 
 document.getElementById('tcfg-tgp-suppress-btn').onclick = function () {

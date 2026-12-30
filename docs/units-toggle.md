@@ -70,9 +70,8 @@ every state push regardless of ids.
 
 ## Deliberately left as page-local, not shared further
 
-`obj.js`'s `fmtRange` and `wpt.js`'s `fmtDist` are not folded into `range-format.js` alongside
-TGT/TD's `fmtRng` — each has its own precision/spacing convention (OBJ drops the decimal above
-10 km/nm; WPT always shows one; TGT/TD use a European decimal comma), so a shared function would
-need to grow parameters for all three shapes rather than staying a plain `(value, metric)` call.
+Every page writes a live distance the same way, `4.5 nm`, and a scale without its decimal, `40 nm`.
+OBJ uses TGT/TD's `fmtRng`. `wpt.js`'s `fmtDist` stays apart: it takes metres and comes from
+`wpt-route.js`, a classic script the shells load too.
 HSD's `rangeLabel`/`rangeUnits` and FCR's `rangeUnits`/`altUnits` (`docs/rdr-fcr-hsd.md`) follow
 the same pattern independently, predating this change.

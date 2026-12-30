@@ -16,11 +16,9 @@ const { mainPageSizes, mainPaneSlice, listPaneLayout } = require('./classic-pagi
 // 'main' and 'map' are documented exceptions (split-slots.js's header comment): both are paginated
 // in mfd.js (MAIN_SPLIT_ITEMS / mapNavPaneSlice) rather than a fixed slot table, since MAIN has
 // eleven destinations and MAP has ten (issue #38's R+/R- and W+/W-), both past six keys.
-// 'akf'/'mis'/'obj'/'bdf'/'pal' are the same exception (issue #82, docs/doc-page.md): DOC joining
-// that switch grew NAV.akf etc. to 7 items, so mfd.js paginates that group too (mdPaneSlice) rather
-// than declaring SPLIT_SLOTS for it. 'doc' itself is NOT here — its own NAV.doc stays a static
-// 2-item baseline (SPLIT_SLOTS.doc covers it), same "declared for coverage, rendered by hand" shape
-// as 'tgt'/DYNAMIC_GROWTH below. 'lyt' isn't in NAV at all (nav-model.test.js asserts that), so it
+// 'akf'/'mis'/'obj'/'bdf'/'pal'/'doc' are the same exception (issue #82, docs/doc-page.md): DOC
+// joining that switch grew each list to 7 items, so mfd.js paginates that group too (mdPaneSlice)
+// rather than declaring SPLIT_SLOTS for it. 'lyt' isn't in NAV at all (nav-model.test.js asserts that), so it
 // never reaches this loop — picking it from a pane collapses the split instead.
 // 'ext' is the same shape as 'tgt' below, not 'akf'/etc. above: this static NAV.ext (nav-model.js)
 // is just its one-item baseline (MAIN) — the real growth happens at RUNTIME, one item per
@@ -31,7 +29,7 @@ const { mainPageSizes, mainPaneSlice, listPaneLayout } = require('./classic-pagi
 // the same way MAIN/MAP do (extPaneSlice) rather than relying on a fixed slot count at all, so it
 // belongs in this set, not DYNAMIC_GROWTH (which still assumes a fixed, if larger, capacity).
 // 'lyt' is never a pane: the bezel's LYT key collapses a split before showing it.
-const NO_SPLIT_TABLE = new Set(['main', 'map', 'akf', 'mis', 'obj', 'bdf', 'pal', 'ext', 'lyt']);
+const NO_SPLIT_TABLE = new Set(['main', 'map', 'akf', 'mis', 'obj', 'bdf', 'pal', 'doc', 'ext', 'lyt']);
 
 // TGT/TD and SQD/STAT are documented exceptions too: td-nav.js gives them a three-item switch at
 // runtime while leading a squad, so the static NAV lists here (nav-model.js) undercount their real

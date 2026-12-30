@@ -185,3 +185,6 @@
 .layout-modal-btn.primary:hover {
   background: rgba(var(--no-green-rgb), 0.12);
 }
+
+/* A row's delete asks first (services/confirm-dialog.js), over the list. */
+.preset-kp-scrim.confirm-scrim { z-index: 510; }

@@ -2,9 +2,7 @@
    bezel/MFD frame, not one of the compact in-panel pages theme.css's own `html, body` rule targets
    (that one hides overflow; these scroll). Linked AFTER theme.css and BEFORE each page's own
    stylesheet, so a page can still override a specific property (e.g. keybinds.css's wider
-   .kb-panel, taller .kb-title margin) just by re-declaring it — this file only centralizes what was,
-   until RTS split into MAP CFG/TGP CFG (each with its own local, non-shared chrome copy instead), a
-   hand-copied ruleset across four pages.
+   .kb-panel) just by re-declaring it.
 
    Each page keeps its OWN class names (.sqd-panel, .kb-panel, ...) rather than switching to one
    shared name — no HTML changes needed to adopt this, and a page-specific class is still useful as
@@ -35,12 +33,10 @@ html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; 
 }
 .sqd-back:hover, .kb-back:hover, .doc-back:hover { color: var(--no-green); }
 
-.sqd-title, .kb-title {
-  font-size: 24px;
-  letter-spacing: 4px;
+.sqd-title, .kb-title, .doc-title {
+  font-size: var(--page-title-size);
+  letter-spacing: var(--page-title-tracking);
   color: var(--no-green);
-  text-align: center;
-  margin-bottom: 14px;
 }
 
 /* The list-row pattern (SQD/DOC only — keybinds' own .kb-row is an unrelated grid-table row,

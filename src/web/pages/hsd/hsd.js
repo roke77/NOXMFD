@@ -84,7 +84,7 @@ function toggleMode() {
 }
 function displayRangeM() { return RANGE_NM[rangeIdx] * M_PER_NM; }
 function rangeLabel(meters) {
-  return state.metric ? Math.round(meters / M_PER_KM) + 'km' : Math.round(meters / M_PER_NM) + 'nm';
+  return state.metric ? Math.round(meters / M_PER_KM) + ' km' : Math.round(meters / M_PER_NM) + ' nm';
 }
 function rangeUnits(meters) {
   return state.metric ? (meters / M_PER_KM).toFixed(1) : (meters / M_PER_NM).toFixed(1);

@@ -252,17 +252,14 @@ let paneMapNavPage = [0, 0];
 // never surfaced because nothing was watching the console). Reset to 0 when a pane (re)enters EXT.
 let paneExtPage = [0, 0];
 
-// AKF/MIS/OBJ/BDF/PAL (the MD-hub switch, docs/doc-page.md) — one shared pagination index for all
-// five page names, same idea as MAIN's own paneMainPage: NAV[page] runs to 6 items (the other four
-// siblings plus DOC), past a split pane's 6-key budget once MAIN is counted too, so this group is
-// paged exactly like MAIN/MAP rather than declaring SPLIT_SLOTS for it (that file's own comment).
-// DOC itself is NOT here (its own follow-up, docs/doc-page.md): it's reached via this switch but,
-// once open, shows its own small hand-placed nav (placeDocNavLabels/paneDocView below) rather than
-// mirroring the whole switch back — same "hand-placed, not paginated" shape as TGP. Reset to 0
-// whenever a pane (re)enters any one of these five pages (paneNavigate) — including switching from
-// one sibling to another, so AKF -> MIS always reopens on that page's own first screen.
+// AKF/MIS/OBJ/BDF/PAL/DOC (the MD-hub switch, docs/doc-page.md) — one shared pagination index for
+// all six page names, same idea as MAIN's own paneMainPage: NAV[page] is MAIN plus the six, past a
+// split pane's 6-key budget, so this group is paged exactly like MAIN/MAP rather than declaring
+// SPLIT_SLOTS for it (that file's own comment). Reset to 0 whenever a pane (re)enters any one of
+// these pages (paneNavigate) — including switching from one sibling to another, so AKF -> MIS
+// always reopens on that page's own first screen.
 let paneMdPage = [0, 0];
-const MD_GROUP_PAGES = { akf: true, mis: true, obj: true, bdf: true, pal: true };
+const MD_GROUP_PAGES = { akf: true, mis: true, obj: true, bdf: true, pal: true, doc: true };
 // This pane's slice of NAV[page] (any MD_GROUP_PAGES member), with the page clamped in range —
 // same shape as mainPaneSlice/mapNavPaneSlice above, just parameterized on which of the six pages
 // is showing instead of a single fixed list.
@@ -428,7 +425,8 @@ const AVIONICS_PAGES = ['adi', 'afm', 'hsi', 'avn'];
 // Not the pages that lay themselves out against the bezel keys (AFM, WPN) or are pictures the
 // labels sit on (MAP, TGP, RWR, RDR/HSD).
 const LABEL_INSET_PAGES = { adi: 1, hsi: 1, avn: 1, wpt: 1, rtd: 1, spd: 1, tgt: 1, td: 1, sqd: 1, stat: 1, akf: 1, bdf: 1,
-                            pal: 1, mis: 1, obj: 1, lyt: 1, keys: 1, hud: 1, set: 1, ui: 1 };
+                            pal: 1, mis: 1, obj: 1, doc: 1, lyt: 1, keys: 1, hud: 1, set: 1, ui: 1,
+                            mapcfg: 1, tgpcfg: 1 };
 function syncLabelInset(iframe, page) {
   iframe.classList.toggle('label-inset', !!LABEL_INSET_PAGES[page] || ExtNav.isExtensionPage(page));
 }
@@ -467,7 +465,7 @@ new MutationObserver(function (records) {
   if (labelsChanged) fitLabelGutters();
 }).observe(overlayEl, { childList: true, subtree: true, attributeFilter: ['class'] });
 
-function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || p === 'stat' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'set' || p === 'ui' || ExtNav.isExtensionPage(p); }
+function isVmainPage(p) { return AVIONICS_PAGES.indexOf(p) !== -1 || p === 'tgt' || p === 'td' || p === 'sqd' || p === 'stat' || WPT_PAGES.indexOf(p) !== -1 || p === 'akf' || p === 'bdf' || p === 'pal' || p === 'mis' || p === 'obj' || p === 'doc' || p === 'lyt' || p === 'keys' || p === 'hud' || p === 'set' || p === 'ui' || p === 'mapcfg' || p === 'tgpcfg' || ExtNav.isExtensionPage(p); }
 
 // The item count on each MAIN split page. Unlike WPN, MAIN reserves no fixed back-slot: PREV anchors
 // the first key only on pages past the first, NEXT the last key only on pages before the last, and
@@ -624,20 +622,14 @@ function renderSplitLabels() {
       continue;
     }
 
-    if (page === 'doc') {
-      // DOC's own split-pane nav (issue #82 follow-up) — hand-placed like TGP's own branch below,
-      // not NAV/SPLIT_SLOTS-driven: MAIN/MD (NAV.doc, always) then INDX/PREV/NEXT only while this
-      // PANE's own DOC instance has an image open (paneDocView[paneIdx], reported up by doc.js's
-      // 'doc-view' messages — see the message listener). Left column for the base pair (mirrors
-      // full view's placeDocNavLabels); INDX spills onto right,0 with PREV/NEXT beside it, since a
-      // pane's left column only has 3 slots and the full 5-item set doesn't fit on one side here.
-      placeSplitKey(paneKey(paneIdx, 'left', 0), NAV.doc[0].label, NAV.doc[0].action, paneTag);
-      placeSplitKey(paneKey(paneIdx, 'left', 1), NAV.doc[1].label, NAV.doc[1].action, paneTag);
-      if (paneDocView[paneIdx] === 'image') {
-        placeSplitKey(paneKey(paneIdx, 'left', 2), 'INDX', 'doc-indx', paneTag);
-        placeSplitKey(paneKey(paneIdx, 'right', 0), 'PREV', 'doc-prev', paneTag);
-        placeSplitKey(paneKey(paneIdx, 'right', 1), 'NEXT', 'doc-next', paneTag);
-      }
+    if (page === 'doc' && paneDocView[paneIdx] === 'image') {
+      // An open image takes the pane's six keys: the switch below is paged with keys that also read
+      // PREV and NEXT, which would say two things at once here. INDX leads back to the index and
+      // the switch.
+      [NAV.doc[0]].concat(NavModel.DOC_IMAGE_KEYS).forEach(function (item, i) {
+        const el = placeSplitKey(paneKey(paneIdx, i < 3 ? 'left' : 'right', i % 3), item.label, item.action, paneTag);
+        if (el) el.classList.add('vlabel');
+      });
       continue;
     }
 
@@ -646,8 +638,8 @@ function renderSplitLabels() {
       // (via mdPaneSlice above) rather than declaring SPLIT_SLOTS for it (split-slots.js's own
       // comment), since DOC (issue #82) joining this switch pushed its list past a split pane's
       // 6-key budget. `mark` carries through (e.g. NAV.akf flagging AKF as current). isVmainPage:
-      // these five pages' own content sits top-left (their WARHEADS-style readout), same reasoning
-      // as the static-nav branch below — every item of one of those five pages' own render stands
+      // these pages' own content sits top-left (their WARHEADS-style readout), same reasoning
+      // as the static-nav branch below — every item of one of those pages' own render stands
       // upright here, not just its MAIN back-item.
       const { positions, cells } = pagedListCells(paneIdx, page, mdPaneSlice(page, paneIdx), 'md-prev', 'md-next');
       cells.forEach(function (cell, i) {
@@ -1278,23 +1270,15 @@ function placeTgpNavLabels(force) {
   overlayEl.querySelectorAll('.overlay-item, .wpn-decor').forEach(function(el) { el.classList.add('tgp-scrim'); });
 }
 
-// DOC's own full-view nav (issue #82 follow-up) — hand-placed like placeTgpNavLabels above, not the
-// generic NAV[name] sweep, since which extras show depends on live view state (docView) rather than
-// a fixed list: MAIN/MD (NAV.doc, always) then INDX/PREV/NEXT — only while an image is actually
-// open, so they're not left clickable-but-inert over an index with nothing to act on. All left-bank,
-// which doubles as this page's own overflow-avoidance:
-// at most 5 items, always under fullViewSlot's 6-per-bank ceiling.
-function placeDocNavLabels(force) {
-  if (!force && docView === docNavLabelsKey) return;
-  docNavLabelsKey = docView;
+// DOC's full-view nav — NAV.doc like its siblings, plus INDX/PREV/NEXT only while an image is open
+// (docView), so they never sit clickable-but-inert over the index.
+function placeDocNavLabels() {
+  clearKeyActions();   // back on the index, the image's keys go dead with their labels
   overlayEl.querySelectorAll('.overlay-item, .wpn-decor').forEach(function(el) { el.remove(); });
-  placeOverlayLabel('left', 0, NAV.doc[0].label, NAV.doc[0].action);   // MAIN
-  placeOverlayLabel('left', 1, NAV.doc[1].label, NAV.doc[1].action);   // MD
-  if (docView === 'image') {
-    placeOverlayLabel('left', 2, 'INDX', 'doc-indx');
-    placeOverlayLabel('left', 3, 'PREV', 'doc-prev');
-    placeOverlayLabel('left', 4, 'NEXT', 'doc-next');
-  }
+  NAV.doc.concat(docView === 'image' ? NavModel.DOC_IMAGE_KEYS : []).forEach(function (item, i) {
+    const m = fullViewSlot(i);
+    placeOverlayLabel(m.bank, m.index, item.label, item.action, item.mark);
+  });
 }
 // Split-pane MASTER/MODE: unlike full view's fixed right2/right4, a split pane's ctrl pair can land
 // on any of its 4 item slots depending on pagination (buildWpnSplitPages) — found here by id rather
@@ -1651,7 +1635,6 @@ let tgpStv = false;      // docs/tgp-single-target-view.md — TgpSingleTargetVi
 // an open image, so nothing is lost defaulting to the state that hides them.
 let docView = 'index';
 let paneDocView = ['index', 'index'];
-let docNavLabelsKey = null;
 
 // MAN/CLR/IR/WTV/STV highlight state (docs/tgp-manual-control.md's NAV additions,
 // docs/tgp-single-target-view.md's VIEW toggle) — the actual rule lives in tgp-marks.js (shared
@@ -1847,7 +1830,7 @@ function showPage(name) {
   } else if (name === 'tgp') {
     placeTgpNavLabels(true);
   } else if (name === 'doc') {
-    placeDocNavLabels(true);
+    placeDocNavLabels();
   } else {
     // Bezel full-view rendering of the navigation model: item i → left-column key i. `mark` lights
     // an item active (e.g. NAV.bdf/NAV.pal flagging whichever of BDF/PAL is the current page).
@@ -2245,7 +2228,7 @@ window.addEventListener('message', function(e) {
     const view = m.view === 'image' ? 'image' : 'index';
     if (e.source === pageFrame.contentWindow) {
       docView = view;
-      if (currentPage === 'doc' && !splitMode) placeDocNavLabels(true);
+      if (currentPage === 'doc' && !splitMode) placeDocNavLabels();
     } else if (e.source === paneIframes[0].contentWindow) {
       paneDocView[0] = view;
       if (panePages[0] === 'doc') renderSplitLabels();

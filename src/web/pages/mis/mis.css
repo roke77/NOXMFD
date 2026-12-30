@@ -20,19 +20,18 @@ html, body {
 
 .mis-header {
   flex: 0 0 auto;
-  text-align: center;
   border-bottom: 1px solid var(--no-green-dark);
   padding-bottom: clamp(2px, 0.8vh, 6px);
 }
 .mis-name {
-  font-size: clamp(13px, 2.4vmin, 20px);
-  letter-spacing: 0.06em;
+  font-size: var(--page-title-size);
+  letter-spacing: var(--page-title-tracking);
   color: var(--no-green);
 }
 
 .mis-stats {
   flex: 0 0 auto;
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: column;
   gap: clamp(2px, 0.6vh, 5px);
   padding: clamp(4px, 1vh, 8px) 0;
   font-size: clamp(10px, 1.8vmin, 14px);

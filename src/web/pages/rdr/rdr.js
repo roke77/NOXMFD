@@ -363,10 +363,10 @@ function pad3(n) { return ('00' + n).slice(-3); }
 function renderScale() {
   var range = document.getElementById('rdr-range');
   var azl = document.getElementById('rdr-azl'), azr = document.getElementById('rdr-azr');
-  // Corner scale carries its unit (NM/KM) so the bare number is self-explanatory. Shows the
+  // Corner scale carries its unit (nm/km) so the bare number is self-explanatory. Shows the
   // SELECTED display range, not the radar's true max — matching a real range-selectable radar's
   // own corner readout (the number that changes as the pilot steps the range in/out).
-  range.textContent = state.range > 0 ? rangeUnits(displayRange()) + (state.metric ? 'km' : 'nm') : '';
+  range.textContent = state.range > 0 ? rangeUnits(displayRange()) + (state.metric ? ' km' : ' nm') : '';
   var ch = Math.round(coneHalf());
   azl.textContent = '-' + ch;
   azr.textContent = '+' + ch;

@@ -20,14 +20,13 @@ html, body {
 
 .obj-header {
   flex: 0 0 auto;
-  text-align: center;
   border-bottom: 1px solid var(--no-green-dark);
   padding-bottom: clamp(2px, 0.8vh, 6px);
 }
 .obj-title {
-  font-size: clamp(11px, 2vmin, 16px);
-  letter-spacing: 0.08em;
-  color: var(--no-green-dim);
+  font-size: var(--page-title-size);
+  letter-spacing: var(--page-title-tracking);
+  color: var(--no-green);
 }
 
 .obj-list {
@@ -75,7 +74,7 @@ html, body {
 .obj-row:not(.complete) .obj-name,
 .obj-row:not(.complete) .obj-pct { color: var(--no-green-dim); }
 
-/* Expand/collapse toggle (▽/▷) — only present on objectives with position sub-rows. */
+/* Expand/collapse toggle, the same arrow as SQD's (sqd.css .sqd-chevron) — only present on objectives with position sub-rows. */
 .obj-toggle {
   flex: 0 0 auto;
   width: clamp(18px, 3vmin, 24px); height: clamp(18px, 3vmin, 24px);
@@ -89,10 +88,19 @@ html, body {
   cursor: pointer;
   padding: 0;
 }
-.obj-toggle::before { content: "\25BD"; }   /* ▽ expanded */
-.obj-row.collapsed .obj-toggle::before { content: "\25B7"; }   /* ▷ collapsed */
+.obj-toggle::before {
+  content: '';
+  display: inline-block;
+  border: solid transparent;
+  border-width: 7px 5px 0;
+  border-top-color: currentColor;      /* open: points down */
+}
+.obj-row.collapsed .obj-toggle::before {
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;   /* closed: points right */
+}
 
-/* Position sub-rows (ObjectiveInfoList_Item — "DestroyUnits / Lb105 / 18km"). */
+/* Position sub-rows (ObjectiveInfoList_Item — "DestroyUnits / Lb105 / 18 km"). */
 .obj-positions {
   display: flex; flex-direction: column;
   gap: clamp(2px, 0.6vh, 5px);

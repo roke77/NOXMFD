@@ -39,7 +39,7 @@
   display: none;
   pointer-events: none;
   will-change: transform;
-  z-index: 40;
+  z-index: 46;   /* over a page's dialogs (preset-dialog.css) */
 }
 /* "What's under the cursor" feedback (docs/page-cursor.md #2) — a subtle lighter-than-black
    overlay, not a colour change, so it reads under any control's own state colour. Doubles as a

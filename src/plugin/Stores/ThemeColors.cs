@@ -45,9 +45,9 @@ namespace NOXMFD
         };
 
         // What a theme file in the themes folder calls each token, index for index with Tokens: the UI
-        // page's row label as a slug ("FRIENDLY (TGT / TD)" → "friendly-tgt-td"), or the key its table
-        // names for the SOI rows, so a hand-edited file names a colour's role, not the colour the token
-        // happens to be named after. ui-tokens.test.js checks these against the page's table.
+        // page's row label as a slug ("FRIENDLY (HUD)" → "friendly-hud"), or the key its table names, so
+        // a hand-edited file names a colour's role, not the colour the token happens to be named
+        // after. ui-tokens.test.js checks these against the page's table.
         internal static readonly string[] FileKeys =
         {
             // Core palette

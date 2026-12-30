@@ -15,7 +15,7 @@
             show UNAVAILABLE. items is empty when the HQ has no active objectives.
             s (status): 0 Not Started, 1 Running, 2 Complete. p (percent): 0..1.
             pos: this objective's position sub-rows (ObjectiveInfoList_Item — "DestroyUnits / Lb105
-            / 18km"), collapsible — g is the grid label, r the live range in km (telemetry-source.js
+            / 18 km"), collapsible — g is the grid label, r the live range in km (telemetry-source.js
             derives both from the plugin's raw world x/z, same as the map's target list).
     'orient' : app-wide orientation (kept for parity).
 
@@ -40,6 +40,6 @@
 
 <script src="/assets/pages/keybinds/keybinds-keymap.js"></script>
 <script src="/assets/services/remote-keybinds.js"></script>
-<script src="/assets/pages/obj/obj.js"></script>
+<script type="module" src="/assets/pages/obj/obj.js"></script>
 </body>
 </html>

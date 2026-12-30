@@ -142,7 +142,7 @@
   border-radius: 2px;
 }
 .tgp-ov-title { font-size: 18px; }
-.tgp-ov-title.friendly { color: var(--no-blue); }
+.tgp-ov-title.friendly { color: var(--no-friendly-blue); }
 .tgp-ov-title.hostile  { color: var(--no-red); }
 .tgp-ov-tag   { color: var(--no-amber); margin-left: 5px; }
 /* Battle damage (docs/battle-damage.md): laser designator lost, feed still running. */
@@ -230,7 +230,7 @@
   border: 2px solid var(--no-red);
   box-shadow: 0 0 2px var(--no-black);
 }
-.tgp-ov-box.friendly { border-color: var(--no-blue); }
+.tgp-ov-box.friendly { border-color: var(--no-friendly-blue); }
 /* Same yellow the MAP page's JammedMarker line already uses (map.js's drawJamLines) — kept
    consistent rather than reusing --no-amber, which lased/outdated also need to stay distinct. */
 .tgp-ov-box.jammed   { border-color: rgba(var(--no-jam-yellow-rgb), 0.85); }
@@ -246,7 +246,7 @@
   top: 50%; left: 50%;
   width: calc(var(--tgp-box-size) * 1.41421356);
   height: 2px;
-  background: var(--no-blue);
+  background: var(--no-friendly-blue);
 }
 .tgp-ov-box.friendly::before { transform: translate(-50%, -50%) rotate(45deg); }
 .tgp-ov-box.friendly::after  { transform: translate(-50%, -50%) rotate(-45deg); }

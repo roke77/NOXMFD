@@ -43,6 +43,7 @@ function reportView() {
 
 function showIndexView() {
   currentName = null;
+  imageName.textContent = '';
   imageEl.style.display = 'none';
   indexEl.style.display = '';
   reportView();

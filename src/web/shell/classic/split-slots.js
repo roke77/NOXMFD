@@ -24,7 +24,7 @@
     // MAP has no entry here: NAV.map has more items than a split pane's 6-key budget, so it's
     // paginated instead (mfd.js's mapNavPaneSlice, same treatment as MAIN). AKF/MIS/OBJ/BDF/PAL/DOC
     // have no entry either, for the same reason: DOC joining that switch (issue #82,
-    // docs/doc-page.md) grew NAV.akf etc. to 7 items (NAV.doc to 10), past the budget — mfd.js's
+    // docs/doc-page.md) grew each list to 7 items, past the budget — mfd.js's
     // mdPaneSlice paginates that group instead.
     //
     // Every page's first item (MAIN, or the way back) takes the pane's top-left slot (L0 for top,
@@ -41,10 +41,6 @@
     // bottom-of-column placement (mfd.js's dedicated 'tgp' branch) at this pane's smaller 3-slot
     // scale.
     tgp: [ { side: 'left', slot: 0 }, { side: 'left', slot: 2 } ],
-    // DOC's static baseline (MAIN, MD) — its own dynamic INDX/PREV/NEXT extras (issue #82 follow-
-    // up) are hand-placed by mfd.js's dedicated 'doc' branch, same "declared here for coverage,
-    // rendered by hand" shape as TGP's own CFG slot above.
-    doc: [ { side: 'left', slot: 0 }, { side: 'left', slot: 1 } ],
     // This entry is for an INDIVIDUAL extension's own page (e.g. 'atc'), not the EXT hub itself —
     // NAV[<id>] is always exactly one item (MAIN, ext-nav.js), same shape as TGP/RWR, so mfd.js
     // falls back to this one slot for any registered extension id rather than needing a

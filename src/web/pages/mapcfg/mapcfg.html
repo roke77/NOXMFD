@@ -29,113 +29,107 @@
 -->
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
-<link rel="stylesheet" href="/assets/pages/mapcfg/mapcfg.css">
+<link rel="stylesheet" href="/assets/shared/lit-panel.css">
+<link rel="stylesheet" href="/assets/shared/cfg-page.css">
 </head>
 <body>
 
-<div class="mcfg-panel" id="mcfg-panel">
-  <!-- Way back to the display when opened standalone; hidden when embedded in a shell (classic
-       #page-frame or an F-35 portal) — same check keybinds.js uses (window.parent !== window). -->
-  <a class="mcfg-back" href="/map-view">&lt; MAP</a>
-  <div class="mcfg-title">MAP — CONFIGURATION</div>
-  <div class="mcfg-warning">Higher rates cost more CPU / bandwidth; lower rates save it at the cost
-    of smoothness and latency. Changes apply immediately and persist across restarts.</div>
-  <button class="mcfg-reset" id="mcfg-reset">RESET TO DEFAULT</button>
+<div class="cfg-panel" id="mcfg-panel">
+  <div class="cfg-head">
+    <!-- Way back to the display when opened standalone; removed when embedded in a shell (classic
+         #page-frame or an F-35 portal) — same check keybinds.js uses (window.parent !== window). -->
+    <a class="cfg-back" href="/map-view">&lt; MAP</a>
+    <h1 class="cfg-title">MAP CONFIG</h1>
+    <button class="cfg-reset" id="mcfg-reset">RESET TO DEFAULTS</button>
+  </div>
 
-  <div class="mcfg-setting" id="mcfg-tlm">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">TLM — TELEMETRY</div>
-      <div class="mcfg-desc">The main data tick: own-ship state, weapons, RWR/MW, TGT filters,
-        BDF/PAL faction stats. Everything on this mod's other pages rides this one rate, MAP
-        included.</div>
-    </div>
-    <div class="mcfg-slider-row">
-      <div class="mcfg-slider-wrap">
-        <input type="range" id="mcfg-tlm-slider" min="5" max="30" step="5">
-        <div class="mcfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <section class="cfg-group">
+    <h2 class="cfg-heading">REFRESH RATES</h2>
+    <div class="cfg-items">
+      <div class="cfg-item">
+        <div class="cfg-name">TLM — TELEMETRY</div>
+        <div class="cfg-slider">
+          <div class="cfg-slider-wrap">
+            <input type="range" id="mcfg-tlm-slider" min="5" max="30" step="5" aria-label="TLM — TELEMETRY">
+            <div class="cfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <span class="cfg-val" id="mcfg-tlm-val">10 Hz</span>
+        </div>
+        <div class="cfg-desc">How often live data arrives: your own aircraft, weapons, RWR, TGT
+          filters and faction stats, on every page. A higher rate is smoother but costs more CPU and
+          bandwidth. 10 Hz by default.</div>
       </div>
-      <span class="mcfg-val" id="mcfg-tlm-val">10 Hz</span>
-    </div>
-  </div>
-
-  <div class="mcfg-setting" id="mcfg-contact">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">CONTACTS</div>
-      <div class="mcfg-desc">MAP/RDR/HSD contact and pitbull-missile refresh rate, split off TLM
-        since full contact lists cost more per tick than own-ship state.</div>
-    </div>
-    <div class="mcfg-slider-row">
-      <div class="mcfg-slider-wrap">
-        <input type="range" id="mcfg-contact-slider" min="1" max="10" step="1">
-        <div class="mcfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="cfg-item">
+        <div class="cfg-name">CONTACTS</div>
+        <div class="cfg-slider">
+          <div class="cfg-slider-wrap">
+            <input type="range" id="mcfg-contact-slider" min="1" max="10" step="1" aria-label="CONTACTS">
+            <div class="cfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <span class="cfg-val" id="mcfg-contact-val">4 Hz</span>
+        </div>
+        <div class="cfg-desc">How often contacts and pitbull missiles update on MAP, FCR and HSD.
+          They have their own rate because a long contact list costs the most to send. 4 Hz by default.</div>
       </div>
-      <span class="mcfg-val" id="mcfg-contact-val">4 Hz</span>
     </div>
-  </div>
+  </section>
 
-  <div class="mcfg-setting" id="mcfg-callsign-colors">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">CALLSIGN COLORS</div>
-      <div class="mcfg-desc">When ON, friendly aircraft flown by NOXMFD pilots who share your
-        callsign and flight (PHANTOM 1-x) show in the <span class="mcfg-flight">FLIGHT</span> color,
-        and those who share only your callsign name (PHANTOM x-x) in the
-        <span class="mcfg-package">PACKAGE</span> color (both set in CFG &gt; UI).
-        Your flight outranks the squad color; your package doesn't. ON by default.</div>
-      <div class="mcfg-hint" id="mcfg-callsign-hint" hidden>Set your callsign in SQD to use this.</div>
-    </div>
-    <button class="mcfg-toggle" id="mcfg-callsign-colors-btn">ON</button>
-  </div>
-
-  <div class="mcfg-setting" id="mcfg-show-player-names">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">SHOW PLAYER NAMES</div>
-      <div class="mcfg-desc">When ON, show a pilot name label above every player-controlled aircraft
-        on MAP — friendly and enemy alike, wherever it's already visible as a contact. AI-flown
-        aircraft never get a label. OFF by default.</div>
-    </div>
-    <button class="mcfg-toggle" id="mcfg-show-player-names-btn">OFF</button>
-  </div>
-
-  <div class="mcfg-setting" id="mcfg-opacity">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">CONTACT OPACITY</div>
-      <div class="mcfg-desc">How solid contact icons are on MAP. Lower lets the map and other icons
-        show through. Your own aircraft always stays solid. 100% by default.</div>
-    </div>
-    <div class="mcfg-slider-row">
-      <div class="mcfg-slider-wrap">
-        <input type="range" id="mcfg-opacity-slider" min="50" max="100" step="10" value="100" aria-label="Contact opacity">
-        <div class="mcfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <section class="cfg-group">
+    <h2 class="cfg-heading">PILOTS</h2>
+    <div class="cfg-items">
+      <div class="cfg-item">
+        <button class="lit cfg-tile" id="mcfg-callsign-colors-btn" aria-pressed="false">CALLSIGN COLORS</button>
+        <div class="cfg-desc">Friendly aircraft flown by NOXMFD pilots who share your
+          callsign and flight (PHANTOM 1-x) show in the <span class="cfg-flight">FLIGHT</span> color, and
+          those who share only your callsign name (PHANTOM x-x) in the
+          <span class="cfg-package">PACKAGE</span> color; CFG &gt; UI sets both. Your flight's color
+          covers the squad color, your package's doesn't. On by default.</div>
+        <div class="cfg-hint" id="mcfg-callsign-hint" hidden>Set your callsign in SQD to use this.</div>
       </div>
-      <span class="mcfg-val" id="mcfg-opacity-val">100%</span>
+      <div class="cfg-item">
+        <button class="lit cfg-tile" id="mcfg-show-player-names-btn" aria-pressed="false">SHOW PLAYER NAMES</button>
+        <div class="cfg-desc">Shows the pilot's name above every aircraft on MAP flown by a
+          player, friendly or enemy. AI aircraft never get a name. Off by default.</div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="mcfg-setting" id="mcfg-filtered">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">FILTERED CONTACTS</div>
-      <div class="mcfg-desc">How contacts your TGT filters leave out look on MAP. GAME (default)
-        matches the in-game map, DARK makes them darker, BRIGHT keeps them easier to see.</div>
+  <section class="cfg-group">
+    <h2 class="cfg-heading">CONTACT ICONS</h2>
+    <div class="cfg-items">
+      <div class="cfg-item">
+        <div class="cfg-name">CONTACT OPACITY</div>
+        <div class="cfg-slider">
+          <div class="cfg-slider-wrap">
+            <input type="range" id="mcfg-opacity-slider" min="50" max="100" step="10" value="100" aria-label="CONTACT OPACITY">
+            <div class="cfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <span class="cfg-val" id="mcfg-opacity-val">100%</span>
+        </div>
+        <div class="cfg-desc">How solid contact icons are on MAP. Lower lets the map and
+          other icons show through; your own aircraft always stays solid. 100% by default.</div>
+      </div>
+      <div class="cfg-item">
+        <div class="cfg-name">FILTERED CONTACTS</div>
+        <div class="cfg-choices" id="mcfg-filtered-row" role="group" aria-label="FILTERED CONTACTS">
+          <button class="lit cfg-choice" data-style="dark" aria-pressed="false">DARK</button>
+          <button class="lit cfg-choice" data-style="game" aria-pressed="false">GAME</button>
+          <button class="lit cfg-choice" data-style="bright" aria-pressed="false">BRIGHT</button>
+        </div>
+        <div class="cfg-desc">How contacts your TGT filters leave out look on MAP. GAME (default) matches the in-game map,
+          DARK makes them darker, BRIGHT keeps them easier to see.</div>
+      </div>
+      <div class="cfg-item">
+        <button class="lit cfg-tile" id="mcfg-blend-btn" aria-pressed="false">BLEND OVERLAPS</button>
+        <div class="cfg-desc">Overlapping contacts shine through each other instead of the top one
+          covering the rest. Their colors mix, so a friendly over an enemy shows in neither side's color.
+          Off by default.</div>
+      </div>
     </div>
-    <div class="mcfg-choice-row" id="mcfg-filtered-row">
-      <button class="mcfg-choice" data-style="dark">DARK</button>
-      <button class="mcfg-choice active" data-style="game">GAME</button>
-      <button class="mcfg-choice" data-style="bright">BRIGHT</button>
-    </div>
-  </div>
-
-  <div class="mcfg-setting" id="mcfg-blend">
-    <div class="mcfg-setting-text">
-      <div class="mcfg-name">BLEND OVERLAPS</div>
-      <div class="mcfg-desc">When ON, overlapping contacts shine through each other instead of the
-        top one covering the rest. OFF by default.</div>
-      <div class="mcfg-hint">Colors mix where icons overlap: a friendly over an enemy shows in neither side's color.</div>
-    </div>
-    <button class="mcfg-toggle" id="mcfg-blend-btn">OFF</button>
-  </div>
+  </section>
 
   <!-- shown while /rates-config is unreachable (plugin not running) -->
-  <div class="mfd-empty" id="mcfg-empty"><span class="mfd-empty-title">MAP CFG</span>&mdash; UNAVAILABLE &mdash;</div>
+  <div class="mfd-empty"><span class="mfd-empty-title">MAP CFG</span>&mdash; UNAVAILABLE &mdash;</div>
 </div>
 
 <script src="/assets/services/send-command.js"></script>

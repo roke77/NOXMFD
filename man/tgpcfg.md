@@ -5,7 +5,7 @@ resolution, JPEG quality, and an optional cockpit-feed hide toggle.
 
 ![TGP CFG page](images/TGP_CFG.png)
 
-## TGP
+## REFRESH RATE
 
 The [targeting-pod camera feed](tgp.md)'s capture rate, independent of MAP's own telemetry rate.
 Defaults to 15 Hz, adjustable up to 60 Hz — above 15 Hz the feed can start skipping frames on
