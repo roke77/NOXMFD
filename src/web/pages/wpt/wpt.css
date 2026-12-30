@@ -39,9 +39,9 @@ button { font-size: inherit; }
   flex: none;
   display: flex; align-items: baseline; gap: 1.1em;
   border-bottom: 1px solid var(--no-green-dark);
-  padding-bottom: clamp(2px, 0.8vh, 6px);
+  padding-bottom: var(--page-head-gap);
 }
-.wpt-title { font-size: clamp(13px, 2.6vmin, 22px); letter-spacing: 0.08em; color: var(--no-green); margin-right: auto; }
+.wpt-title { font-size: var(--page-title-size); letter-spacing: var(--page-title-tracking); color: var(--no-green); margin-right: auto; }
 .wpt-hint { font-size: 0.8125em; letter-spacing: 0.06em; color: var(--no-white-dim); text-align: right; }
 /* Standalone-only (wpt.js removes it inside the shell's frame). */
 .wpt-back { font-size: 0.75em; letter-spacing: 2px; color: var(--no-green-dim); text-decoration: none; }

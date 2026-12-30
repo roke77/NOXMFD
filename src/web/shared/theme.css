@@ -7,7 +7,7 @@
 :root {
   --no-font: 'Share Tech Mono', 'Courier New', monospace;
   /* Page header, as TGT's (tgt.css .tgt-head): one title size and tracking, the gap from the title
-     to the rule under it, and the panel's top inset. TGT, HUD, LYT, KEY and UI all read these. */
+     to the rule under it, and the panel's top inset. Every page with a title reads these. */
   --page-title-size: clamp(13px, 2.6vmin, 22px);
   --page-title-tracking: 0.08em;
   --page-head-gap: clamp(2px, 0.8vh, 6px);

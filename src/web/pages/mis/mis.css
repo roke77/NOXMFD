@@ -21,7 +21,7 @@ html, body {
 .mis-header {
   flex: 0 0 auto;
   border-bottom: 1px solid var(--no-green-dark);
-  padding-bottom: clamp(2px, 0.8vh, 6px);
+  padding-bottom: var(--page-head-gap);
 }
 .mis-name {
   font-size: var(--page-title-size);

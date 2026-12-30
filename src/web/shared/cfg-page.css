@@ -1,16 +1,7 @@
 /* MAP CFG and TGP CFG: refresh rates and feed settings, drawn as SET's groups (pages/set/set.css) with
    sliders and choice rows among the tiles. The lamp and colours of a button come from lit-panel.css.
    TGP CFG is also mounted inside the TGP document (pages/tgp/tgp-config-view.js), so nothing here
-   may size the page itself. */
-
-html, body { overflow: auto; }   /* the theme hides overflow for MFD panes; these pages scroll */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
-}
-html::-webkit-scrollbar { width: 6px; height: 6px; }
-html::-webkit-scrollbar-track { background: transparent; }
-html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
+   may size the page itself. The page's own scrolling comes from page-chrome.css, linked before this. */
 
 .cfg-panel {
   box-sizing: border-box;

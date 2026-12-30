@@ -21,7 +21,7 @@ html, body {
 .obj-header {
   flex: 0 0 auto;
   border-bottom: 1px solid var(--no-green-dark);
-  padding-bottom: clamp(2px, 0.8vh, 6px);
+  padding-bottom: var(--page-head-gap);
 }
 .obj-title {
   font-size: var(--page-title-size);
@@ -74,7 +74,8 @@ html, body {
 .obj-row:not(.complete) .obj-name,
 .obj-row:not(.complete) .obj-pct { color: var(--no-green-dim); }
 
-/* Expand/collapse toggle, the same arrow as SQD's (sqd.css .sqd-chevron) — only present on objectives with position sub-rows. */
+/* Expand/collapse toggle, the same arrow as SQD's (sqd.css .sqd-chevron) — only present on
+   objectives with position sub-rows. */
 .obj-toggle {
   flex: 0 0 auto;
   width: clamp(18px, 3vmin, 24px); height: clamp(18px, 3vmin, 24px);

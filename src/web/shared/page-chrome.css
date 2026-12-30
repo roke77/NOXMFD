@@ -1,4 +1,4 @@
-/* Shared chrome for "full standalone page" documents — SQD/KB/DOC, reached outside the
+/* Shared chrome for "full standalone page" documents — SQD/KB/DOC and the CFG pages (cfg-page.css), reached outside the
    bezel/MFD frame, not one of the compact in-panel pages theme.css's own `html, body` rule targets
    (that one hides overflow; these scroll). Linked AFTER theme.css and BEFORE each page's own
    stylesheet, so a page can still override a specific property (e.g. keybinds.css's wider
@@ -8,8 +8,8 @@
    shared name — no HTML changes needed to adopt this, and a page-specific class is still useful as
    a scoping hook for that page's own overrides/additions. */
 
-html, body { overflow: auto; }
-html {
+html, body {
+  overflow: auto;   /* body is the one that scrolls: theme.css pins both to the viewport's height */
   scrollbar-width: thin;
   scrollbar-color: var(--no-gray) transparent;
 }

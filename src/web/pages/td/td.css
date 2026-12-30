@@ -18,9 +18,9 @@
 .td-head {
   display: flex; align-items: baseline; gap: clamp(6px, 1.4vw, 14px);
   border-bottom: 1px solid var(--no-green-dark);
-  padding-bottom: clamp(2px, 0.8vh, 6px);
+  padding-bottom: var(--page-head-gap);
 }
-.td-title { font-size: clamp(13px, 2.6vmin, 22px); letter-spacing: 0.08em; color: var(--no-green); margin-right: auto; }
+.td-title { font-size: var(--page-title-size); letter-spacing: var(--page-title-tracking); color: var(--no-green); margin-right: auto; }
 .td-summary { font-size: clamp(9px, 1.5vmin, 14px); letter-spacing: 0.1em; color: var(--no-green-dim); white-space: nowrap; }
 /* Standalone-only (td.js removes it inside the shell's frame). */
 .td-back {

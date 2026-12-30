@@ -43,7 +43,7 @@ Each of these pages formatted a distance/altitude/speed value itself instead of 
   (`TgpRangeReading`/`TgpAltReading`/`TgpRelAltReading`/`TgpSpeedReading`/`TgpRelSpeedReading`),
   the same "ready string, not a raw number" shape `TgpClosureReading` already used. The client just
   renders them verbatim.
-- **OBJ**'s per-objective distance (`obj.js`'s `fmtRange`) and **WPT**'s DIST readout (`wpt.js`'s
+- **OBJ**'s per-objective distance (`obj.js`) and **WPT**'s DIST readout (`wpt.js`'s
   new `fmtDist`) both hardcoded km — these stay client-formatted (not pre-formatted server-side)
   because both are live, per-frame values `telemetry-source.js` derives from world x/z at the base
   frame's own rate rather than the plugin's 1 Hz refresh; each now checks its own `metric` flag and

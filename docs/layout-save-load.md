@@ -95,8 +95,8 @@ so applying a layout is visible immediately rather than hidden behind the still-
 (×) control alongside picking it — `layout.rename`/`layout.delete` reuse `LayoutStore.cs`'s
 existing `UniqueName` dedup and `bind`/`wname` envelope fields (no new wire shape, same as
 `layout.save`). Rename is WPT's own inline-edit pattern (`wpt.js`'s `editRow`) ported to the
-modal: the row swaps for a text input + ✓ in place. Delete has no confirm step, mirroring WPT's
-own route/waypoint delete — a saved layout is low-stakes to redo, not real game data. Both
+modal: the row swaps for a text input + ✓ in place. Delete asks first
+(`services/confirm-dialog.js`), as on WPT, since it also moves the layouts below it up a slot. Both
 mutations re-fetch and redraw the list in place rather than closing the modal, which is why
 `LayoutModal.pickList` takes a `fetchItems` function now instead of a static array — it owns its
 own "draw, then redraw after any row action" loop.

@@ -46,10 +46,8 @@ switch, `mfd.js`'s `renderSplitLabels` now paginates this whole group (`mdPaneSl
 `NO_SPLIT_TABLE` documents the exclusion). Full view and F-35's glass needed no equivalent change —
 both already place `NAV[page]` generically up to 12 items, and 7 comfortably fits.
 
-Once you're actually ON DOC (not just switching between its five siblings), its own nav is
-deliberately NOT this same switch mirrored back — see [docs/doc-page.md](doc-page.md)'s own
-"MD-hub integration" section for why (`NAV.doc` is a 2-item MAIN/MD baseline, with INDX/NEXT/PREV
-hand-placed only while an image is open).
+DOC carries the same switch, and adds INDX/PREV/NEXT while an image is open — see
+[docs/doc-page.md](doc-page.md)'s "MD-hub integration" section.
 
 ## Data model
 

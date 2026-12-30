@@ -20,6 +20,7 @@ src/web/
             battle-damage.js                              # RDR/HSD/TGP's FAIL screen + page → system rules (docs/battle-damage.md)
             remote-keybinds.js                            # opt-in browser keybind listener
             rail-collapse.js                              # KEY's and UI's collapsible sidebar toggle
+            confirm-dialog.js                             # the question asked before a delete (WPT, LYT, SQD, both shells)
             range-format.js                               # the range format TGT, TD and OBJ share (docs/units-toggle.md)
   shell/    shared/        nav-model.js                   # NAV registry — the layout seam, BOTH shells load it
                            layout-pages.js                # where each layout mounts each NAV destination
@@ -97,8 +98,9 @@ src/web/
                                                # akf = kill feed/session stats docs/akf-page.md; mapcfg/tgpcfg =
                                                # each page's own refresh-rate/quality settings, reached from that
                                                # page's own nav row, not CFG — see nav-model.js's NAV.mapcfg/tgpcfg;
-                                               # doc = kneeboard documents viewer, issue #82, reached via the
-                                               # AKF/MIS/OBJ/BDF/PAL switch — see nav-model.js's NAV.doc)
+                                               # styled together by shared/cfg-page.css;
+                                               # doc = kneeboard documents viewer, issue #82, one of the
+                                               # AKF/MIS/OBJ/BDF/PAL/DOC switch — see nav-model.js's NAV.doc)
                                                # some carry a pure sibling module — see below
     ext/                                       # EXT hub — lists extensions discovered at runtime via
                                                # /ext-manifest (shell/shared/ext-nav.js), no fixed page content of
@@ -138,7 +140,7 @@ is left to the harness and the eye, not to Node asserts.
 Convention per page: `src/web/pages/<x>/<x>.{html,css,js}`, served at `/<x>`. The HTML links
 `/assets/shared/font.css` + `theme.css`, then its own `<x>.css`, and ends with `<script
 src="/assets/pages/<x>/<x>.js">`. Add files freely — the csproj embeds `src/web/**/*`. A page with
-a title header (TGT, HUD, LYT, KEY, UI) sizes and spaces it from `theme.css`'s `--page-title-size`,
+a title header sizes and spaces it from `theme.css`'s `--page-title-size`,
 `--page-title-tracking`, `--page-head-gap` and `--page-top`, so every page title matches.
 
 Boxed controls have rounded corners, sized by kind: 3px for small controls and fields, 4px for buttons,
