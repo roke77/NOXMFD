@@ -326,3 +326,4 @@ tgpPanel.addEventListener('pointerup', endSteer);
 tgpPanel.addEventListener('pointercancel', endSteer);
 tgpPanel.addEventListener('lostpointercapture', endSteer);
 window.addEventListener('blur', stopSteer);
+window.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // long-press must not pop a menu

@@ -80,7 +80,7 @@ does not establish that browser memory stabilizes with a live feed.
 - [ ] Optional quantitative follow-up: fixed-settings before/after allocation and
   process-memory measurements, comparing navigation with an equal-duration idle run.
 - [ ] Repeat on classic split and F-35 layouts, including multiple visible TGPs.
-- [ ] Navigate while dragging the joystick; camera input must stop promptly.
+- [ ] Navigate while holding a drag on the picture; camera input must stop promptly.
 - [ ] Verify live requests return to the number of visible TGPs, including when
   frames stop arriving. Server disconnect detection can depend on a later write.
 - [ ] Test retry after disconnect and browser back/forward restoration.
@@ -96,7 +96,7 @@ a new iframe source on return. Configuration markup is imported once from the
 standalone `/tgpcfg` page, and its scoped controller initializes once. Settings
 refresh on each CFG entry. No nested iframe or duplicate keybind listener is created.
 
-CFG suspends the image source, observer, retries, and joystick; returning resumes
+CFG suspends the image source, observer, retries, and held steering; returning resumes
 the existing TGP elements. Leaving the pair disposes it, including CFG-to-MAP in
 classic full view. Standalone `/tgpcfg` remains available.
 

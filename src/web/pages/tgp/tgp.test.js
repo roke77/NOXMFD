@@ -182,6 +182,10 @@ panel.listeners.pointermove(at(2, 50, 50));
 panel.listeners.pointerup(at(2, 50, 50));
 assert.ok(timerFn && commandLog.length === count, 'a second finger neither steers nor ends the press');
 
+let menuBlocked = false;
+listeners.contextmenu({ preventDefault() { menuBlocked = true; } });
+assert.ok(menuBlocked, 'a long press opens no menu');
+
 panel.listeners.pointermove(at(1, 20, 180));
 assert.deepStrictEqual(sent(), { x: 0, y: 0 }, 'back at the press point stops at once');
 count = commandLog.length;
