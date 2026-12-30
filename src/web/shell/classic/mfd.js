@@ -603,7 +603,7 @@ function renderSplitLabels() {
           placeSplitKey(paneKey(paneIdx, 'right', 2), 'NEXT', 'tgp-nav-next', paneTag),
         ];
         const wtvKey = paneKey(paneIdx, 'right', 0);
-        placeWpnDecorator(wtvKey.bank, wtvKey.index + 1, 'VIEW', '6,0 12,8 0,8', '0,0 12,0 6,8');
+        labels.push(placeWpnDecorator(wtvKey.bank, wtvKey.index + 1, 'VIEW', '6,0 12,8 0,8', '0,0 12,0 6,8'));
       } else {
         // Last page: CLR/IR joins Z+/Z- here (moved off page 1 to keep WTV/STV's pair intact) —
         // right2 is left empty rather than reshuffled further, same "an unused slot is fine" shape
@@ -617,8 +617,8 @@ function renderSplitLabels() {
         ];
         const clrKey = paneKey(paneIdx, 'left', 1);
         const zKey = paneKey(paneIdx, 'right', 0);
-        placeWpnDecorator(clrKey.bank, clrKey.index + 1, 'IMG',  '6,0 12,8 0,8', '0,0 12,0 6,8');
-        placeWpnDecorator(zKey.bank, zKey.index + 1, 'ZOOM', '6,0 12,8 0,8', '0,0 12,0 6,8');
+        labels.push(placeWpnDecorator(clrKey.bank, clrKey.index + 1, 'IMG',  '6,0 12,8 0,8', '0,0 12,0 6,8'));
+        labels.push(placeWpnDecorator(zKey.bank, zKey.index + 1, 'ZOOM', '6,0 12,8 0,8', '0,0 12,0 6,8'));
       }
       labels.forEach(function(el) { if (el) el.classList.add('tgp-scrim'); });
       continue;
@@ -1223,6 +1223,7 @@ function placeWpnDecorator(bank, sepIndex, word, upPoints, downPoints) {
   overlayEl.appendChild(el);
   el.style.right = 'auto';
   el.style.left = (centerX - oRect.left - el.offsetWidth / 2) + 'px';
+  return el;
 }
 function placeWpnDecorators() {
   placeWpnDecorator('right', 2, 'MASTER', '6,0 12,8 0,8', '0,0 12,0 6,8');
@@ -1272,9 +1273,9 @@ function placeTgpNavLabels(force) {
   placeWpnDecorator('right', 5, 'ZOOM', '6,0 12,8 0,8', '0,0 12,0 6,8');
   // Translucent pill behind every one of THIS page's own labels (mfd.css's .overlay-item.tgp-scrim)
   // — the live picture behind them runs full-bleed (tgp.css), unlike every other page's plain
-  // background. Safe to sweep all .overlay-item here: this function just cleared and is the only
-  // thing populating #overlay while TGP full view is showing.
-  overlayEl.querySelectorAll('.overlay-item').forEach(function(el) { el.classList.add('tgp-scrim'); });
+  // background. Safe to sweep them all here: this function just cleared and is the only thing
+  // populating #overlay while TGP full view is showing.
+  overlayEl.querySelectorAll('.overlay-item, .wpn-decor').forEach(function(el) { el.classList.add('tgp-scrim'); });
 }
 
 // DOC's own full-view nav (issue #82 follow-up) — hand-placed like placeTgpNavLabels above, not the

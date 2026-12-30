@@ -633,6 +633,7 @@
     pointer-events: none;
     color: var(--no-label);
   }
+  .wpn-decor.tgp-scrim { background: var(--no-scrim); padding: 4px 3px; border-radius: 2px; }
   .wpn-decor svg { display: block; }
   .wpn-decor-word {
     writing-mode: horizontal-tb;
