@@ -158,6 +158,16 @@ html, body {
 .bdf-cell.zero .bdf-count { color: var(--no-gray); }
 .bdf-cell:not(.zero) .bdf-count { color: var(--no-green); }
 
+/* An F-35 portal or a small split pane: the full row of vehicle types doesn't fit at its usual size.
+   auto-fill gives every section the same tracks, so counts line up down the page and a row that
+   still doesn't fit wraps. */
+@media (max-width: 420px) {
+  .bdf-section-grid, #grid-aircraft {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+  }
+}
+
 /* Unavailable state (no local FactionHQ / no mission). */
 .bdf-unavailable { display: none; }
 body.unavailable .bdf-panel { display: none; }
