@@ -1,0 +1,129 @@
+/* MAP CFG and TGP CFG: refresh rates and feed settings, drawn as SET's groups (pages/set/set.css) with
+   sliders and choice rows among the tiles. The lamp and colours of a button come from lit-panel.css.
+   TGP CFG is also mounted inside the TGP document (pages/tgp/tgp-config-view.js), so nothing here
+   may size the page itself. */
+
+html, body { overflow: auto; }   /* the theme hides overflow for MFD panes; these pages scroll */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--no-gray) transparent;
+}
+html::-webkit-scrollbar { width: 6px; height: 6px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
+
+.cfg-panel {
+  box-sizing: border-box;
+  max-width: calc(1100px + 2 * 14px);   /* SET's: the padding counts toward it */
+  margin: 0 auto;
+  padding: var(--page-top) 14px 18px;
+}
+
+/* The title sits over a rule, like TGT's header (tgt.css .tgt-head), with the reset opposite it. */
+.cfg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding-bottom: var(--page-head-gap);
+  border-bottom: 1px solid var(--no-green-dark);
+}
+.cfg-title {
+  margin: 0 auto 0 0;
+  font-size: var(--page-title-size);
+  font-weight: normal;
+  letter-spacing: var(--page-title-tracking);
+  color: var(--no-green);
+}
+/* Standalone-only (the page's script removes it inside the shell's frame). */
+.cfg-back { font-size: 12px; letter-spacing: 2px; color: var(--no-green-dim); text-decoration: none; }
+.cfg-back:hover { color: var(--no-green); }
+.cfg-reset {
+  padding: 6px 12px;
+  border: 1px solid var(--no-green-dark);
+  border-radius: 4px;
+  background: none;
+  color: var(--no-green);
+  font-family: var(--no-font);
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+.cfg-reset:hover { border-color: var(--no-green); }
+.cfg-reset:active { background: rgba(var(--no-green-rgb), 0.12); }
+.cfg-reset:focus-visible { outline: 2px solid var(--no-amber); outline-offset: 2px; }
+
+.cfg-group { padding-top: 20px; }
+.cfg-heading { margin: 0 0 10px; font-size: 12px; font-weight: normal; letter-spacing: 0.35em; color: var(--no-white-dim); }
+.cfg-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px 16px; }
+.cfg-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cfg-name { font-size: 15px; letter-spacing: 1px; color: var(--no-green); }
+.cfg-desc, .cfg-hint { padding: 0 2px; font-size: 11px; line-height: 1.45; }
+.cfg-desc { color: var(--no-white-dim); }
+.cfg-hint { color: var(--no-amber); }
+.cfg-hint[hidden] { display: none; }
+.cfg-flight  { color: var(--no-flight); }
+.cfg-package { color: var(--no-package); }
+
+/* An ON/OFF setting, as SET's tiles; a choice row is the same button, shorter. */
+.cfg-tile { --lamp-w: 3.4em; width: 100%; min-height: 84px; gap: 14px; padding: 0 12px; font-size: 15px; letter-spacing: 3px; }
+.cfg-tile::before { height: 0.3em; }
+.cfg-choices { display: flex; gap: 8px; }
+.cfg-choice { flex: 1 1 0; min-height: 50px; gap: 8px; padding: 0 4px; font-size: 13px; letter-spacing: 1px; }
+
+.cfg-slider { display: flex; align-items: center; gap: 14px; min-height: 50px; }
+.cfg-slider-wrap { position: relative; flex: 1; min-width: 0; }
+/* Plain range input, styled to match the mod's borders rather than the browser default. */
+.cfg-slider input[type="range"] {
+  width: 100%;
+  margin: 0;
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: var(--no-green-dark);
+}
+.cfg-slider input[type="range"]:focus { outline: none; }
+.cfg-slider input[type="range"]:focus-visible { outline: 2px solid var(--no-amber); outline-offset: 12px; }
+.cfg-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--no-green);
+  border-radius: 4px;
+  background: var(--no-panel-bg);
+  cursor: pointer;
+}
+.cfg-slider input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--no-green);
+  border-radius: 4px;
+  background: var(--no-panel-bg);
+  cursor: pointer;
+}
+/* One mark per slider step, inset by half the thumb so each sits under the thumb's centre. */
+.cfg-ticks {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 100%;
+  margin-top: 13px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.cfg-ticks span { width: 1px; height: 5px; background: var(--no-green-dark); }
+.cfg-val { flex: none; min-width: 52px; text-align: right; font-size: 15px; letter-spacing: 1px; color: var(--no-amber); }
+
+.cfg-panel .mfd-empty { display: none; }
+.cfg-panel.unavailable .cfg-group { display: none; }
+.cfg-panel.unavailable .mfd-empty { display: block; }
+
+/* One F-35 portal of four: the longest label has to fit a tile about 190px wide. */
+@media (max-width: 280px) {
+  .cfg-tile { font-size: 12px; letter-spacing: 1px; }
+  .cfg-choice { font-size: 12px; letter-spacing: 0; }
+}

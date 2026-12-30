@@ -28,9 +28,9 @@
 .stat-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   border-bottom: 1px solid var(--no-green-dark);
-  padding-bottom: 6px; margin-bottom: 12px;
+  padding-bottom: var(--page-head-gap); margin-bottom: 12px;
 }
-.stat-title { font-size: 26px; letter-spacing: 5px; color: var(--no-green); }
+.stat-title { font-size: var(--page-title-size); letter-spacing: var(--page-title-tracking); color: var(--no-green); }
 .stat-note { font-size: 12px; letter-spacing: 1px; color: var(--no-white-dim); white-space: nowrap; }
 
 .stat-cols, .stat-row, .stat-total {
@@ -87,7 +87,6 @@
 
 /* A normal F-35 portal or a split pane: the bar goes, the numbers stay. */
 @container (max-width: 520px) {
-  .stat-title { font-size: 20px; letter-spacing: 3px; }
   .stat-cols, .stat-row, .stat-total { grid-template-columns: minmax(0, 1fr) 44px repeat(4, 40px); column-gap: 6px; padding-inline: 8px; }
   .stat-cols { letter-spacing: 0; }
   .stat-cols span:nth-child(2) { text-align: right; }
@@ -112,7 +111,6 @@
 /* The narrowest portal, about 170px. */
 @container (max-width: 260px) {
   .stat-note, .stat-ac { display: none; }
-  .stat-title { font-size: 17px; letter-spacing: 1px; }
   .stat-call, .stat-total .stat-call { font-size: 13px; white-space: normal; }
   .stat-detail { font-size: 12px; }
 }

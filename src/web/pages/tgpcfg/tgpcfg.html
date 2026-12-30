@@ -18,83 +18,78 @@
 -->
 <link rel="stylesheet" href="/assets/shared/font.css">
 <link rel="stylesheet" href="/assets/shared/theme.css">
-<link rel="stylesheet" href="/assets/pages/tgpcfg/tgpcfg.css">
+<link rel="stylesheet" href="/assets/shared/lit-panel.css">
+<link rel="stylesheet" href="/assets/shared/cfg-page.css">
 </head>
 <body>
 
-<div class="tcfg-panel" id="tcfg-panel">
-  <!-- Way back to the display when opened standalone; hidden when embedded in a shell (classic
-       #page-frame or an F-35 portal) — same check keybinds.js uses (window.parent !== window). -->
-  <a class="tcfg-back" href="/tgp">&lt; TGP</a>
-  <div class="tcfg-title">TGP — CONFIG</div>
-  <div class="tcfg-warning">Higher rates cost more CPU / bandwidth; lower rates save it at the cost
-    of smoothness and latency. Changes apply immediately and persist across restarts.</div>
-  <button class="tcfg-reset" id="tcfg-reset">RESET TO DEFAULTS</button>
+<div class="cfg-panel" id="tcfg-panel">
+  <div class="cfg-head">
+    <!-- Way back to the display when opened standalone; removed when embedded in a shell (classic
+         #page-frame or an F-35 portal) — same check keybinds.js uses (window.parent !== window). -->
+    <a class="cfg-back" href="/tgp">&lt; TGP</a>
+    <h1 class="cfg-title">TGP CONFIG</h1>
+    <button class="cfg-reset" id="tcfg-reset">RESET TO DEFAULTS</button>
+  </div>
 
-  <div class="tcfg-setting" id="tcfg-tgp">
-    <div class="tcfg-setting-text">
-      <div class="tcfg-name">TGP — REFRESH RATE</div>
-      <div class="tcfg-desc">The targeting-pod pane's capture rate. Independent of MAP's own
-        telemetry rate (/mapcfg).</div>
-    </div>
-    <div class="tcfg-slider-row">
-      <div class="tcfg-slider-wrap">
-        <input type="range" id="tcfg-tgp-slider" min="5" max="60" step="5">
-        <div class="tcfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <section class="cfg-group">
+    <h2 class="cfg-heading">CAMERA FEED</h2>
+    <div class="cfg-items">
+      <div class="cfg-item">
+        <div class="cfg-name">REFRESH RATE</div>
+        <div class="cfg-slider">
+          <div class="cfg-slider-wrap">
+            <input type="range" id="tcfg-tgp-slider" min="5" max="60" step="5" aria-label="REFRESH RATE">
+            <div class="cfg-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <span class="cfg-val" id="tcfg-tgp-val">15 Hz</span>
+        </div>
+        <div class="cfg-desc">How often the camera picture updates. MAP's own rates don't
+          change it. 15 Hz by default.</div>
+        <div class="cfg-hint" id="tcfg-tgp-hz-warning" hidden>Above 15 Hz many graphics cards can't keep up: the feed skips
+          pictures and the game can stutter. Raise it only if your card has power to spare.</div>
       </div>
-      <span class="tcfg-val" id="tcfg-tgp-val">15 Hz</span>
+      <div class="cfg-item">
+        <div class="cfg-name">FEED RESOLUTION</div>
+        <div class="cfg-choices" id="tcfg-tgp-resolution-row" role="group" aria-label="FEED RESOLUTION">
+          <button class="lit cfg-choice" data-resolution="native" aria-pressed="false">LOW</button>
+          <button class="lit cfg-choice" data-resolution="mid" aria-pressed="false">MID</button>
+          <button class="lit cfg-choice" data-resolution="high" aria-pressed="false">HIGH</button>
+        </div>
+        <div class="cfg-desc">LOW (default) uses the game's own 360×240 camera. MID draws a second camera at 720×480,
+          HIGH at 1080×720.</div>
+        <div class="cfg-hint" id="tcfg-tgp-resolution-warning" hidden>MID and HIGH draw a second camera view and can lower your FPS. HIGH
+          has 2.25× the pixels of MID.</div>
+      </div>
+      <div class="cfg-item">
+        <div class="cfg-name">FEED QUALITY</div>
+        <div class="cfg-choices" id="tcfg-tgp-jpeg-quality-row" role="group" aria-label="FEED QUALITY">
+          <button class="lit cfg-choice" data-jpeg-quality="low" aria-pressed="false">LOW</button>
+          <button class="lit cfg-choice" data-jpeg-quality="mid" aria-pressed="false">MID</button>
+          <button class="lit cfg-choice" data-jpeg-quality="high" aria-pressed="false">HIGH</button>
+        </div>
+        <div class="cfg-desc">How much the picture is compressed: JPEG quality 30, 50 (default) or 90. Higher keeps more fine
+          detail and uses more bandwidth. The resolution stays the same.</div>
+        <div class="cfg-hint" id="tcfg-tgp-jpeg-quality-warning" hidden>HIGH sends much larger pictures and costs more CPU and bandwidth.</div>
+        <div class="cfg-hint" id="tcfg-tgp-combined-warning" hidden>HIGH resolution with HIGH quality is the most demanding setting for
+          GPU, CPU and bandwidth.</div>
+      </div>
     </div>
-    <div class="tcfg-hz-warning" id="tcfg-tgp-hz-warning">Above 15 Hz the GPU readback can't keep up
-      on modest hardware — measured up to ~45% of captures dropped at 30 Hz, with frame spikes over
-      50ms. Raise this only if you have GPU headroom to spend.</div>
-  </div>
+  </section>
 
-  <div class="tcfg-setting" id="tcfg-tgp-resolution">
-    <div class="tcfg-setting-text">
-      <div class="tcfg-name">TGP — FEED RESOLUTION</div>
-      <div class="tcfg-desc">LOW (default) uses the game's native 360×240 camera. MID uses a
-        720×480 mirror camera. HIGH uses a 1080×720 mirror camera. MID and HIGH render an additional
-        camera and increase readback and encoding work.</div>
+  <section class="cfg-group">
+    <h2 class="cfg-heading">COCKPIT</h2>
+    <div class="cfg-items">
+      <div class="cfg-item">
+        <button class="lit cfg-tile" id="tcfg-tgp-suppress-btn" aria-pressed="false">HIDE COCKPIT FEED</button>
+        <div class="cfg-desc">Hides the TGP picture in the cockpit while a TGP page is open here,
+          so the cockpit display shows its normal content. Off by default.</div>
+      </div>
     </div>
-    <div class="tcfg-quality-row" id="tcfg-tgp-resolution-row">
-      <button class="tcfg-quality-btn" data-resolution="native">LOW</button>
-      <button class="tcfg-quality-btn" data-resolution="mid">MID</button>
-      <button class="tcfg-quality-btn" data-resolution="high">HIGH</button>
-    </div>
-    <div class="tcfg-hz-warning" id="tcfg-tgp-resolution-warning">MID and HIGH render a second
-      camera and may cost noticeable FPS. HIGH also reads back and encodes 2.25× as many pixels as
-      MID.</div>
-  </div>
-
-  <div class="tcfg-setting" id="tcfg-tgp-jpeg-quality">
-    <div class="tcfg-setting-text">
-      <div class="tcfg-name">TGP — FEED QUALITY</div>
-      <div class="tcfg-desc">Controls JPEG compression only: LOW uses 30, MID (default) uses 50,
-        and HIGH uses 90. Higher quality retains more fine detail and produces larger MJPEG frames;
-        it does not change the camera resolution.</div>
-    </div>
-    <div class="tcfg-quality-row" id="tcfg-tgp-jpeg-quality-row">
-      <button class="tcfg-quality-btn" data-jpeg-quality="low">LOW</button>
-      <button class="tcfg-quality-btn" data-jpeg-quality="mid">MID</button>
-      <button class="tcfg-quality-btn" data-jpeg-quality="high">HIGH</button>
-    </div>
-    <div class="tcfg-hz-warning" id="tcfg-tgp-jpeg-quality-warning">HIGH retains more detail but
-      increases MJPEG frame size, bandwidth, and encoder pressure.</div>
-    <div class="tcfg-hz-warning" id="tcfg-tgp-combined-warning">HIGH resolution with HIGH quality
-      is the maximum GPU, CPU, and bandwidth setting.</div>
-  </div>
-
-  <div class="tcfg-setting" id="tcfg-tgp-suppress">
-    <div class="tcfg-setting-text">
-      <div class="tcfg-name">TGP — HIDE COCKPIT FEED</div>
-      <div class="tcfg-desc">When ON, hide the in-cockpit TGP overlay so the cockpit display can show
-        its normal content and the external feed is the only TGP picture.</div>
-    </div>
-    <button class="tcfg-toggle" id="tcfg-tgp-suppress-btn">OFF</button>
-  </div>
+  </section>
 
   <!-- shown while /rates-config is unreachable (plugin not running) -->
-  <div class="mfd-empty" id="tcfg-empty"><span class="mfd-empty-title">TGP CFG</span>&mdash; UNAVAILABLE &mdash;</div>
+  <div class="mfd-empty"><span class="mfd-empty-title">TGP CFG</span>&mdash; UNAVAILABLE &mdash;</div>
 </div>
 
 <script src="/assets/services/send-command.js"></script>

@@ -20,14 +20,13 @@ html, body {
 
 .obj-header {
   flex: 0 0 auto;
-  text-align: center;
   border-bottom: 1px solid var(--no-green-dark);
   padding-bottom: clamp(2px, 0.8vh, 6px);
 }
 .obj-title {
-  font-size: clamp(11px, 2vmin, 16px);
-  letter-spacing: 0.08em;
-  color: var(--no-green-dim);
+  font-size: var(--page-title-size);
+  letter-spacing: var(--page-title-tracking);
+  color: var(--no-green);
 }
 
 .obj-list {

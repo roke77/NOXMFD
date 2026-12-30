@@ -15,7 +15,7 @@ html, body { height: 100%; overflow: hidden; }
   height: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 14px 14px 22px;
+  padding: var(--page-top) 14px 22px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -32,10 +32,9 @@ html, body { height: 100%; overflow: hidden; }
   align-items: baseline;
   justify-content: space-between;
   border-bottom: 1px solid var(--no-green-dark);
-  padding-bottom: 6px;
+  padding-bottom: var(--page-head-gap);
   margin: 0 0 14px;
 }
-.sqd-title { font-size: 26px; letter-spacing: 6px; text-align: left; margin: 0; }
 .sqd-head .sqd-note { flex: none; }   /* squad and pilot counts, at the right end */
 
 .sqd-unavailable {
@@ -371,8 +370,6 @@ select:disabled { color: var(--no-gray); border-color: var(--no-panel-border); }
    becomes two lines: callsign and pilot on the first, aircraft and the label or leader's
    controls on the second. */
 @media (max-width: 640px) {
-  .sqd-title { font-size: 22px; letter-spacing: 5px; }
-
   .sqd-squad-card { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
   .sqd-squad-card .sqd-spacer { display: none; }
   .sqd-squad-card .sqd-section-actions { flex: 1 1 100%; flex-wrap: wrap; }
@@ -433,7 +430,7 @@ select:disabled { color: var(--no-gray); border-color: var(--no-panel-border); }
    The side padding shrinks, the header and collapsed bars wrap, and each row stacks callsign, pilot
    and aircraft with the notes, LEADER label or ⋮ button beside them. */
 @media (max-width: 400px) {
-  .sqd-panel { padding: 14px 34px 22px; }
+  .sqd-panel { padding: var(--page-top) 34px 22px; }
   .sqd-head { flex-wrap: wrap; gap: 2px 12px; }
   .sqd-squad-head { flex-wrap: wrap; row-gap: 0; padding-top: 6px; padding-bottom: 6px; }
   .sqd-squad-head .sqd-chevron { margin-left: auto; }

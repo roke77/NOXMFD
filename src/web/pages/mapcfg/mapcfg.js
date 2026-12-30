@@ -3,7 +3,7 @@
 // synchronous .cfg save, too costly to run on every drag tick.
 
 if (window.parent !== window) {
-  var back = document.querySelector('.mcfg-back');
+  var back = document.querySelector('.cfg-back');
   if (back) back.remove();
 }
 
@@ -44,8 +44,7 @@ function makeToggle(btnId, group, def) {
   var on = def;
   function set(value) {
     on = !!value;
-    btn.textContent = on ? 'ON' : 'OFF';
-    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
   }
   function send() {
     sendCommand('rates.set', { group: group, wname: on ? 'on' : 'off', on: on }).catch(function () {});
@@ -72,10 +71,10 @@ function sendOpacity() {
 opacitySlider.oninput = function () { setOpacity(this.value); };
 opacitySlider.onchange = sendOpacity;
 
-var filteredButtons = document.querySelectorAll('#mcfg-filtered-row .mcfg-choice');
+var filteredButtons = document.querySelectorAll('#mcfg-filtered-row .cfg-choice');
 
 function setFiltered(style) {
-  filteredButtons.forEach(function (btn) { btn.classList.toggle('active', btn.dataset.style === style); });
+  filteredButtons.forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn.dataset.style === style)); });
 }
 
 function sendFiltered(style) {

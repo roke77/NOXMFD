@@ -11,7 +11,7 @@
     const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
     const panel = doc.getElementById('tcfg-panel');
     if (!panel) throw new Error('TGP configuration panel missing');
-    panel.querySelector('.tcfg-back')?.setAttribute('href', '#');
+    panel.querySelector('.cfg-back')?.setAttribute('href', '#');
     host.replaceChildren(document.importNode(panel, true));
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');

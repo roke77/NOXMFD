@@ -17,10 +17,14 @@ class Element {
     this.dataset = {};
     this.value = '';
     this.textContent = '';
+    this.attrs = {};
+    this.hidden = false;
     this.onclick = null;
     this.oninput = null;
     this.onchange = null;
   }
+  setAttribute(name, value) { this.attrs[name] = value; }
+  get pressed() { return this.attrs['aria-pressed'] === 'true'; }
 }
 
 const ids = [
@@ -69,9 +73,9 @@ global.fetch = () => Promise.resolve({ json: () => Promise.resolve(fetchResponse
   require('./tgpcfg.js');
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.ok(resolutionButtons[2].classList.contains('active'), 'HIGH resolution should restore');
-  assert.ok(qualityButtons[2].classList.contains('active'), 'HIGH JPEG quality should restore');
-  assert.ok(elements['tcfg-tgp-combined-warning'].classList.contains('shown'), 'HIGH/HIGH warning should show');
+  assert.ok(resolutionButtons[2].pressed, 'HIGH resolution should restore');
+  assert.ok(qualityButtons[2].pressed, 'HIGH JPEG quality should restore');
+  assert.ok(!elements['tcfg-tgp-combined-warning'].hidden, 'HIGH/HIGH warning should show');
 
   resolutionButtons[1].onclick();
   qualityButtons[0].onclick();
@@ -79,26 +83,26 @@ global.fetch = () => Promise.resolve({ json: () => Promise.resolve(fetchResponse
     { cmd: 'rates.set', args: { group: 'tgpResolution', wname: 'mid' } },
     { cmd: 'rates.set', args: { group: 'tgpJpegQuality', wname: 'low' } },
   ]);
-  assert.ok(!elements['tcfg-tgp-combined-warning'].classList.contains('shown'), 'non-HIGH combination should hide warning');
+  assert.ok(elements['tcfg-tgp-combined-warning'].hidden, 'non-HIGH combination should hide warning');
 
   elements['tcfg-reset'].onclick();
-  assert.ok(resolutionButtons[0].classList.contains('active'), 'reset should restore native resolution');
-  assert.ok(qualityButtons[1].classList.contains('active'), 'reset should restore JPEG 50/MID');
+  assert.ok(resolutionButtons[0].pressed, 'reset should restore native resolution');
+  assert.ok(qualityButtons[1].pressed, 'reset should restore JPEG 50/MID');
 
   // A pre-extended-quality client only ever persisted tgpQuality: "hq" — no tgpResolution/
   // tgpJpegQuality keys at all. Re-run the module against that exact shape to prove the fallback
   // in tgpcfg.js's own fetch handler (not just telemetry-source.js's) resolves it to MID/MID
   // rather than leaving every resolution button unlit.
   for (const el of Object.values(elements)) el.classList = new ClassList();
-  for (const btn of resolutionButtons.concat(qualityButtons)) btn.classList = new ClassList();
+  for (const btn of resolutionButtons.concat(qualityButtons)) btn.attrs = {};
   commands.length = 0;
   fetchResponse = { tgpHz: 15, tgpQuality: 'hq', tgpSuppressNative: false };
   delete require.cache[require.resolve('./tgpcfg.js')];
   require('./tgpcfg.js');
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.ok(resolutionButtons[1].classList.contains('active'), 'legacy tgpQuality:"hq" alone should restore MID resolution');
-  assert.ok(qualityButtons[1].classList.contains('active'), 'a config with no tgpJpegQuality key should default JPEG quality to MID');
+  assert.ok(resolutionButtons[1].pressed, 'legacy tgpQuality:"hq" alone should restore MID resolution');
+  assert.ok(qualityButtons[1].pressed, 'a config with no tgpJpegQuality key should default JPEG quality to MID');
 
   console.log('tgpcfg.test.js: OK');
 })().catch((error) => {

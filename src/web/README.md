@@ -11,7 +11,7 @@ Full design history and decisions: [`docs/src-architecture.md`](../../docs/src-a
 
 ```
 src/web/
-  shared/   font.css  colors.css  theme.css  lit-panel.css  slide-switch.css  preset-dialog.css  share-tech-mono.woff2   # passive cross-page assets; colors.css holds every colour token
+  shared/   font.css  colors.css  theme.css  lit-panel.css  cfg-page.css  slide-switch.css  preset-dialog.css  share-tech-mono.woff2   # passive cross-page assets; colors.css holds every colour token
   services/ telemetry-source.js  send-command.js          # active shared code (the providers)
             preset-cards.js  .test.js                     # the 5 preset cards + SAVE PRESET dialog (HUD and TGT)
             pad-cursor.js                                 # the shared PAD crosshair (docs/page-cursor.md)
@@ -20,7 +20,7 @@ src/web/
             battle-damage.js                              # RDR/HSD/TGP's FAIL screen + page → system rules (docs/battle-damage.md)
             remote-keybinds.js                            # opt-in browser keybind listener
             rail-collapse.js                              # KEY's and UI's collapsible sidebar toggle
-            range-format.js                               # TGT/TD's shared range formatter (docs/units-toggle.md)
+            range-format.js                               # the range format TGT, TD and OBJ share (docs/units-toggle.md)
   shell/    shared/        nav-model.js                   # NAV registry — the layout seam, BOTH shells load it
                            layout-pages.js                # where each layout mounts each NAV destination
                            layout-keydown.js               # shared SAVE/LOAD LAYOUT + Layout 1-5 keyboard wiring

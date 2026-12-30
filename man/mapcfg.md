@@ -57,7 +57,7 @@ Their colors mix where they overlap, so a friendly over an enemy shows in neithe
 To get a see-through look that keeps faction colors truer, leave this off and lower CONTACT OPACITY
 instead.
 
-## RESET TO DEFAULT
+## RESET TO DEFAULTS
 
 Restores TLM to 10 Hz, CONTACTS to 4 Hz, CALLSIGN COLORS to on, SHOW PLAYER NAMES to off, CONTACT
 OPACITY to 100%, FILTERED CONTACTS to GAME, and BLEND OVERLAPS to off.
