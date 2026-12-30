@@ -130,7 +130,7 @@ html, body {
 /* PLAYER-feed "incoming" line — player was killed, or their own fired munition got intercepted.
    Left accent only; the line's own attacker/victim coloring already carries hostility. */
 .akf-incoming { border-left: 2px solid var(--no-red); padding-left: 4px; }
-.akf-friendly { color: var(--no-blue); }
+.akf-friendly { color: var(--no-friendly-blue); }
 .akf-hostile  { color: var(--no-red); }
 .akf-verb { color: var(--no-white-dim); }
 .akf-with { color: var(--no-white-dim); }

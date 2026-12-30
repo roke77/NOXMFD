@@ -75,13 +75,13 @@ html, body { height: 100%; overflow: hidden; }
 .sqd-chevron::before {
   content: '';
   display: inline-block;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 7px solid currentColor;      /* expanded: points down (collapses toward the dock) */
+  border: solid transparent;
+  border-width: 7px 5px 0;
+  border-top-color: currentColor;      /* open: points down */
 }
 .sqd-collapsed .sqd-chevron::before {
-  border-top: 0;
-  border-bottom: 7px solid currentColor;   /* collapsed: points up (expands upward) */
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;   /* closed: points right */
 }
 
 /* The player list is docked to the bottom of the pane (margin-top:auto) and grows upward: the

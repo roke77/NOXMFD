@@ -1,5 +1,6 @@
 // Read-only replica of the game's active-objectives list, driven by the shell over postMessage.
 // Only local interaction is the expand/collapse toggle.
+import { fmtRng } from '/assets/services/range-format.js';
 
 const listEl = document.getElementById('obj-list');
 
@@ -73,15 +74,6 @@ function buildRows() {
   });
 }
 
-// Matches the km/nm split HSD/FCR's own rangeLabel already uses (docs/rdr-fcr-hsd.md) — the
-// player's Metric/Imperial preference (state.metric, from the plugin's PlayerSettings.unitSystem).
-function fmtRange(km) {
-  km = typeof km === 'number' ? km : 0;
-  if (state.metric) return km.toFixed(km >= 10 ? 0 : 1) + 'km';
-  const nm = km * 0.539957;
-  return nm.toFixed(nm >= 10 ? 0 : 1) + 'nm';
-}
-
 function paint() {
   document.body.classList.toggle('unavailable', !state.present);
   if (!state.present) return;
@@ -102,7 +94,7 @@ function paint() {
       const p = positions[j], pr = posRows[j];
       pr.querySelector('.obj-pos-name').textContent = p.n || '';
       pr.querySelector('.obj-pos-grid').textContent = p.g || '—';
-      pr.querySelector('.obj-pos-dist').textContent = fmtRange(p.r);
+      pr.querySelector('.obj-pos-dist').textContent = fmtRng(p.r, state.metric);
     }
   }
 }

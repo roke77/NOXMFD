@@ -375,7 +375,7 @@ function renderNext() {
   }
   const p = target.point, isWpt = target.kind === 'waypoint';
   const title = (isWpt ? 'WPT ' : 'STP') + (target.index + 1) + (p.name ? ' · ' + p.name : '');
-  const grid = gridOf(p).toUpperCase();
+  const grid = gridOf(p);
   if (mapinfo.x == null) { needle.style.display = 'none'; set(isWpt ? 'NEXT' : 'STEER', title, grid, '—', '—', '—'); return; }
   const db = WptRoute.distanceBearing(mapinfo.x, mapinfo.z, p.x, p.z);
   set(isWpt ? 'NEXT' : 'STEER', title, grid, WptRoute.formatBearing(db.brgDeg), fmtDist(db.distM),
@@ -401,7 +401,7 @@ function parsedGrid() {
 function updateGridHint() {
   const g = parsedGrid(), hint = $('wpt-grid-hint'), input = $('wpt-grid-input');
   const count = (WaypointsStore.load().steerPoints || []).length;
-  hint.textContent = g.state === 'empty' ? 'two letters, then the digits' : g.state === 'ok' ? 'adds STP' + (count + 1) + ' at ' + g.label.toUpperCase() : g.why;
+  hint.textContent = g.state === 'empty' ? 'two letters, then the digits' : g.state === 'ok' ? 'adds STP' + (count + 1) + ' at ' + g.label : g.why;
   hint.className = 'wpt-entry-hint' + (g.state === 'ok' ? ' ok' : g.state === 'bad' ? ' bad' : '');
   input.classList.toggle('bad', g.state === 'bad');
   $('wpt-grid-add').disabled = g.state !== 'ok';

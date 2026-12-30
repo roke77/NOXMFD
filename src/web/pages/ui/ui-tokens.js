@@ -1,9 +1,9 @@
 // The CFG > UI colour panel's editable tokens (issue 105): groups, row labels and panel order. The
 // plugin accepts exactly these (ThemeColors.Tokens in src/plugin/Stores/ThemeColors.cs), in this
 // order; ui-tokens.test.js fails if the two lists drift apart. A "-rgb" token is a colors.css triple
-// whose solid colour, washes and calculated shades all follow it. A row is [token, label], plus for
-// the SOI rows the theme-file key and, for a row picked from options, ThemeColors.Options' list
-// ("word" or "word=CSS value"; the first is the default).
+// whose solid colour, washes and calculated shades all follow it. A row is [token, label], plus the
+// theme-file key where it isn't the label as a slug and, for a row picked from options,
+// ThemeColors.Options' list ("word" or "word=CSS value"; the first is the default).
 (function (root) {
   var GROUPS = [
     { title: 'CORE PALETTE', tokens: [
@@ -23,7 +23,7 @@
       ['--no-package-rgb',   'PACKAGE'],
       ['--no-purple-rgb',    'MOD CONTROLS'],
       ['--no-blue-rgb',      'MOD ACCENT'],
-      ['--no-friendly-blue', 'FRIENDLY (TGT / TD)'],
+      ['--no-friendly-blue', 'FRIENDLY', 'friendly-tgt-td'],
       ['--no-hud-friendly',  'FRIENDLY (HUD)'],
     ] },
     { title: 'THREATS', tokens: [

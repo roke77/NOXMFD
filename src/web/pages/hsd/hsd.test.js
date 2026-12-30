@@ -21,8 +21,8 @@ near(p.x, geom.CX - geom.OUTER * 0.5, 'heading east puts north left');
 near(p.y, geom.CY, 'heading east y');
 
 assert.strictEqual(hsdXY(0, 0, 0, 0, 3000, 2000), null, 'outside range culled');
-assert.strictEqual(rangeLabelForTest(false, 1852 * 20), '20nm');
-assert.strictEqual(rangeLabelForTest(true, 1000 * 40), '40km');
+assert.strictEqual(rangeLabelForTest(false, 1852 * 20), '20 nm');
+assert.strictEqual(rangeLabelForTest(true, 1000 * 40), '40 km');
 assert.strictEqual(rangeUnitsForTest(false, 1852 * 12.5), '12.5');
 assert.strictEqual(altUnitsForTest(false, 1000), 3281);
 assert.ok(radarConePath(80 * 1852, 40 * 1852, 60).includes('A110.0 110.0'), '40nm radar cone reaches half of an 80nm HSD');
