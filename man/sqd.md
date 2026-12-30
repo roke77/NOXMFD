@@ -160,7 +160,7 @@ The menu closes when you click elsewhere, press Escape or pick an item.
   **CANCEL** keeps its name. Members keep their own callsigns.
 
   ![Renaming the squad](images/SQD_EDIT_SQUAD.png)
-- **DISBAND** ends the squad for every member.
+- **DISBAND** ends the squad for every member. It asks first.
 - **Share** routes and steer points from [WPT](wpt.md#squad-sharing), and hand targets to members
   from [TD](td.md), which sits next to TGT while you lead a squad.
 - **Check** everyone's fuel and munitions on [STAT](stat.md), one key away while you lead a squad: the

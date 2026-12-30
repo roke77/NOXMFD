@@ -131,7 +131,7 @@ corner is [this screen's name](#screen-names). Below it, the page has four parts
     whichever layout is in that position;
   - **✎** — edit the layout's name and choose which of its panes stay in the
     [SOI](keybinds.md#sensor-of-interest-soi) rotation (one lit toggle per pane, or one for a full view);
-  - **×** — delete it (the ones below move up a slot);
+  - **×** — delete it, after asking (the ones below move up a slot);
   - **LOAD** — apply it now.
 
 ![The LYT page](images/LYT.png)
@@ -217,7 +217,7 @@ shared by every connected browser.
 
 - **Save Layout** — the same form as CLASSIC's, with one SOI toggle per portal. The top strip is
   saved with the layout.
-- **Load Layout** — lists every saved layout; pick one to apply it. A pencil renames and an × deletes.
+- **Load Layout** — lists every saved layout; pick one to apply it. A pencil renames and an × deletes, after asking.
   Above the list, one checkbox per portal ("Include portal N in SOI") removes that portal from
   [SOI Next/Prev](keybinds.md#sensor-of-interest-soi)'s cycle on this display. A layout whose portals
   were set when saving it, or on the LYT page's **✎**, applies those SOI choices when loaded.

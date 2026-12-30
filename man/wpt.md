@@ -34,7 +34,7 @@ it on the right.
 - A route someone has just shared appears at the top with **ACCEPT** and **DISMISS**; it becomes a
   normal route once accepted.
 - **+ NEW** creates a route (the name is pre-filled; accept it or type over it), **IMPORT** pastes
-  one in, and **CLEAR** deletes every route at once.
+  one in, and **CLEAR** deletes every route at once. CLEAR and every DELETE ask first.
 
 ## Routes
 

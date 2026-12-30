@@ -45,6 +45,11 @@ function button(label, cls, onClick, aria) {
 function fmtDist(m) { return WptRoute.formatDistance(m, mapinfo.metric); }
 function gridOf(p) { return mapinfo.ox == null ? '—' : gridLabel(p.x, p.z, { ox: mapinfo.ox, oy: mapinfo.oy }); }
 function ownDist(p) { return mapinfo.x == null ? null : WptRoute.distanceBearing(mapinfo.x, mapinfo.z, p.x, p.z).distM; }
+// Every delete asks first; `act` runs only on yes.
+function confirmDelete(name, received, text, act) {
+  const verb = received ? 'REMOVE' : 'DELETE';
+  ConfirmDialog.ask({ title: verb + ' ' + name + '?', text: text, ok: verb }).then(function (yes) { if (yes) act(); });
+}
 function canShare() { return sqd.role === 'leader' && sqd.members.length > 0; }
 
 function closePanels() { $('wpt-io').hidden = true; $('wpt-new-row').hidden = true; }
@@ -188,7 +193,9 @@ function renderRoutePane(c, route) {
   acts.appendChild(button('EXPORT', '', function () { openExport(route.id); }));
   if (!received && canShare()) acts.appendChild(shareButton(function () { return WaypointsStore.shareRoute(route.id); }));
   acts.appendChild(button(received ? 'REMOVE' : 'DELETE', 'wpt-btn-del', function () {
-    ui.view = null; WaypointsStore.deleteRoute(route.id).then(render);
+    confirmDelete(route.name, received, 'The route and its ' + n + (n === 1 ? ' point' : ' points') + ' are lost.', function () {
+      ui.view = null; WaypointsStore.deleteRoute(route.id).then(render);
+    });
   }, received ? 'Remove from your routes' : 'Delete route'));
 
   $('wpt-grid-row').hidden = true;
@@ -226,7 +233,15 @@ function renderRoutePane(c, route) {
         const down = button('▼', '', function () { ui.open = i + 1; WaypointsStore.reorderWaypoint(i, i + 1, route.id).then(render); }, 'Move point ' + (i + 1) + ' down');
         down.disabled = i === n - 1;
         pa.appendChild(up); pa.appendChild(down);
-        pa.appendChild(button('DELETE', 'wpt-btn-del', function () { ui.open = null; WaypointsStore.removeWaypoint(i, route.id).then(render); }, 'Delete point ' + (i + 1)));
+        pa.appendChild(button('DELETE', 'wpt-btn-del', function () {
+          confirmDelete(wp.name || 'POINT ' + (i + 1), false, '', function () {
+            // Another display may have reordered the route while the question was up.
+            const now = WptRoute.findRoute(WaypointsStore.load().routes || [], route.id);
+            const at = now ? now.waypoints.findIndex(function (w) { return w.x === wp.x && w.z === wp.z; }) : -1;
+            if (at < 0) return;
+            ui.open = null; WaypointsStore.removeWaypoint(at, route.id).then(render);
+          });
+        }, 'Delete point ' + (i + 1)));
       }
       item.appendChild(pa);
     }
@@ -316,7 +331,9 @@ function renderSteerPane(c) {
       if (!chosen) pa.appendChild(button('GUIDE TO', 'wpt-btn-amber', function () { WaypointsStore.setActiveSteerPoint(p.id).then(render); }));
       if (!received) pa.appendChild(button('RENAME', '', function () { startRename(i, p.name); }));
       if (!received && canShare()) pa.appendChild(shareButton(function () { return WaypointsStore.shareSteerPoint(p.id); }));
-      pa.appendChild(button(received ? 'REMOVE' : 'DELETE', 'wpt-btn-del', function () { ui.open = null; WaypointsStore.deleteSteerPoint(p.id).then(render); },
+      pa.appendChild(button(received ? 'REMOVE' : 'DELETE', 'wpt-btn-del', function () {
+        confirmDelete(p.name || 'STP' + (i + 1), received, '', function () { ui.open = null; WaypointsStore.deleteSteerPoint(p.id).then(render); });
+      },
         received ? 'Remove from your steer points' : 'Delete steer point'));
       item.appendChild(pa);
     }
@@ -417,8 +434,16 @@ $('wpt-new-confirm').onclick = function () {
   WaypointsStore.createRoute(name || null).then(render);
 };
 newName.onkeydown = function (e) { if (e.key === 'Enter') $('wpt-new-confirm').click(); else if (e.key === 'Escape') $('wpt-new-cancel').click(); };
-// CLEAR drops every route at once, no confirmation, same as a route's own DELETE.
-$('wpt-clear-routes').onclick = function () { closePanels(); ui.view = null; WaypointsStore.clearRoutes().then(render); };
+// CLEAR drops every route at once.
+$('wpt-clear-routes').onclick = function () {
+  const n = (WaypointsStore.load().routes || []).length;
+  if (!n) return;
+  ConfirmDialog.ask({ title: 'CLEAR ALL ROUTES?', text: (n === 1 ? 'Your route is' : 'All ' + n + ' routes are') + ' lost. Steer points stay.', ok: 'CLEAR' })
+    .then(function (yes) {
+      if (!yes) return;
+      closePanels(); ui.view = null; WaypointsStore.clearRoutes().then(render);
+    });
+};
 
 // ── import / export (one panel, two modes) ─────────────────────────────────────────────
 const io = { panel: $('wpt-io'), label: $('wpt-io-label'), text: $('wpt-io-text'), error: $('wpt-io-error'),
