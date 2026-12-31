@@ -60,9 +60,8 @@ then **EDIT STRIP**, **KEEP AWAKE** (same as CLASSIC's WAKE key above; lit while
 - **SWAP** — switch to the pinned glass, and back to the one you left on the next press. Grayed out
   with nothing pinned.
 
-The pin is saved with a layout and kept across a reload, as on CLASSIC. A dismissable red banner drops down from the strip on a
-connection loss, above every portal regardless of page — see
-[MAIN's Connection status](main.md#connection-status).
+The pin is saved with a layout and kept across a reload, as on CLASSIC. The strip's connection status
+turns red when the connection drops, see [MAIN's Connection status](main.md#connection-status).
 
 ### Editing the top strip
 
@@ -92,13 +91,16 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
     multiplayer);
   - **NUCLEAR / FUNDS** — the mission's nuclear level (**CONVENTIONAL**, **TACTICAL** or
     **STRATEGIC**, as on MIS) and your own money for aircraft, not your faction's. Both work in multiplayer.
+  - **LAYOUT CONTROLS** — **SAVE**, **LOAD**, **PIN** and **SWAP**, the same four controls as in MENU, one
+    tap away. PIN is lit while the glass matches the pin, and SWAP is grayed out with nothing pinned.
 
   A widget already in another slot isn't offered.
 - A filled slot shows **✕** in its top-right corner — tap it to empty the slot. The other widgets
   stay where they are.
 
 Tap **MENU** → **EDIT STRIP** again to finish; empty slots then take no space. While editing, the
-flags don't toggle and master modes don't load; KEEP AWAKE and FULLSCREEN keep working. **SAVE** stores the strip with the layout, so each saved F-35
+flags don't toggle, master modes don't load and the layout controls do nothing; everything in MENU keeps
+working. **SAVE** stores the strip with the layout, so each saved F-35
 layout can carry its own strip; a layout saved before the strip was editable leaves it as it is.
 
 Each browser window keeps its own portals and strip: a reload brings back what that window showed,

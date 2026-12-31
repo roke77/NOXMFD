@@ -32,7 +32,6 @@ src/web/
                            layout-pin.js  .test.js         # PIN/SWAP arrangement compare + saved-pin parsing, both shells
                            boot-reveal.js                 # shared boot loading-bar + typewriter mechanics
                            wake-lock.js  wake-lock.test.js # screen wake-lock controller (docs/screen-wake-lock.md)
-                           conn-lost-banner.js  .test.js   # disconnect-banner dismiss/re-arm state machine (issue #79)
                            theme-live.js  .test.js        # applies a changed colour theme to every hosted frame (issue #105)
                            ext-nav.js                     # EXT hub's runtime extension-nav plan builder
                            td-nav.js                      # the squad leader's TGT/TD and SQD/STAT switches —
@@ -43,6 +42,7 @@ src/web/
             classic/       mfd.html  mfd.css  mfd.js       # the classic bezel shell (host + router)
                            split-keymap.js                 # bezel key-slot logic (split panes)
                            classic-paging.js               # pure split-pane pagination + list-page key layout
+                           conn-lost-banner.js  .test.js   # disconnect-banner dismiss/re-arm state machine (issue #79)
             f35/           f35.html  f35.css  f35.js       # a second shell: borderless F-35 glass, N portals
                            f35-glass.js  f35-wpn-paging.js  # portal merge/split geometry, WPN pagination
                            f35-strip.js                    # master-strip widget catalog + slot edits

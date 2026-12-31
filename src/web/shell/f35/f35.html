@@ -184,6 +184,31 @@
       </button>
     </div>
 
+    <!-- LAYOUT CONTROLS: MENU's four layout items as buttons in the flags' style. Only PIN has a
+         state, so only its lamp shows; the others keep theirs, hidden, to line the glyphs up. -->
+    <div class="ms-flags" data-widget="layout">
+      <button type="button" class="ms-flag ms-layout-btn" id="ms-w-save" aria-label="Save layout">
+        <span class="ms-flag-label">SAVE</span>
+        <span class="ms-flag-lamp"></span>
+        <span class="ms-layout-glyph" aria-hidden="true">&#8681;</span>
+      </button>
+      <button type="button" class="ms-flag ms-layout-btn" id="ms-w-load" aria-label="Load layout">
+        <span class="ms-flag-label">LOAD</span>
+        <span class="ms-flag-lamp"></span>
+        <span class="ms-layout-glyph" aria-hidden="true">&#8679;</span>
+      </button>
+      <button type="button" class="ms-flag ms-layout-btn" id="ms-w-pin" aria-pressed="false">
+        <span class="ms-flag-label">PIN</span>
+        <span class="ms-flag-lamp"></span>
+        <span class="ms-layout-glyph" aria-hidden="true"><span class="ms-menu-icon ms-pin-icon"></span></span>
+      </button>
+      <button type="button" class="ms-flag ms-layout-btn" id="ms-w-swap" disabled>
+        <span class="ms-flag-label">SWAP</span>
+        <span class="ms-flag-lamp"></span>
+        <span class="ms-layout-glyph" aria-hidden="true"><span class="ms-menu-icon ms-swap-icon"></span></span>
+      </button>
+    </div>
+
     </div>
 
     <!-- The fixed group at the right end: not widgets, so edit mode never touches them. -->
@@ -228,20 +253,6 @@
       </button>
     </div>
     </div>
-  </div>
-
-  <!-- Connection-lost banner (issue #79): a sibling of .master-strip/.portals rather than a child of
-       either — .master-strip clips overflow (would hide a child positioned outside its own box) and
-       f35.js's buildGlass() clears #portals wholesale on every split/merge. Positioned by CSS at
-       exactly the strip's own height (both measure off .pcd, the shared flex container), so it hangs
-       right under the strip without measuring anything at runtime. Full width, above every portal
-       regardless of the page each one shows — ms-status in the strip above is always-on but easy to
-       miss; this is the attention-grabbing, dismissable version of the same signal. f35.js toggles
-       the [hidden] attribute off the same 'status' slice ms-status already renders from. -->
-  <div class="conn-lost-banner" id="conn-lost-banner" hidden>
-    <span class="conn-lost-dot"></span>
-    <span class="conn-lost-msg">CONNECTION LOST — retrying…</span>
-    <button type="button" class="conn-lost-dismiss" id="conn-lost-dismiss" aria-label="Dismiss">&#10005;</button>
   </div>
 
   <!-- Portals are built by f35.js, not declared here: full view is one portal and a split is
@@ -291,7 +302,6 @@
 <script src="/assets/shell/shared/layout-pin.js"></script>
 <script src="/assets/shell/shared/boot-reveal.js"></script>
 <script src="/assets/shell/shared/wake-lock.js"></script>
-<script src="/assets/shell/shared/conn-lost-banner.js"></script>
 <script src="/assets/shell/shared/theme-live.js"></script>
 <script src="/assets/shell/f35/f35.js"></script>
 </body>

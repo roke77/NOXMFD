@@ -37,7 +37,7 @@ without the `http://` in front.
   ~2.5 seconds — the game isn't running, the plugin hasn't started yet, or the connection dropped.
   The display keeps retrying on its own; nothing to do but wait or check the game/plugin is up.
 
-A drop also shows a red banner across the top of whichever page you're on, so you don't have to be
-looking at MAIN to notice — same on the F-35 layout's glass. Dismiss it with **✕**; it reappears on
-the next drop, so dismissing one outage never hides a later one. It clears itself as soon as the
-connection comes back, whether or not you dismissed it.
+On CLASSIC, a drop also shows a red banner across the top of whichever page you're on, so you don't have
+to be looking at MAIN to notice. The F-35 layout has no banner: its top strip always shows this status.
+Dismiss the banner with **✕**; it reappears on the next drop, so dismissing one outage never hides a
+later one. It clears itself as soon as the connection comes back, whether or not you dismissed it.

@@ -281,8 +281,8 @@ function pagedListCells(paneIdx, listPage, slice, prevAction, nextAction) {
 let lastStatusCls  = 'disconnected';
 let lastStatusText = '● DISCONNECTED';
 
-// Disconnect banner (issue #79) — dismiss/re-arm state machine lives in shell/shared/conn-lost-
-// banner.js (shared with f35.js); this shell only supplies the class toggle.
+// Disconnect banner (issue #79) — dismiss/re-arm state machine lives in conn-lost-banner.js;
+// this file only supplies the class toggle.
 const connLostBannerCtrl = ConnLostBanner.createController({
   onShow: function () { connLostBanner.classList.add('show'); },
   onHide: function () { connLostBanner.classList.remove('show'); },
