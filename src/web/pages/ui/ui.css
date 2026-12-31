@@ -331,6 +331,9 @@ html, body { height: 100%; margin: 0; }
   background: none;
   cursor: pointer;
 }
+/* The colour covers theme.css's hover wash, so the border shows it. */
+.ui-swatch.pad-hover { border-color: var(--no-white); }
+@media (hover: hover) { .ui-swatch:hover { border-color: var(--no-white); } }
 .ui-swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .ui-swatch::-webkit-color-swatch { border: none; border-radius: 2px; }
 .ui-swatch::-moz-color-swatch { border: none; border-radius: 2px; }

@@ -95,6 +95,11 @@
   background: var(--no-panel-bg);
   cursor: pointer;
 }
+/* theme.css's hover highlight, for the part of the slider that is grabbed. */
+@media (hover: hover) {
+  .cfg-slider input[type="range"]::-webkit-slider-thumb:hover { background-image: var(--hover-layer); }
+  .cfg-slider input[type="range"]::-moz-range-thumb:hover { background-image: var(--hover-layer); }
+}
 /* One mark per slider step, inset by half the thumb so each sits under the thumb's centre. */
 .cfg-ticks {
   position: absolute;

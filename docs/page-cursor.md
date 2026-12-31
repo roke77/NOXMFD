@@ -212,6 +212,10 @@ Three follow-up requests after the initial rollout above landed and was verified
    from whatever had it before. `pad-hoverable` was added to every clickable control's class list on
    both pages (TGT: filter cells, vehicle chips, list rows, RESET/CLEAR, LASER/HUD; HUD: declutter/
    mode/category/subtype).
+   **Update:** the overlay is a layer over the control's own background, so it shows on a lit control
+   as well as an unlit one, and `theme.css` gives it to every button, link and select under the mouse.
+   `pad-hoverable` still marks what the PAD cursor can highlight, and clickable elements of any other
+   kind. Disabled controls don't have it.
 3. **MAP edge-panning** — pushing the crosshair against `imgRect()`'s border, with more map to
    reveal past it (zoomed in) and FLW off, now pans the view that direction instead of just
    stopping the cursor at the edge — a 4-axis "scroll at the screen border," the same idiom an RTS
