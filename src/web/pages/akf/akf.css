@@ -19,8 +19,7 @@ html, body {
   gap: clamp(4px, 1.2vh, 10px);
   padding: clamp(6px, 1.8vmin, 16px);
 }
-/* 3-column grid, not plain centered text: a matching spacer on the left keeps the title truly
-   centered regardless of the density toggle's own width on the right. */
+/* Wraps, so the density toggle drops under the title in a narrow pane. */
 .akf-header {
   display: flex;
   flex-wrap: wrap;

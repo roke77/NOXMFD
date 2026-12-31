@@ -1,5 +1,6 @@
-/* Shared chrome for "full standalone page" documents — SQD/KB/DOC and the CFG pages (cfg-page.css), reached outside the
-   bezel/MFD frame, not one of the compact in-panel pages theme.css's own `html, body` rule targets
+/* Shared chrome for "full standalone page" documents — SQD/KB/DOC and the CFG pages (cfg-page.css),
+   reached outside the bezel/MFD frame, not one of the compact in-panel pages theme.css's own
+   `html, body` rule targets
    (that one hides overflow; these scroll). Linked AFTER theme.css and BEFORE each page's own
    stylesheet, so a page can still override a specific property (e.g. keybinds.css's wider
    .kb-panel) just by re-declaring it.

@@ -37,7 +37,7 @@ Controls JPEG compression only, independent of resolution — it does not change
 pixel count:
 
 - **LOW** — JPEG quality 30. Smaller stream, more visible compression artifacts.
-- **MID** (default) — JPEG quality 50. Today's shipped, unchanged-by-default behavior.
+- **MID** (default) — JPEG quality 50. A balance of detail and stream size.
 - **HIGH** — JPEG quality 90. Retains more fine detail; produces noticeably larger MJPEG frames.
 
 A warning appears under this row when HIGH is selected, and a second, combined warning appears

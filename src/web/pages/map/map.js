@@ -1159,6 +1159,7 @@ const RELAY_MODE = new URLSearchParams(location.search).has('relay');
 function clearViewState() {
   lastData = null;
   mapMeta = null;
+  closeSlewPad();   // its tiles are drawn from mapMeta
   if (threatTimer) { clearInterval(threatTimer); threatTimer = null; }   // stop the missile-flash loop
   cursor.reset();   // no cursor across a mission boundary
   mapWasValid = false;
