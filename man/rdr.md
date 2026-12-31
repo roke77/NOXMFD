@@ -80,7 +80,7 @@ long as someone else's does.
 
 ### CEN and DEP modes
 
-The **MODE** bezel key toggles two display formats, matching the real F-16 HSD:
+The **MODE** bezel key toggles two display formats:
 
 - **CEN (Centered)** — ownship sits in the middle of the display. Four range rings, each a quarter
   of the selected range (25/50/75/100%).

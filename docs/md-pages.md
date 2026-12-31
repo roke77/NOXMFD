@@ -61,7 +61,8 @@ DOC carries the same switch, and adds INDX/PREV/NEXT while an image is open — 
 | `tod` | `LevelInfo.timeOfDay` (0..24) — "Time" |
 | `duration` | `NetworkSceneSingleton<MissionManager>.i.MissionTime` (seconds) — "Duration" |
 | `score` | `NetworkSceneSingleton<MissionManager>.i.currentEscalation` |
-| `level` | 0/1/2 (Conventional/Tactical/Strategic), reproducing the same threshold comparison `ObjectiveInfoList.UpdateMissionInfo` does inline against `.tacticalThreshold`/`.strategicThreshold` |
+| `level` | 0/1/2 (Conventional/Tactical/Strategic), reproducing the same threshold comparison `ObjectiveInfoList.UpdateMissionInfo` does inline against `.tacticalThreshold`/`.strategicThreshold`. Sent even when `present` is false, for the F-35 strip; -1 without a `MissionManager` |
+| `funds` | `Player.Allocation`, the local player's own money in millions. Sent even when `present` is false; null without a player. Only the F-35 strip shows it ([f35-strip-widgets.md](f35-strip-widgets.md)) |
 
 **OBJ** (`TelemetryReader.BuildObj`, `TelemetrySnapshot.Obj`, `TelemetryServer.ObjBlock`):
 

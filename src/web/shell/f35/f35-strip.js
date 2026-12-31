@@ -14,11 +14,14 @@
     { id: 'modes',    label: 'MASTER MODES' },
     { id: 'flight',   label: 'FLIGHT DATA' },
     { id: 'clocks',   label: 'CLOCKS' },
+    { id: 'nuclear',  label: 'NUCLEAR / FUNDS' },
   ];
-  // The readouts inside the two readout widgets, left to right: FLIGHT DATA from the 'adi' slice
-  // (readout below), CLOCKS from the browser clock and the 'mis' slice (localClock/misClock).
+  // The readouts inside the three readout widgets, left to right: FLIGHT DATA from the 'adi' slice
+  // (readout below), CLOCKS from the browser clock and the 'mis' slice (localClock/misClock),
+  // NUCLEAR / FUNDS from the 'mis' slice (misStatus).
   var FLIGHT = ['alt', 'agl', 'tas', 'hdg', 'vs', 'g', 'mach'];
   var CLOCKS = ['clock', 'mis-time', 'mis-dur'];
+  var NUCLEAR = ['nuc-level', 'own-funds'];
 
   // WPN MODES' two switches, their states left to right as drawn. A press moves to the next state
   // to the right, wrapping from the last back to the first. The ids are the wire values: MODE's
@@ -102,6 +105,15 @@
     return null;
   }
 
+  // The mission's nuclear level and the player's own money. Not gated on `present` like misClock:
+  // both arrive in multiplayer too. `fmtFunds` is BdfFunds.fmtFunds, passed in like readout's units.
+  var LEVELS = ['CONVENTIONAL', 'TACTICAL', 'STRATEGIC'];
+  function misStatus(id, m, fmtFunds) {
+    if (id === 'nuc-level') return { label: 'NUCLEAR LEVEL', value: (m && LEVELS[m.level]) || '--' };
+    if (id === 'own-funds') return { label: 'MY FUNDS', value: m && typeof m.funds === 'number' ? fmtFunds(m.funds) : '--' };
+    return null;
+  }
+
   function localClock(date) {
     return { label: 'LOCAL', value: pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()) };
   }
@@ -132,11 +144,11 @@
              empty: f > 0 && a === 0 };
   }
 
-  var api = { SLOTS: SLOTS, CATALOG: CATALOG, FLIGHT: FLIGHT, CLOCKS: CLOCKS, DEFAULT: DEFAULT,
+  var api = { SLOTS: SLOTS, CATALOG: CATALOG, FLIGHT: FLIGHT, CLOCKS: CLOCKS, NUCLEAR: NUCLEAR, DEFAULT: DEFAULT,
               SWITCHES: SWITCHES, nextState: nextState, selectedAmmo: selectedAmmo, modeButtons: modeButtons,
               normalize: normalize, place: place,
               clear: clear, available: available, hms: hms, readout: readout, misClock: misClock,
-              localClock: localClock };
+              misStatus: misStatus, localClock: localClock };
   root.F35Strip = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

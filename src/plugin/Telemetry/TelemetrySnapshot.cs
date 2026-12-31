@@ -386,7 +386,9 @@ namespace NOXMFD
         public float  MisTimeOfDay;     // LevelInfo.timeOfDay, 0..24 — the in-mission clock ("Time")
         public float  MisDuration;      // MissionManager.MissionTime, seconds ("Duration")
         public float  MisScore;         // MissionManager.currentEscalation ("Score")
-        public byte   MisLevel;         // 0 Conventional, 1 Tactical, 2 Strategic (vs. the two thresholds)
+        // These two don't depend on MisPresent: the game syncs both to multiplayer clients too.
+        public int    MisLevel;         // 0 Conventional, 1 Tactical, 2 Strategic (vs. the two thresholds); -1 = no mission
+        public float  OwnFunds;         // Player.Allocation, the local player's own money, in millions; NaN = no player
 
         // OBJ — active-objectives list (docs/md-pages.md), mirroring the same component's
         // ShowObjectiveList tab. ObjPresent=false when the player's faction has no HQ yet (the page

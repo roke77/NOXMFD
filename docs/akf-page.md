@@ -6,7 +6,7 @@
 [#34](https://github.com/roke77/NOXMFD/issues/34)). Confirmed across several
 live sessions: the kill-message and weapon-attribution Harmony patches fire
 correctly on real kills (including the AGM-48 salvo/gun-kill investigation
-below), RANK/FUNDS track a live `FactionHQ`/`Player`, and a session's log
+below), RANK tracks a live `Player`, and a session's log
 shows zero kill-message drops. The HUD FEED toggle and the PLAYER feed's
 "incoming" lines (player killed / own ordnance intercepted) are built and
 browser-verified (`tools/serve_web.py`) but not yet explicitly exercised
@@ -31,14 +31,14 @@ Four pieces, scoped this way after design review with the ticket author:
 - **SESSION KILLS** — a per-session tally of the player's own kills, broken
   down by type (aircraft/vehicle/ship/building — the same split BDF/PAL
   already use).
-- **FUNDS** and **RANK** — funds gained/spent this session, and the
+- **FUNDS** and **RANK** — the player's own money gained/spent this session, and the
   player's current `Player.PlayerRank` (the same integer the game's own
   `KillDisplay` flashes as "RANK n" on rank-up). Unlike every other stat on
   this page, RANK isn't session-scoped — it's the player's persistent rank,
   just surfaced here since this is otherwise the "how am I doing" page.
 
-Every session-scoped stat on the page other than the ALL feed and FUNDS is
-scoped to the player's own kills, not the whole faction — a deliberate
+Every session-scoped stat on the page other than the ALL feed is scoped to
+the player's own kills and money, not the whole faction — a deliberate
 choice over reading `FactionHQ.missionStatsTracker` (faction-wide, and
 would need no new tracking) so every number on the page answers "what did
 *I* do this session," consistently.
@@ -150,20 +150,27 @@ the existing hook.
 ### Funds gained/spent
 
 Polled, no Harmony: `TelemetryReader.ScanWorld` (1 Hz, the same cadence as
-`BuildBdf`/`BuildMis`) reads `FactionHQ.factionFunds` (`GameManager.
-GetLocalHQ`, so it follows the player's own faction rather than a fixed
-BOSCALI/PRIMEVA identity like BDF/PAL) each tick, diffs it against the
-previous tick, and `AkfTrackerLogic` accumulates the positive delta into
-GAINED and the negative delta into SPENT.
+`BuildBdf`/`BuildMis`) reads the local player's own balance,
+`Player.Allocation`, each tick, diffs it against the previous tick, and
+`AkfTrackerLogic` accumulates the positive delta into GAINED and the negative
+delta into SPENT. `FactionHQ.factionFunds`, the balance BDF/PAL show, is the
+whole faction's, so it would count teammates' purchases and rewards too.
 
-`ponytail:` `factionFunds` is the **whole faction's** balance, not a
-per-player figure — Nuclear Option has no such thing to read instead. In
-solo play this tracks 1:1 with the player's own actions; in multiplayer any
-teammate's purchase or AI-earned kill reward shows up here too, misattributed
-as "the player's own" gained/spent. Confirmed against a real session's log
-(GAINED-only deltas sized like kill rewards, `_fundsGained` correctly
-resetting to 0 on a mission restart) but not distinguishable from a
-teammate's activity by the log alone. Known ceiling, accepted.
+Every change to the balance counts. GAINED: kill and support rewards, the
+faction's payout every 30 s, selling an aircraft, and the unused weapons' value
+when an aircraft is returned. SPENT: aircraft, weapons, fuel, convoys and
+donations to the faction. Loading weapons and returning them unused therefore
+raises both and leaves NET unchanged.
+
+Counting starts once the player has a faction, and the first two reads are
+only a baseline: the server grants the join allowance (or a rejoining player's
+saved balance), which reaches a multiplayer client a round trip after its own
+faction is set. `ponytail:` a round trip longer than one read (1 s) can still
+count the allowance as GAINED.
+
+**Needs in-game verification:** in singleplayer and as a multiplayer client,
+the join allowance isn't in GAINED; buying an aircraft adds its price to SPENT;
+a kill reward adds to GAINED; a teammate's purchase or reward changes neither.
 
 ## Wire format and page
 
@@ -207,8 +214,6 @@ disconnect/HQ messages) is untouched.
   TTL — fixed constants, no config.
 - Cross-mission/session persistence — resets on mission end, same as every
   other session-scoped stat this mod tracks.
-- A true per-player FUNDS figure — the game only tracks funds per faction;
-  see the "Funds gained/spent" section above.
 
 ## Kill log (CSV)
 

@@ -558,7 +558,7 @@ html, body {
 .master-strip.editing .ms-slot:not(.filled) .ms-slot-add,
 .master-strip.editing .ms-slot.filled .ms-slot-clear { display: block; }
 
-/* FLIGHT DATA and CLOCKS: a row of readouts, each a small unit label over the value, like a flag
+/* FLIGHT DATA, CLOCKS and NUCLEAR / FUNDS: a row of readouts, each a small unit label over the value, like a flag
    over its icon. */
 .ms-readouts { display: flex; gap: 18px; }
 .ms-readout {

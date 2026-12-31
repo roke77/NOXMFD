@@ -58,6 +58,7 @@ src/web/
     rtd/    rtd.html  rtd.css  rtd.js     # route details (/rtd) and steer-point details (/rtd?spd), the WPT family's detail pages
     lyt/    lyt.html  lyt.css  lyt.js     # layout manager (docs/lyt-rework.md): shell cards, key boxes, saved layouts
             lyt-slots.js  .test.js        # pure: saved layout data -> split name, pane rects, pages, SOI membership
+            lyt-row.js                    # a saved layout's row + its delete question, shared with both shells' LOAD lists
             lyt-row.js  lyt-rows.css      # the saved-layout row, shared with the shells' SAVE and LOAD popups
             master-modes.js               # MASTER MODES cards, their editor and the screen naming dialog (docs/master-mode.md)
             master-rows.js  .test.js      # pure: the editor's SCREENS rows
@@ -125,7 +126,7 @@ Node >= 22.7, since no `package.json` declares the module type.
 Logic worth checking gets split into a **pure sibling module** the page loads and a test drives
 without a DOM — the page keeps the elements and live state and passes what the module needs in. The
 same move the shell makes with `nav-model.js` / `classic-paging.js`. Named for what it does:
-`map-transform.js` (world⇄pixel maths), `bdf-funds.js` (the magnitude-band money format),
+`map-transform.js` (world⇄pixel maths), `bdf-funds.js` (the magnitude-band money format, BDF/PAL's and the F-35 strip's),
 `keybinds-keymap.js` (KeyboardEvent ⇄ Unity KeyCode names, including Ctrl/Alt/Shift chords), `keybinds-groups.js` (the KEY page's flight-order grouping, bound counts, search text, and the device columns), `keybinds-file.js` (the KEY page's IMPORT pre-check of a picked keybinds file), `remote-keybinds.js` (the
 per-browser KEY-page listener that maps configured keys, or those of the browser's own input layer, into `/command` posts), `wpt-route.js`
 (navigation display derivation — bearing/distance math, effective route/steer target selection,
