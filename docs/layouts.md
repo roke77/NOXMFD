@@ -416,7 +416,7 @@ the jet keeps its buttons in a ring of glass around the window, not on it.
   content.
 - MAP and TGP are the exceptions (`f35.js FULL_BLEED`): their window fills
   the whole portal and the labels and grips sit over the picture, as before.
-  TGP's labels keep their translucent scrim for that. The map's own GRID
+  Both pages' labels have a translucent scrim for that. The map's own GRID
   readout can sit under a grip again.
 - The RWR, FCR and HSD scopes join them: centered on the whole portal, they
   read balanced instead of offset between uneven label columns.

@@ -541,13 +541,14 @@ function renderSplitLabels() {
       // exactly like MAIN above (mapNavPaneSlice/mainPageSizes) rather than declaring
       // SPLIT_SLOTS.map slots (map has none — see split-slots.js).
       const { positions, cells } = pagedListCells(paneIdx, 'map', mapNavPaneSlice(paneIdx), 'map-nav-prev', 'map-nav-next');
-      cells.forEach(function (cell, i) { if (cell) placeSplitKey(positions[i], cell.label, cell.action, paneTag); });
+      const labels = cells.map(function (cell, i) { return cell && placeSplitKey(positions[i], cell.label, cell.action, paneTag); });
       // ZOOM/ROUTE decorators only render when both keys of their pair landed on the SAME page —
       // a rare pagination edge case (mainPageSizes has no pairing awareness), skipped rather than
       // drawn wrong, same reasoning as WPN's MASTER/MODE split-pane decorators.
-      placeMapPaneDecorator(positions, cells, 'zin', 'zout', 'ZOOM');
-      placeMapPaneDecorator(positions, cells, 'rt-next', 'rt-prev', 'ROUTE');
-      placeMapPaneDecorator(positions, cells, 'wpt-next', 'wpt-prev', WaypointsStore.getActiveRoute() ? 'WYPT' : 'STRP');
+      labels.push(placeMapPaneDecorator(positions, cells, 'zin', 'zout', 'ZOOM'),
+                  placeMapPaneDecorator(positions, cells, 'rt-next', 'rt-prev', 'ROUTE'),
+                  placeMapPaneDecorator(positions, cells, 'wpt-next', 'wpt-prev', WaypointsStore.getActiveRoute() ? 'WYPT' : 'STRP'));
+      labels.forEach(function(el) { if (el) el.classList.add('label-scrim'); });
       continue;
     }
 
@@ -576,7 +577,7 @@ function renderSplitLabels() {
       const marks = tgpMarks();
       const tgpPage = paneTgpPage[paneIdx] || 0;
       // Translucent pill behind every one of THIS pane's own labels (mfd.css's
-      // .overlay-item.tgp-scrim) — same reason as full view's own sweep (placeTgpNavLabels), but
+      // .overlay-item.label-scrim) — same reason as full view's own sweep (placeTgpNavLabels), but
       // collected explicitly rather than swept from #overlay: the OTHER pane can be showing a
       // different page in that same shared overlay, so only these labels' own elements (each
       // placeSplitKey call returns the one it created) may be touched.
@@ -618,7 +619,7 @@ function renderSplitLabels() {
         labels.push(placeWpnDecorator(clrKey.bank, clrKey.index + 1, 'IMG',  '6,0 12,8 0,8', '0,0 12,0 6,8'));
         labels.push(placeWpnDecorator(zKey.bank, zKey.index + 1, 'ZOOM', '6,0 12,8 0,8', '0,0 12,0 6,8'));
       }
-      labels.forEach(function(el) { if (el) el.classList.add('tgp-scrim'); });
+      labels.forEach(function(el) { if (el) el.classList.add('label-scrim'); });
       continue;
     }
 
@@ -709,12 +710,12 @@ function renderSplitLabels() {
         // TGT keeps clickable content under its MAIN label; stand it upright in the pane too, the
         // way full view does via .overlay.vmain.
         if (el && isVmainPage(page)) el.classList.add('vlabel');
-        if (el && page === 'rwr') el.classList.add('tgp-scrim');
+        if (el && page === 'rwr') el.classList.add('label-scrim');
       });
       if (page === 'rwr') {
         const s = SplitSlots.rwrListSlot(splitVariant);
         const el = placeSplitKey(paneKey(paneIdx, s.side, s.slot), 'LIST', 'rwr-list', paneTag);
-        if (el) el.classList.add('tgp-scrim');
+        if (el) el.classList.add('label-scrim');
       }
       // RANGE decorator between R+/R-. R+ is NAV[page][3]/SPLIT_SLOTS[page][3].
       if (page === 'rdr' || page === 'hsd') placeRdrDecorators(paneKey(paneIdx, slots[3].side, slots[3].slot));
@@ -1263,11 +1264,10 @@ function placeTgpNavLabels(force) {
   placeOverlayLabel('right', 4, 'Z+', 'tgp-zoom-in');
   placeOverlayLabel('right', 5, 'Z-', 'tgp-zoom-out');
   placeWpnDecorator('right', 5, 'ZOOM', '6,0 12,8 0,8', '0,0 12,0 6,8');
-  // Translucent pill behind every one of THIS page's own labels (mfd.css's .overlay-item.tgp-scrim)
-  // — the live picture behind them runs full-bleed (tgp.css), unlike every other page's plain
-  // background. Safe to sweep them all here: this function just cleared and is the only thing
-  // populating #overlay while TGP full view is showing.
-  overlayEl.querySelectorAll('.overlay-item, .wpn-decor').forEach(function(el) { el.classList.add('tgp-scrim'); });
+  // Translucent pill behind every one of THIS page's own labels (mfd.css's .overlay-item.label-scrim)
+  // — the live picture behind them runs full-bleed (tgp.css). Safe to sweep them all here: this
+  // function just cleared and is the only thing populating #overlay while TGP full view is showing.
+  overlayEl.querySelectorAll('.overlay-item, .wpn-decor').forEach(function(el) { el.classList.add('label-scrim'); });
 }
 
 // DOC's full-view nav — NAV.doc like its siblings, plus INDX/PREV/NEXT only while an image is open
@@ -1305,7 +1305,7 @@ function placeMapPaneDecorator(positions, cells, actionA, actionB, word) {
   if (i0 < 0 || i1 < 0) return;
   const a = positions[i0], b = positions[i1];
   if (!a || !b || a.bank !== b.bank || Math.abs(a.index - b.index) !== 1) return;
-  placeWpnDecorator(a.bank, Math.max(a.index, b.index), word, '6,0 12,8 0,8', '0,0 12,0 6,8');
+  return placeWpnDecorator(a.bank, Math.max(a.index, b.index), word, '6,0 12,8 0,8', '0,0 12,0 6,8');
 }
 // MAP's twin — ZOOM between Z+/Z-, same word+triangle treatment. Takes Z+'s own
 // physical key ({bank,index}) rather than hardcoding one: full view and each split pane/orientation
@@ -1842,8 +1842,10 @@ function showPage(name) {
     (BEZEL_EXTRAS[name] || []).forEach(function(item) {
       placeOverlayLabel(item.bank, item.index, item.label, item.action, item.mark);
     });
-    // RWR's scope and list run under the labels, so they get TGP's pill.
-    if (name === 'rwr') overlayEl.querySelectorAll('.overlay-item').forEach(function(el) { el.classList.add('tgp-scrim'); });
+  }
+  // The map, and RWR's scope and list, run under the labels, so those get TGP's pill.
+  if (name === 'map' || name === 'rwr') {
+    overlayEl.querySelectorAll('.overlay-item, .wpn-decor').forEach(function(el) { el.classList.add('label-scrim'); });
   }
 
   // RDR/HSD range rocker. R+ is the fourth sibling-nav item, so fullViewSlot(3) is its physical key.
