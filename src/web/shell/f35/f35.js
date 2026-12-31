@@ -1388,11 +1388,11 @@
 
     // The master strip isn't a portal, so it has no PAGE_FEEDS entry; the slices it shows are
     // handed to it straight from here. status → the connection line; avn → the flags and the
-    // THRL/FUEL gauges; adi/mis → the flight-data and mission-clock readouts.
+    // THRL/FUEL gauges; adi/mis → the flight-data, mission-clock and nuclear/funds readouts.
     if (m.type === 'status') updateStripStatus(m);
     else if (m.type === 'avn') { updateStripFlags(m); updateStripGauges(m); }
     else if (m.type === 'adi') paintAdiReadouts();
-    else if (m.type === 'mis') paintMisClocks();
+    else if (m.type === 'mis') { paintMisClocks(); paintMisStatus(); }
     else if (m.type === 'loadout') { paintWpnModes(); paintWeapon(); }
   });
   // The map tap may have received what the server sends only on connect (battle damage, master
@@ -1737,9 +1737,9 @@
   // The slots travel in each saved layout and in this window's session state (captureLayoutState).
   const widgetsEl  = document.getElementById('ms-widgets');
   const editBtn    = document.getElementById('ms-edit');
-  // FLIGHT DATA and CLOCKS: one widget each, a row of label-over-value readouts.
+  // FLIGHT DATA, CLOCKS and NUCLEAR / FUNDS: one widget each, a row of label-over-value readouts.
   const readoutEls = {};
-  [['flight', F35Strip.FLIGHT], ['clocks', F35Strip.CLOCKS]].forEach(function (group) {
+  [['flight', F35Strip.FLIGHT], ['clocks', F35Strip.CLOCKS], ['nuclear', F35Strip.NUCLEAR]].forEach(function (group) {
     const box = document.createElement('div');
     box.className = 'ms-readouts';
     box.dataset.widget = group[0];
@@ -1814,6 +1814,7 @@
     });
     paintAdiReadouts();
     paintMisClocks();
+    paintMisStatus();
     paintClock();
   }
 
@@ -1836,6 +1837,10 @@
     if (!widgetEls.clocks.isConnected) return;
     paintReadout('mis-time', F35Strip.misClock('mis-time', slices.mis));
     paintReadout('mis-dur', F35Strip.misClock('mis-dur', slices.mis));
+  }
+  function paintMisStatus() {
+    if (!widgetEls.nuclear.isConnected) return;
+    F35Strip.NUCLEAR.forEach(function (id) { paintReadout(id, F35Strip.misStatus(id, slices.mis, BdfFunds.fmtFunds)); });
   }
   function paintClock() {
     if (widgetEls.clocks.isConnected) paintReadout('clock', F35Strip.localClock(new Date()));

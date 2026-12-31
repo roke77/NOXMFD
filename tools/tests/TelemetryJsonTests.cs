@@ -36,6 +36,20 @@ namespace NOXMFD.Tests
         }
 
         [Fact]
+        public void Mission_level_and_own_funds_are_sent_with_and_without_the_mission_panel()
+        {
+            var multiplayer = Obj(Root(new TelemetrySnapshot { MisLevel = 1, OwnFunds = 42.5f })["mis"]);
+            Assert.False((bool)multiplayer["present"]!);
+            Assert.Equal(1.0, (double)multiplayer["level"]!);
+            Assert.Equal(42.5, (double)multiplayer["funds"]!, 3);
+
+            var single = Obj(Root(new TelemetrySnapshot { MisPresent = true, MisLevel = 2, OwnFunds = float.NaN })["mis"]);
+            Assert.True((bool)single["present"]!);
+            Assert.Equal(2.0, (double)single["level"]!);
+            Assert.Null(single["funds"]);
+        }
+
+        [Fact]
         public void Incoming_missiles_carry_3d_range_and_time_to_impact()
         {
             var mw = Arr(Root(new TelemetrySnapshot

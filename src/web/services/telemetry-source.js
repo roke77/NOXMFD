@@ -591,7 +591,8 @@ export class TelemetrySource {
     this._postUp(Object.assign({ type: 'pal' }, d.pal || { present: false }));
 
     // MIS mission-info panel (docs/md-pages.md) — name, time/duration, escalation score/level, and
-    // the mission's own description text. present:false in multiplayer or between missions.
+    // the mission's own description text. present:false in multiplayer or between missions, where
+    // level and funds (the player's own money) still arrive for the F-35 strip.
     this._postUp(Object.assign({ type: 'mis' }, d.mis || { present: false }));
 
     // OBJ active-objectives list (docs/md-pages.md). present:false when the player faction's HQ

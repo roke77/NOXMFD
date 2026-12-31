@@ -114,7 +114,8 @@ namespace NOXMFD
         private float  _misTimeOfDay;
         private float  _misDuration;
         private float  _misScore;
-        private byte   _misLevel;
+        private int    _misLevel = -1;
+        private float  _ownFunds = float.NaN;
 
         // OBJ active-objectives list (docs/md-pages.md), refreshed alongside MIS.
         private bool       _objPresent;
@@ -381,25 +382,29 @@ namespace NOXMFD
         // InitializeMission. Present only in singleplayer: the game reads the mission name/description
         // off MissionManager.CurrentMission there, but shows the Steam lobby name instead in
         // multiplayer (no equivalent description exists), which this mod doesn't plumb through.
+        // The level and the player's own money are read in both: they are synced to every client.
         private void BuildMis()
         {
+            MissionManager mm = NetworkSceneSingleton<MissionManager>.i;
+            _misLevel = mm == null ? -1
+                      : mm.currentEscalation > mm.strategicThreshold ? 2
+                      : mm.currentEscalation > mm.tacticalThreshold  ? 1
+                      : 0;
+            _ownFunds = GameManager.GetLocalPlayer<Player>(out var player) ? player.Allocation : float.NaN;
+
             if (GameManager.gameState != GameState.SinglePlayer || MissionManager.CurrentMission == null
-                || NetworkSceneSingleton<MissionManager>.i == null)
+                || mm == null)
             {
                 _misPresent = false;
                 _misDescription = string.Empty;
                 return;
             }
 
-            MissionManager mm = NetworkSceneSingleton<MissionManager>.i;
             _misPresent     = true;
             _misDescription = MissionManager.CurrentMission.missionSettings?.description ?? string.Empty;
             _misTimeOfDay   = _level != null ? _level.timeOfDay : 0f;
             _misDuration    = mm.MissionTime;
             _misScore       = mm.currentEscalation;
-            _misLevel       = mm.currentEscalation > mm.strategicThreshold ? (byte)2
-                             : mm.currentEscalation > mm.tacticalThreshold  ? (byte)1
-                             : (byte)0;
         }
 
         // OBJ active-objectives list (docs/md-pages.md) — mirrors ObjectiveInfoList.UpdateObjectiveInfo,
@@ -1075,6 +1080,7 @@ namespace NOXMFD
                 MisDuration    = _misDuration,
                 MisScore       = _misScore,
                 MisLevel       = _misLevel,
+                OwnFunds       = _ownFunds,
                 ObjPresent     = _objPresent,
                 Obj            = _obj,
                 AkfAll             = _akfAll,

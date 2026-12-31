@@ -54,7 +54,7 @@
     </div>
 
     <!-- The widget slots (docs/f35-strip-widgets.md). Every widget a slot can hold is declared here
-         once, under its data-widget id (FLIGHT DATA, CLOCKS and MASTER MODES f35.js
+         once, under its data-widget id (FLIGHT DATA, CLOCKS, NUCLEAR / FUNDS and MASTER MODES f35.js
          builds itself); f35.js builds the slots in their place and moves each widget into
          its slot. -->
     <div class="ms-widgets" id="ms-widgets">
@@ -267,8 +267,10 @@
      strip. Shared with the ENG page (id avn): the MIL/AB split behind its THRL gauge. -->
 <script src="/assets/pages/afm/avn-status-policy.js"></script>
 <script src="/assets/pages/avn/avn-throttle-policy.js"></script>
-<!-- The strip's flight-data readouts convert units the way ADI does. -->
+<!-- The strip's flight-data readouts convert units the way ADI does, and its funds readout formats
+     money the way BDF does. -->
 <script src="/assets/pages/adi/adi-math.js"></script>
+<script src="/assets/pages/bdf/bdf-funds.js"></script>
 <script src="/assets/shell/f35/f35-strip.js"></script>
 <!-- The shell reads the plugin-owned navigation cache to filter and relabel MAP's route/steer
      controls, sharing the same wrapper as its embedded MAP/WPT pages. -->

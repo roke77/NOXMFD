@@ -266,15 +266,19 @@ namespace NOXMFD
             return sb.Append(']').ToString();
         }
 
-        // MIS mission-info panel (docs/md-pages.md). {present:false} in multiplayer or between
-        // missions. level: 0 Conventional, 1 Tactical, 2 Strategic (TelemetryReader.BuildMis).
+        // MIS mission-info panel (docs/md-pages.md). present:false in multiplayer or between
+        // missions, with only level and funds, which the F-35 strip shows in multiplayer too.
+        // level: 0 Conventional, 1 Tactical, 2 Strategic, -1 none (TelemetryReader.BuildMis).
+        // funds: the player's own money in millions, null without a player.
         private static string MisBlock(TelemetrySnapshot s)
         {
-            if (!s.MisPresent) return "{\"present\":false}";
+            string shared = string.Format(CultureInfo.InvariantCulture, "\"level\":{0},\"funds\":{1}}}",
+                s.MisLevel, float.IsNaN(s.OwnFunds) ? "null" : s.OwnFunds.ToString("0.000", CultureInfo.InvariantCulture));
+            if (!s.MisPresent) return "{\"present\":false," + shared;
             return string.Format(CultureInfo.InvariantCulture,
-                "{{\"present\":true,\"name\":\"{0}\",\"description\":\"{1}\",\"tod\":{2:0.000},\"duration\":{3:0.0},\"score\":{4:0.0},\"level\":{5}}}",
+                "{{\"present\":true,\"name\":\"{0}\",\"description\":\"{1}\",\"tod\":{2:0.000},\"duration\":{3:0.0},\"score\":{4:0.0},",
                 JsonLite.EscapeJson(s.MissionName ?? string.Empty), JsonLite.EscapeJson(s.MisDescription ?? string.Empty),
-                s.MisTimeOfDay, s.MisDuration, s.MisScore, s.MisLevel);
+                s.MisTimeOfDay, s.MisDuration, s.MisScore) + shared;
         }
 
         // OBJ active-objectives list (docs/md-pages.md). {present:false} when the player faction's

@@ -7,6 +7,8 @@
 **Follow-up (four slots, per-window state):** on `feature/strip-variable-slots`, harness-verified,
 not yet checked in game. The decisions below describe it.
 
+**Follow-up (NUCLEAR / FUNDS):** released in 0.94.2, harness-verified, not yet checked in game.
+
 ## Goal
 
 The F-35 shell's master strip (the fixed bar across the top of the glass) holds widgets the pilot
@@ -55,6 +57,10 @@ with the portals and their pages.
   mode is its own button rather than a WPN MODES-style switch, because stepping through the modes would load
   every layout on the way. An empty slot keeps its place, dashed and disabled. Names are cut at 96 px, about
   12 characters. The state is the `master-mode` event the LYT page's cards use (`F35Strip.modeButtons`).
+- **NUCLEAR / FUNDS**: two readouts from the `mis` slice (`F35Strip.misStatus`). NUCLEAR LEVEL is the
+  game's CONVENTIONAL / TACTICAL / STRATEGIC, by the same rule as MIS. MY FUNDS is the player's own
+  balance (`Player.Allocation`), not the faction's that BDF/PAL show, in BDF's money format. The `mis`
+  block carries both even when `present` is false, so the widget works in multiplayer, where MIS doesn't.
 - **Persistence: presets plus per-window state.** `captureLayoutState` adds the slots to the F-35
   layout blob as `strip`, four entries of an id or null. `applyLayoutState` applies it when
   present; a layout saved before this feature has no `strip` and leaves the current strip alone,
@@ -90,6 +96,8 @@ with the portals and their pages.
 - A widget cut by the strip's right edge is cut mid-element; the row scrolls to reach the rest.
 - Firefox has no `::-webkit-scrollbar`, so there the end arrows fade with the thumb.
 - Browser "Duplicate tab" copies `sessionStorage`, so a duplicated tab opens as a copy of its source.
+- NUCLEAR / FUNDS holds its last values while the player has no aircraft: telemetry frames, like every
+  page's, are sent only with one.
 - Page-internal state (map zoom, scroll) isn't part of the arrangement and resets on reload.
 - The F-35 LOAD picker shows names only, so it doesn't preview a layout's strip.
 
@@ -112,5 +120,8 @@ with the portals and their pages.
 - MASTER MODES in the harness: a press loads the mode and this screen's layout and moves the lamp, a press in
   edit mode does nothing, long names are cut, an empty slot is disabled. Checked in game: the lamp follows a
   mode switched by its key or HOTAS button.
+- NUCLEAR / FUNDS still to check in game: the level against the game's mission panel and MY FUNDS
+  against the aircraft selection screen, in singleplayer and as a multiplayer client; both changing
+  mid-flight (a kill reward, an escalation).
 - Checked in game: the strip's widgets against the cockpit — FLIGHT DATA, CLOCKS, HEAT's colour and
   WPN MODES.

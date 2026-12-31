@@ -312,6 +312,9 @@
                  { n: 'F-16', c: 0 }, { n: 'F-18', c: 0 }, { n: 'Su-57', c: 0 }, { n: 'AWACS', c: 0 },
                  { n: 'T-55', c: 0 }, { n: 'C-101', c: 0 }, { n: 'AV-A', c: 0 }, { n: 'B-1', c: 0 }],
     },
+    // Mission block as multiplayer sends it: no MIS panel, only what the F-35 strip shows
+    // (nuclear level, the player's own money in millions).
+    mis: { present: false, level: 1, funds: 42.5 },
     // Radar-warning emitters (rwr) aren't listed here as fixed world positions — they're
     // synthesised below against the ACTIVE frame's ownship, so they sit at the intended
     // bearings whether this synthetic frame or a real capture (different ownship) is in use.
@@ -325,6 +328,8 @@
   // TGP shows its feed (the captured still, or serve_web.py's TGP_SVG) instead of NO LOCK — set
   // after the merge because a capture taken without a lock carries tgpActive:false.
   FRAME.tgpActive = true;
+  // Per field, not the whole block: a capture's `mis` may lack the player's own money.
+  FRAME.mis = Object.assign({}, DEFAULT_FRAME.mis, FRAME.mis);
 
   // One nuclear exclusion zone (MAP's orange ring, FactionHQ.GetExclusionZones) placed off the
   // active frame's ownship so it lands on-screen for any capture: {id,x,z,r}, metres.

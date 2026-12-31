@@ -89,7 +89,9 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
   - **FLIGHT DATA** — **ALT**, **R-ALT**, **TAS**, **HDG**, **V/S**, **G** and **MACH**, in the
     game's units;
   - **CLOCKS** — local time, mission time and mission elapsed (the mission clocks read `--` in
-    multiplayer).
+    multiplayer);
+  - **NUCLEAR / FUNDS** — the mission's nuclear level (**CONVENTIONAL**, **TACTICAL** or
+    **STRATEGIC**, as on MIS) and your own money for aircraft, not your faction's. Both work in multiplayer.
 
   A widget already in another slot isn't offered.
 - A filled slot shows **✕** in its top-right corner — tap it to empty the slot. The other widgets

@@ -7,6 +7,7 @@
 const assert = require('assert');
 const S = require('./f35-strip.js');
 const AdiMath = require('../../pages/adi/adi-math.js');
+const { fmtFunds } = require('../../pages/bdf/bdf-funds.js');
 
 assert.strictEqual(S.SLOTS, 4);
 
@@ -94,5 +95,15 @@ assert.deepStrictEqual(S.misClock('mis-time', { present: true, tod: 13.5 }), { l
 assert.deepStrictEqual(S.misClock('mis-dur', { present: true, duration: 75 }), { label: 'ELAPSED', value: '00:01:15' });
 assert.strictEqual(S.misClock('mis-dur', { present: false }).value, '--:--:--');
 assert.strictEqual(S.localClock(new Date(2026, 0, 1, 9, 5, 7)).value, '09:05:07');
+
+// nuclear level and own money: shown in multiplayer (present:false) too, '--' without data.
+assert.deepStrictEqual(S.misStatus('nuc-level', { present: false, level: 1 }, fmtFunds), { label: 'NUCLEAR LEVEL', value: 'TACTICAL' });
+assert.strictEqual(S.misStatus('nuc-level', { present: true, level: 0 }, fmtFunds).value, 'CONVENTIONAL');
+assert.strictEqual(S.misStatus('nuc-level', { present: false, level: -1 }, fmtFunds).value, '--');
+assert.strictEqual(S.misStatus('nuc-level', undefined, fmtFunds).value, '--');
+assert.deepStrictEqual(S.misStatus('own-funds', { present: false, funds: 42.5 }, fmtFunds), { label: 'MY FUNDS', value: '$42.5m' });
+assert.strictEqual(S.misStatus('own-funds', { present: false, funds: 0 }, fmtFunds).value, '$0');
+assert.strictEqual(S.misStatus('own-funds', { present: false, funds: null }, fmtFunds).value, '--');
+assert.strictEqual(S.misStatus('own-funds', { present: false }, fmtFunds).value, '--');
 
 console.log('f35-strip: ok');
