@@ -100,8 +100,8 @@ the avionics flags. Tap **MENU** → **EDIT STRIP** to edit (MENU turns amber wh
 
 Tap **MENU** → **EDIT STRIP** again to finish; empty slots then take no space. While editing, the
 flags don't toggle, master modes don't load and the layout controls do nothing; everything in MENU keeps
-working. **SAVE** stores the strip with the layout, so each saved F-35
-layout can carry its own strip; a layout saved before the strip was editable leaves it as it is.
+working. **SAVE** stores the strip with the layout, so each saved F-35 layout can carry its own strip; a
+layout saved before the strip was editable leaves it as it is.
 
 Each browser window keeps its own portals and strip: a reload brings back what that window showed,
 and a new window starts with four MAIN portals and the strip's default THRL / FUEL and avionics
@@ -217,7 +217,7 @@ shared by every connected browser.
 
 ![Load Layout](images/LYT_LOAD.png)
 
-**F-35** — the keys, or **SAVE LAYOUT** / **LOAD LAYOUT** in the strip's MENU:
+**F-35** — the keys, **SAVE LAYOUT** / **LOAD LAYOUT** in the strip's MENU, or its LAYOUT CONTROLS widget:
 
 - **Save Layout** — the same form as CLASSIC's, with one SOI toggle per portal. The top strip is
   saved with the layout.

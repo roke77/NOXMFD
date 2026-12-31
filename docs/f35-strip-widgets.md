@@ -9,7 +9,7 @@ not yet checked in game. The decisions below describe it.
 
 **Follow-up (NUCLEAR / FUNDS):** released in 0.94.2, harness-verified, not yet checked in game.
 
-**Follow-up (LAYOUT CONTROLS):** on `feature/f35-layout-widget`, harness-verified, not yet checked in game.
+**Follow-up (LAYOUT CONTROLS):** merged to `main`, harness-verified, not yet checked in game.
 
 ## Goal
 
@@ -128,7 +128,7 @@ with the portals and their pages.
   mode switched by its key or HOTAS button.
 - LAYOUT CONTROLS in the harness: SAVE and LOAD open their dialogs, PIN and SWAP act on the glass and stay in
   step with MENU's in both directions, PIN does nothing on a glass of only MAIN, and all four do nothing in
-  edit mode.
+  edit mode. Still to check in game: the four buttons on a live glass.
 - NUCLEAR / FUNDS still to check in game: the level against the game's mission panel and FUNDS
   against the aircraft selection screen, in singleplayer and as a multiplayer client; both changing
   mid-flight (a kill reward, an escalation).

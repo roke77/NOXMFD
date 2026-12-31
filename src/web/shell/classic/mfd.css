@@ -466,7 +466,7 @@
      whichever page/pane is showing — .overlay stays in the DOM (just transparent) in every mode,
      including split, so this isn't tied to MAIN the way ib-status is. mfd.js toggles .show off the
      same 'status' broadcast ib-status renders from; the dismiss button only clears the current
-     occurrence, see updateConnLostBanner(). pointer-events:auto reopens hit-testing that .overlay's
+     occurrence, see conn-lost-banner.js. pointer-events:auto reopens hit-testing that .overlay's
      own pointer-events:none blocks, but only for this strip (the dismiss button needs it). */
   .conn-lost-banner {
     position: absolute;

@@ -36,7 +36,7 @@ html, body {
   /* The master strip's height: exactly what its contents need, whatever the glass, so a short
      screen (a phone in landscape) doesn't clip it and a tall one doesn't pad it with dead space.
      72px is the brand block (its tallest fixed content, 61px) plus the strip's padding and border;
-     every widget is shorter. Shared with the connection-lost banner, which sits under it. */
+     every widget is shorter. Shared with MENU's dropdown, which opens under it. */
   --ms-h: 72px;
 }
 
@@ -342,20 +342,21 @@ html, body {
           mask: url("/assets/pages/afm/gear-icon.png") no-repeat center / contain;
 }
 
+/* An empty MASTER MODES slot, and LAYOUT CONTROLS' SWAP with nothing pinned. */
+.ms-flag:disabled { color: var(--no-gray); cursor: default; }
+.ms-flag:disabled .ms-flag-label { color: var(--no-gray); }
+
 /* MASTER MODES: a flag button per slot. A name can be 24 characters, so it is cut before the five
    buttons outgrow the strip (its title has all of it); an empty slot is dashed, as on the LYT page. */
 .ms-mode-btn .ms-flag-label { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-mode-num { font-size: 18px; font-weight: bold; line-height: 22px; }   /* a flag glyph's height */
-.ms-mode-btn:disabled { border-style: dashed; cursor: default; }
-.ms-mode-btn:disabled .ms-flag-label { color: var(--no-gray); }
+.ms-mode-btn:disabled { border-style: dashed; }
 
 /* LAYOUT CONTROLS: MENU's colours, since they are the same controls: teal, PIN amber while the glass
    matches the pin, SWAP gray with nothing pinned. */
-.ms-layout-btn { color: var(--no-teal); }
+.ms-layout-btn:enabled { color: var(--no-teal); }
 .ms-layout-btn.on { color: var(--no-amber); }
 .ms-layout-btn:not([aria-pressed]) .ms-flag-lamp { visibility: hidden; }
-.ms-layout-btn:disabled { color: var(--no-gray); cursor: default; }
-.ms-layout-btn:disabled .ms-flag-label { color: var(--no-gray); }
 .ms-layout-glyph { display: flex; align-items: center; height: 22px; font-size: 20px; line-height: 1; }   /* a flag glyph's height */
 .ms-layout-glyph .ms-menu-icon { width: 20px; height: 20px; }
 

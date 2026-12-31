@@ -1,6 +1,6 @@
 // F-35 master strip widgets (docs/f35-strip-widgets.md) — pure, DOM-free, so f35-strip.test.js can
-// check it in Node. Between the fixed brand block (left) and the fixed WAKE/FULLSCREEN/EDIT group
-// (right) the strip has SLOTS widget slots; its arrangement is one widget id (or null, empty) per
+// check it in Node. Between the fixed brand block (left) and the fixed MENU button (right)
+// the strip has SLOTS widget slots; its arrangement is one widget id (or null, empty) per
 // slot. f35.js owns the elements and only re-parents them into their slots.
 (function (root) {
   var SLOTS = 4;
