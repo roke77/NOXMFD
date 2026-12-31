@@ -36,7 +36,7 @@ function fakeBanner() {
   ctrl.update('disconnected');
   ctrl.update('disconnected');
   assert.deepStrictEqual(calls, ['show', 'show', 'show']); // onShow is idempotent by design — each
-  // tick reasserts "should be shown"; the shell's onShow (classList.add / hidden=false) is itself
+  // tick reasserts "should be shown"; the shell's onShow (classList.add) is itself
   // idempotent, so this is fine to call repeatedly rather than edge-triggered.
 }
 

@@ -1,8 +1,7 @@
-// Dismiss/re-arm state machine for the SSE disconnect banner (issue #79), shared by both shells
-// (mfd.js, f35.js) so the "a dismiss only suppresses the CURRENT outage" rule lives in one place —
-// each shell only supplies how to actually show/hide its own banner element (a class toggle in
-// CLASSIC, the `hidden` attribute in F-35). Pure aside from those two injected callbacks, so it
-// runs under node for the self-check (conn-lost-banner.test.js), same shape as wake-lock.js.
+// Dismiss/re-arm state machine for CLASSIC's SSE disconnect banner (issue #79): a dismiss only
+// suppresses the CURRENT outage. The F-35 has no banner, since its strip shows the connection status
+// over every page. Pure aside from the injected show/hide callbacks, so it runs under node for the
+// self-check (conn-lost-banner.test.js), same shape as wake-lock.js.
 (function (root) {
   // options: onShow(), onHide() — DOM-touching callbacks the shell supplies.
   function createController(options) {

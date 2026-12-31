@@ -60,9 +60,8 @@ then **EDIT STRIP**, **KEEP AWAKE** (same as CLASSIC's WAKE key above; lit while
 - **SWAP** — switch to the pinned glass, and back to the one you left on the next press. Grayed out
   with nothing pinned.
 
-The pin is saved with a layout and kept across a reload, as on CLASSIC. A dismissable red banner drops down from the strip on a
-connection loss, above every portal regardless of page — see
-[MAIN's Connection status](main.md#connection-status).
+The pin is saved with a layout and kept across a reload, as on CLASSIC. The strip's connection status
+turns red when the connection drops, see [MAIN's Connection status](main.md#connection-status).
 
 ### Editing the top strip
 
