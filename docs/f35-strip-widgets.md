@@ -58,7 +58,7 @@ with the portals and their pages.
   every layout on the way. An empty slot keeps its place, dashed and disabled. Names are cut at 96 px, about
   12 characters. The state is the `master-mode` event the LYT page's cards use (`F35Strip.modeButtons`).
 - **NUCLEAR / FUNDS**: two readouts from the `mis` slice (`F35Strip.misStatus`). NUCLEAR LEVEL is the
-  game's CONVENTIONAL / TACTICAL / STRATEGIC, by the same rule as MIS. MY FUNDS is the player's own
+  game's CONVENTIONAL / TACTICAL / STRATEGIC, by the same rule as MIS. FUNDS is the player's own
   balance (`Player.Allocation`), not the faction's that BDF/PAL show, in BDF's money format. The `mis`
   block carries both even when `present` is false, so the widget works in multiplayer, where MIS doesn't.
 - **Persistence: presets plus per-window state.** `captureLayoutState` adds the slots to the F-35
@@ -120,7 +120,7 @@ with the portals and their pages.
 - MASTER MODES in the harness: a press loads the mode and this screen's layout and moves the lamp, a press in
   edit mode does nothing, long names are cut, an empty slot is disabled. Checked in game: the lamp follows a
   mode switched by its key or HOTAS button.
-- NUCLEAR / FUNDS still to check in game: the level against the game's mission panel and MY FUNDS
+- NUCLEAR / FUNDS still to check in game: the level against the game's mission panel and FUNDS
   against the aircraft selection screen, in singleplayer and as a multiplayer client; both changing
   mid-flight (a kill reward, an escalation).
 - Checked in game: the strip's widgets against the cockpit — FLIGHT DATA, CLOCKS, HEAT's colour and

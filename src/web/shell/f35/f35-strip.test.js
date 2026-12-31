@@ -101,7 +101,7 @@ assert.deepStrictEqual(S.misStatus('nuc-level', { present: false, level: 1 }, fm
 assert.strictEqual(S.misStatus('nuc-level', { present: true, level: 0 }, fmtFunds).value, 'CONVENTIONAL');
 assert.strictEqual(S.misStatus('nuc-level', { present: false, level: -1 }, fmtFunds).value, '--');
 assert.strictEqual(S.misStatus('nuc-level', undefined, fmtFunds).value, '--');
-assert.deepStrictEqual(S.misStatus('own-funds', { present: false, funds: 42.5 }, fmtFunds), { label: 'MY FUNDS', value: '$42.5m' });
+assert.deepStrictEqual(S.misStatus('own-funds', { present: false, funds: 42.5 }, fmtFunds), { label: 'FUNDS', value: '$42.5m' });
 assert.strictEqual(S.misStatus('own-funds', { present: false, funds: 0 }, fmtFunds).value, '$0');
 assert.strictEqual(S.misStatus('own-funds', { present: false, funds: null }, fmtFunds).value, '--');
 assert.strictEqual(S.misStatus('own-funds', { present: false }, fmtFunds).value, '--');

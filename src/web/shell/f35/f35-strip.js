@@ -110,7 +110,7 @@
   var LEVELS = ['CONVENTIONAL', 'TACTICAL', 'STRATEGIC'];
   function misStatus(id, m, fmtFunds) {
     if (id === 'nuc-level') return { label: 'NUCLEAR LEVEL', value: (m && LEVELS[m.level]) || '--' };
-    if (id === 'own-funds') return { label: 'MY FUNDS', value: m && typeof m.funds === 'number' ? fmtFunds(m.funds) : '--' };
+    if (id === 'own-funds') return { label: 'FUNDS', value: m && typeof m.funds === 'number' ? fmtFunds(m.funds) : '--' };
     return null;
   }
 
