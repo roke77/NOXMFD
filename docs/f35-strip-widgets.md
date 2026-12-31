@@ -9,6 +9,8 @@ not yet checked in game. The decisions below describe it.
 
 **Follow-up (NUCLEAR / FUNDS):** released in 0.94.2, harness-verified, not yet checked in game.
 
+**Follow-up (LAYOUT CONTROLS):** on `feature/f35-layout-widget`, harness-verified, not yet checked in game.
+
 ## Goal
 
 The F-35 shell's master strip (the fixed bar across the top of the glass) holds widgets the pilot
@@ -61,6 +63,10 @@ with the portals and their pages.
   game's CONVENTIONAL / TACTICAL / STRATEGIC, by the same rule as MIS. FUNDS is the player's own
   balance (`Player.Allocation`), not the faction's that BDF/PAL show, in BDF's money format. The `mis`
   block carries both even when `present` is false, so the widget works in multiplayer, where MIS doesn't.
+- **LAYOUT CONTROLS**: MENU's SAVE, LOAD, PIN and SWAP as four buttons in the flags' style, with MENU's
+  glyphs and colours (teal; PIN amber while the glass matches the pin; SWAP gray with nothing pinned). Both
+  sets of buttons share one handler and one `renderPin`, so they can't disagree. Only PIN shows a lamp, since
+  the others have no state. They stay in MENU too, which is there whatever the strip holds.
 - **Persistence: presets plus per-window state.** `captureLayoutState` adds the slots to the F-35
   layout blob as `strip`, four entries of an id or null. `applyLayoutState` applies it when
   present; a layout saved before this feature has no `strip` and leaves the current strip alone,
@@ -120,6 +126,9 @@ with the portals and their pages.
 - MASTER MODES in the harness: a press loads the mode and this screen's layout and moves the lamp, a press in
   edit mode does nothing, long names are cut, an empty slot is disabled. Checked in game: the lamp follows a
   mode switched by its key or HOTAS button.
+- LAYOUT CONTROLS in the harness: SAVE and LOAD open their dialogs, PIN and SWAP act on the glass and stay in
+  step with MENU's in both directions, PIN does nothing on a glass of only MAIN, and all four do nothing in
+  edit mode.
 - NUCLEAR / FUNDS still to check in game: the level against the game's mission panel and FUNDS
   against the aircraft selection screen, in singleplayer and as a multiplayer client; both changing
   mid-flight (a kill reward, an escalation).

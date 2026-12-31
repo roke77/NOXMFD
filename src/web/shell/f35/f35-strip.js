@@ -15,6 +15,7 @@
     { id: 'flight',   label: 'FLIGHT DATA' },
     { id: 'clocks',   label: 'CLOCKS' },
     { id: 'nuclear',  label: 'NUCLEAR / FUNDS' },
+    { id: 'layout',   label: 'LAYOUT CONTROLS' },
   ];
   // The readouts inside the three readout widgets, left to right: FLIGHT DATA from the 'adi' slice
   // (readout below), CLOCKS from the browser clock and the 'mis' slice (localClock/misClock),

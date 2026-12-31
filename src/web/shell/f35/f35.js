@@ -1639,8 +1639,11 @@
   // once pressed.
   const stripMenu = document.getElementById('ms-menu');
   stripMenu.addEventListener('click', function (e) { if (e.target.closest('.ms-menu-item')) stripMenu.hidePopover(); });
-  document.getElementById('ms-save').addEventListener('click', openSaveLayoutModal);
-  document.getElementById('ms-load').addEventListener('click', openLoadLayoutModal);
+  // SAVE, LOAD, PIN and SWAP are each on the strip twice: in MENU and in the LAYOUT CONTROLS widget.
+  function layoutBtns(name) { return [document.getElementById('ms-' + name), document.getElementById('ms-w-' + name)]; }
+  function onLayoutBtns(btns, fn) { btns.forEach(function (b) { b.addEventListener('click', fn); }); }
+  onLayoutBtns(layoutBtns('save'), openSaveLayoutModal);
+  onLayoutBtns(layoutBtns('load'), openLoadLayoutModal);
 
   // ── PIN / SWAP ─────────────────────────────────────────────────────────────────────────
   // CLASSIC's PIN/SWAP keys (mfd.js), for the glass: PIN pins the whole arrangement (LayoutPin),
@@ -1649,8 +1652,8 @@
   // ponytail: re-applying an arrangement reloads each portal's page, so per-page scroll and list
   // paging reset; keeping them would mean snapshotting each portal's own state too.
   let pinnedLayout = null, swapPartner = null;
-  const pinBtn    = document.getElementById('ms-pin');
-  const swapBtn   = document.getElementById('ms-swap');
+  const pinBtns  = layoutBtns('pin');
+  const swapBtns = layoutBtns('swap');
 
   function setPin(arr) {
     pinnedLayout = arr;
@@ -1662,18 +1665,20 @@
   // no pin.
   function renderPin() {
     const on = pinnedLayout !== null && LayoutPin.sameArrangement(captureArrangement(), pinnedLayout);
-    pinBtn.classList.toggle('on', on);
-    pinBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    swapBtn.disabled = pinnedLayout === null;
+    pinBtns.forEach(function (b) {
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    swapBtns.forEach(function (b) { b.disabled = pinnedLayout === null; });
   }
 
-  pinBtn.addEventListener('click', function () {
+  onLayoutBtns(pinBtns, function () {
     const here = captureArrangement();
     if (!LayoutPin.pinnable(here)) return;
     setPin(pinnedLayout && LayoutPin.sameArrangement(here, pinnedLayout) ? null : here);
   });
 
-  swapBtn.addEventListener('click', function () {
+  onLayoutBtns(swapBtns, function () {
     const step = LayoutPin.swapStep(captureArrangement(), pinnedLayout, swapPartner);
     if (!step) return;
     swapPartner = step.partner;

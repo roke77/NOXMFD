@@ -349,6 +349,16 @@ html, body {
 .ms-mode-btn:disabled { border-style: dashed; cursor: default; }
 .ms-mode-btn:disabled .ms-flag-label { color: var(--no-gray); }
 
+/* LAYOUT CONTROLS: MENU's colours, since they are the same controls: teal, PIN amber while the glass
+   matches the pin, SWAP gray with nothing pinned. */
+.ms-layout-btn { color: var(--no-teal); }
+.ms-layout-btn.on { color: var(--no-amber); }
+.ms-layout-btn:not([aria-pressed]) .ms-flag-lamp { visibility: hidden; }
+.ms-layout-btn:disabled { color: var(--no-gray); cursor: default; }
+.ms-layout-btn:disabled .ms-flag-label { color: var(--no-gray); }
+.ms-layout-glyph { display: flex; align-items: center; height: 22px; font-size: 20px; line-height: 1; }   /* a flag glyph's height */
+.ms-layout-glyph .ms-menu-icon { width: 20px; height: 20px; }
+
 /* MENU — the fixed group's one button, boxed like a control with an edge to hit. Amber while the
    strip is in edit mode, since the way back out is inside it. */
 .master-strip .ms-menu-btn {
