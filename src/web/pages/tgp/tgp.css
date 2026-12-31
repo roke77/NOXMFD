@@ -9,7 +9,7 @@
    Full width/height, not inset from the shell's own NAV item labels (.overlay-item, mfd.css) —
    those sit 16px from the same edges this picture runs to, so the labels land on top of the live
    feed rather than beside it. An earlier attempt inset the panel instead; a translucent background
-   on the labels themselves (mfd.css's .tgp-scrim, f35.css's [data-page="tgp"] .nav-item) reads
+   on the labels themselves (mfd.css's .label-scrim, f35.css's [data-page="tgp"] .nav-item) reads
    better than shrinking the picture to make room, so that's the shape now. */
 .tgp-panel {
   position: absolute;

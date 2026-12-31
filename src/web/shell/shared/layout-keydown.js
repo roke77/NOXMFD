@@ -69,6 +69,7 @@
                   choose(choice);
                 });
                 // The whole row is the target, not just the small radio.
+                li.classList.add('pad-hoverable');
                 li.addEventListener('click', function (e) { if (e.target !== radio) radio.click(); });
                 ol.appendChild(li);
               }

@@ -78,7 +78,7 @@
       box.className = 'layout-modal-checkboxes';
       specs.forEach(function (spec) {
         const row = document.createElement('label');
-        row.className = 'layout-modal-checkbox';
+        row.className = 'layout-modal-checkbox pad-hoverable';
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.checked = !!spec.checked;

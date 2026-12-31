@@ -147,6 +147,10 @@ a title header sizes and spaces it from `theme.css`'s `--page-title-size`,
 Boxed controls have rounded corners, sized by kind: 3px for small controls and fields, 4px for buttons,
 5px for lamp buttons (`shared/lit-panel.css`), 6px for dialogs.
 
+Buttons, links and selects get their hover highlight from `theme.css`. A clickable element of any other
+kind needs the `pad-hoverable` class; on a page with a PAD cursor, so does every control the cursor
+can press.
+
 ## Component roles — read this before touching the data path
 
 The three roles are **not** symmetric. The clean rule ("shell funnels data down into dumb pages")

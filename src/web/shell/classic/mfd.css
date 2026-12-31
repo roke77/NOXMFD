@@ -604,12 +604,12 @@
   .overlay-item.top { transform: translate(-50%, 0); }
   .overlay-item.bottom { transform: translate(-50%, -100%); }
   /* TGP's own labels sit directly on top of its live picture (docs/tgp-manual-control.md's
-     "Layout placement") rather than beside it, and RWR's on its scope and list — a small
-     translucent pill, the same --no-scrim TGP's own stat overlay uses (tgp.css's .tgp-ov-stat),
-     keeps bold white text readable over a bright patch of video or a contact. Added by JS per label (placeTgpNavLabels' own
-     labels, renderSplitLabels' 'tgp' branch), not scoped by page name here in CSS, since a split
-     pane's OTHER pane can be showing a different page in that very same #overlay. */
-  .overlay-item.tgp-scrim {
+     "Layout placement") rather than beside it, MAP's on the map, and RWR's on its scope and list —
+     a small translucent pill, the same --no-scrim TGP's own stat overlay uses (tgp.css's
+     .tgp-ov-stat), keeps bold white text readable over a bright patch or a contact. Added by JS per
+     label (placeTgpNavLabels, showPage, renderSplitLabels), not scoped by page name here in CSS,
+     since a split pane's OTHER pane can be showing a different page in that very same #overlay. */
+  .overlay-item.label-scrim {
     background: var(--no-scrim);
     padding: 2px 6px;
     /* The pill's side padding must not push the text off the edge anchor every other page's labels
@@ -633,7 +633,8 @@
     pointer-events: none;
     color: var(--no-label);
   }
-  .wpn-decor.tgp-scrim { background: var(--no-scrim); padding: 4px 3px; border-radius: 2px; }
+  /* The negative margin undoes the side padding, which lands after placeWpnDecorator centred it. */
+  .wpn-decor.label-scrim { background: var(--no-scrim); padding: 4px 3px; margin-left: -3px; border-radius: 2px; }
   .wpn-decor svg { display: block; }
   .wpn-decor-word {
     writing-mode: horizontal-tb;

@@ -12,6 +12,8 @@
   --page-title-tracking: 0.08em;
   --page-head-gap: clamp(2px, 0.8vh, 6px);
   --page-top: clamp(6px, 1.8vmin, 16px);
+  /* --no-hover-wash as an image, to lay over a control's own background colour (see .pad-hoverable). */
+  --hover-layer: linear-gradient(var(--no-hover-wash), var(--no-hover-wash));
   /* The PAD cursor's sprite (docs/page-cursor.md, docs/map-cursor.md): a HUD-green crosshair,
      shared by every page carrying a PAD cursor so a HOTAS pilot sees the same mark everywhere it
      appears. 24x24, centred at 12,12. */
@@ -41,12 +43,23 @@
   will-change: transform;
   z-index: 46;   /* over a page's dialogs (preset-dialog.css) */
 }
-/* "What's under the cursor" feedback (docs/page-cursor.md #2) — a subtle lighter-than-black
-   overlay, not a colour change, so it reads under any control's own state colour. Doubles as a
-   real mouse :hover. .pad-hover is applied by the page's onMove callback (pad-cursor.js) to
-   whatever's currently under the crosshair. */
-.pad-hoverable:hover, .pad-hoverable.pad-hover {
-  background: var(--no-hover-wash);
+/* "What's under the cursor" feedback (docs/page-cursor.md #2) for the mouse and the PAD cursor — a
+   subtle lighter-than-black overlay, not a colour change, so it reads over any control's own state
+   colour. Every button, link and select has it; a clickable element of another kind asks for it with
+   .pad-hoverable. .pad-hover is applied by the page's onMove callback (pad-cursor.js) to whatever's
+   currently under the crosshair.
+   A background-image, so it sits on top of the control's background colour, and !important, because
+   the `background` shorthand in a control's own state rules (.on, aria-pressed) would clear it. That
+   would also replace a control's own gradient, so the bezel's keys keep their own hover; so does the
+   F-35's portal grip, a triangle whose box shouldn't show. */
+.pad-hoverable.pad-hover:not(:disabled, [aria-disabled="true"]) {
+  background-image: var(--hover-layer) !important;
+}
+/* Mouse only: a touch tap would leave the last control lit. */
+@media (hover: hover) {
+  :is(button, a[href], select, .pad-hoverable):hover:not(:disabled, [aria-disabled="true"], .key, .shell-restore, .portal-grip) {
+    background-image: var(--hover-layer) !important;
+  }
 }
 html, body { margin: 0; height: 100%; background: var(--no-bg); overflow: hidden; }
 body {

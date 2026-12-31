@@ -854,7 +854,7 @@ fixed-size text, and a wide split pane's picture was already vertically letterbo
 often bought nothing there anyway. Simpler and more robust: give each label a small translucent
 pill instead — the same `rgba(0,0,0,0.6)` the page's own stat overlay already uses (`tgp.css`'s
 `.tgp-ov-stat`) — and accept the labels overlapping the feed.
-- Classic bezel (`mfd.css`'s `.overlay-item.tgp-scrim`): added by JS per label, not scoped by page
+- Classic bezel (`mfd.css`'s `.overlay-item.label-scrim`): added by JS per label, not scoped by page
   name in CSS alone. `placeTgpNavLabels` (full view) sweeps every `.overlay-item` it just placed —
   safe, since that function is the only thing populating `#overlay` while TGP full view shows.
   `renderSplitLabels`' `tgp` branch instead collects each `placeSplitKey` call's own returned
@@ -863,6 +863,9 @@ pill instead — the same `rgba(0,0,0,0.6)` the page's own stat overlay already 
 - F-35 glass (`f35.css`'s `.nav-grid[data-page="tgp"] .nav-item`): scoped by the grid's own
   `[data-page]` attribute (`f35.js`'s `renderNav`) instead — no JS-added class needed, since each
   portal only ever shows one page at a time, unlike the bezel's shared split-pane overlay.
+
+**Update:** MAP and RWR use the same pill, and in both layouts it also backs the captions between a
+key pair (`VIEW`, `IMG`, `ZOOM`, `ROUTE`...).
 
 **Update (issue #76):** F-35 glass's `resized()` handler (called on every portal merge/split) had
 branches repositioning `wpn`/`map`/`rdr`/`hsd`'s own decorators, but never `tgp`'s — enlarging a
