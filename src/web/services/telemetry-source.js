@@ -618,8 +618,8 @@ export class TelemetrySource {
 
     // AKF advanced kill feed (docs/akf-page.md). Always present while a mission runs (no
     // present:false gate like MIS/OBJ) — an empty session just reads as all-zero. all is
-    // everyone's kills; player/kills/value/fundsGained/fundsSpent are scoped to the local player's
-    // own kills only.
+    // everyone's kills; player/kills/value are scoped to the local player's own kills, and
+    // fundsGained/fundsSpent to their own money.
     this._postUp(Object.assign({ type: 'akf' }, d.akf || AKF_EMPTY));
 
     // Extension telemetry (docs/extensions-api.md) — one generic forward for every registered

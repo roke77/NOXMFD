@@ -32,7 +32,7 @@ namespace NOXMFD
         private float _fundsGained;
         private float _fundsSpent;
         private float _prevFunds;
-        private bool _fundsInit;
+        private int _fundsReads;
 
         public IReadOnlyList<AkfKillEntry> AllFeed => _allFeed;
         public IReadOnlyList<AkfKillEntry> PlayerFeed => _playerFeed;
@@ -107,11 +107,14 @@ namespace NOXMFD
             {
                 // A missing HQ breaks the diff chain; the next visible balance is a new baseline,
                 // not a giant gain/loss accumulated while the local faction was unavailable.
-                _fundsInit = false;
+                _fundsReads = 0;
                 return;
             }
 
-            if (_fundsInit)
+            // The first two reads are both baselines: a multiplayer client sets its own HQ at once but
+            // gets the join allowance from the server a round trip later, and that isn't a gain.
+            // ponytail: covers a round trip up to one read (1 s); past that the allowance counts as GAINED.
+            if (_fundsReads >= 2)
             {
                 float delta = current - _prevFunds;
                 if (delta > 0f) _fundsGained += delta;
@@ -119,7 +122,7 @@ namespace NOXMFD
             }
 
             _prevFunds = current;
-            _fundsInit = true;
+            if (_fundsReads < 2) _fundsReads++;
         }
 
         public void SetRank(int rank) => _rank = rank;

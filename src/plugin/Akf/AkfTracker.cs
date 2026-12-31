@@ -100,15 +100,12 @@ namespace NOXMFD
         // Polled once per 1 Hz scan (TelemetryReader.BuildAkf) — funds aren't an event, just a value
         // that drifts; diff against the previous read and bucket the delta into GAINED or SPENT.
         //
-        // `hq.factionFunds` is the WHOLE FACTION's balance, not a per-player figure — the game has no
-        // such thing. In solo play this tracks 1:1 with the player's own actions; in multiplayer any
-        // teammate's purchase or AI-earned kill reward shows up here too, misattributed as the
-        // player's own gained/spent. There's no per-player funds figure in the game to read instead.
+        // Player.Allocation is the player's own balance, not FactionHQ.factionFunds, which every
+        // teammate's purchase and reward moves too. A player without a faction has no money yet.
         internal void TickFunds()
         {
-            bool hasFunds = GameManager.GetLocalHQ(out FactionHQ hq) && hq != null;
-            float current = hasFunds ? hq!.factionFunds : 0f;
-            _logic.TickFunds(hasFunds, current);
+            bool hasFunds = GameManager.GetLocalPlayer<Player>(out var player) && player.HQ != null;
+            _logic.TickFunds(hasFunds, hasFunds ? player.Allocation : 0f);
         }
 
         // Player.PlayerRank is a live SyncVar, not an event this tracker needs to react to; a

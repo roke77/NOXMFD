@@ -4,8 +4,8 @@ Part of the **MD** (Mission Data).
 
 A replica of the game's own kill-feed ticker, split into an ALL column (every kill) and a PLAYER
 column (yours — weapon name included where resolvable, plus lines for when you're shot down or
-your own ordnance is intercepted). Session kill tally, funds gained/spent, and current rank are
-shown below the feeds.
+your own ordnance is intercepted). Session kill tally, your own funds gained/spent (not your
+faction's), and current rank are shown below the feeds.
 
 Squadmates show under their squad designation with their Steam name in parentheses, e.g.
 `TALON 1-2 (Roke) [F/A-26]` ([SQD](sqd.md#names-in-the-game)).

@@ -206,11 +206,15 @@ public sealed class AkfTrackerLogicTests
     }
 
     [Fact]
-    public void TickFunds_FirstReadOnlyInitializesThenBucketsDeltas()
+    public void TickFunds_FirstTwoReadsAreBaselineThenBucketsDeltas()
     {
         var logic = new AkfTrackerLogic<int>();
 
+        // The join allowance lands between the first two reads on a multiplayer client.
+        logic.TickFunds(hasFunds: true, current: 0f);
         logic.TickFunds(hasFunds: true, current: 100f);
+        Assert.Equal(0f, logic.FundsGained, precision: 3);
+
         logic.TickFunds(hasFunds: true, current: 125.5f);
         logic.TickFunds(hasFunds: true, current: 90f);
 
@@ -224,7 +228,9 @@ public sealed class AkfTrackerLogicTests
         var logic = new AkfTrackerLogic<int>();
 
         logic.TickFunds(hasFunds: true, current: 100f);
+        logic.TickFunds(hasFunds: true, current: 100f);
         logic.TickFunds(hasFunds: false, current: 0f);
+        logic.TickFunds(hasFunds: true, current: 500f);
         logic.TickFunds(hasFunds: true, current: 500f);
         logic.TickFunds(hasFunds: true, current: 450f);
 
