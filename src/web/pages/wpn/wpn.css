@@ -125,6 +125,7 @@
 .cm-big.empty             { color: var(--no-red); }
 .cm-title.sel       .cm-label { background: var(--no-green); color: var(--no-ink); }
 .cm-title.empty.sel .cm-label { background: var(--no-red); color: var(--no-ink); }
+.cm-short, .cm-flares-bar { display: none; }   /* body.rows only */
 .cm-bar {
   width: 100%;
   height: 12px;
@@ -266,12 +267,14 @@ body.full .cm-title { font-size: 18px; }
 /* Stacked (body.stacked, wpn.js isStacked): a full-profile pane 400px wide or less has no room for
    the weapon image beside the names, nor for flares and jammer side by side. The names take the
    full width, and the CM band stacks flares over jammer. */
-body.full.stacked .wp-item { right: 18px; }
+body.full.stacked .wp-item { right: 18px; padding: 0; }
+body.full.stacked .wp-ammo { margin-top: 4px; }
 body.full.stacked .wp-bar.fill { max-width: 100%; }
-/* Long names ("30mm Rotary Cannon") still outrun the full width: they wrap to two lines, and the
-   face shrinks with the pane so a two-word line like "30mm Rotary" holds together. */
+/* Long names ("30mm Rotary Cannon") still outrun the full width: they wrap to two lines. The face
+   shrinks with the pane so a two-word line like "30mm Rotary" holds together, and with the row
+   height (--row-h, wpn.js) so both lines fit above the gauge and count. */
 body.full.stacked .wp-name {
-  font-size: clamp(16px, 11vw, 28px);
+  font-size: clamp(16px, min(11vw, calc(var(--row-h, 128px) * 0.22)), 28px);
   letter-spacing: 0.5px;
   line-height: 1.15;
   white-space: normal;
@@ -295,3 +298,56 @@ body.stacked .cm-flares-body  { grid-column: 1 / -1; grid-row: 2; justify-conten
 body.stacked .cm-jammer-title { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
 body.stacked #cm-jammer-val   { grid-column: 1; grid-row: 4; }
 body.stacked .cm-jammer-bar   { grid-column: 2; grid-row: 4; justify-self: stretch; }
+
+/* Rows (body.rows, wpn.js isRows): weapon rows too short for a name over its gauge and count. Each
+   weapon is one line, name left and count right, with its gauge as a thin line under both; flares
+   and jammer share the CM band the same way. The weapon image stays unless the pane is also
+   stacked. The face follows the row height (--row-h) and the row's own width, so a long name fits. */
+body.rows .wpn-panel { --rows-face: clamp(10px, min(calc(var(--row-h) * 0.34), 6.3cqw), 24px); }
+body.full.rows .wp-item {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  gap: 5px 6px;
+  padding: 0;
+}
+body.full.rows.stacked .wp-item { left: 4px; right: 4px; }
+body.full.rows .wp-name {
+  display: block;
+  align-self: auto;
+  font-size: var(--rows-face);
+  letter-spacing: 0.5px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+body.rows .wp-ammo { display: contents; }
+body.rows .wp-ammo > :last-child { grid-area: 1 / 2; padding-right: 6px; font-size: calc(var(--rows-face) * 0.7); letter-spacing: 0; word-spacing: -0.4em; white-space: nowrap; }
+body.rows .wp-ammo > :last-child span { font-size: var(--rows-face); font-weight: 900; }
+body.rows .wp-item:not(.empty) .wp-ammo > :last-child span { color: var(--no-green); }
+body.full.rows .wp-bar { grid-area: 2 / 1 / auto / -1; margin: 0 6px; }
+body.full.rows .wp-bar.fill { width: auto; height: 6px; border: 0; background: var(--no-green-dark); }
+body.full.rows .wp-item.empty .wp-bar.fill { background: rgba(var(--no-red-rgb), 0.3); }
+body.full.rows .wp-bar.pips span { flex: 1; height: 6px; }
+body.full.rows .cm-panel {
+  container-type: inline-size;
+  grid-template: auto auto / auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 6px;
+  padding: 0;
+  border-bottom: 1px solid var(--no-green-dark);
+}
+body.full.rows.stacked .cm-panel { width: calc(100% - 8px); }
+body.full.rows :is(.cm-title, .cm-big) { align-self: baseline; margin: 0; font-size: var(--rows-face); letter-spacing: 0.5px; }
+body.rows :is(.cm-long, .cm-sep, .cm-flares-icon) { display: none; }
+body.rows .cm-short { display: inline; }
+body.rows .cm-flares-body { display: contents; }
+body.rows .cm-flares-title { grid-area: 1 / 1; }
+body.rows #cm-flares-val { grid-area: 1 / 2; justify-self: end; padding-right: 6px; }
+body.rows .cm-flares-bar { display: block; grid-area: 2 / 1 / auto / span 2; padding: 0 6px; }
+body.rows .cm-jammer-title { grid-area: 1 / 3; }
+body.rows #cm-jammer-val { grid-area: 1 / 4; justify-self: end; gap: 2px; padding-right: 6px; }
+body.rows .cm-jammer-bar { grid-area: 2 / 3 / auto / span 2; justify-self: stretch; align-self: auto; padding: 0 6px; }
+body.rows .cm-bar { height: 5px; border: 0; background: var(--no-green-dark); }
+body.rows.stacked #page-ind { display: none; }   /* the last weapon's count is there; NEXT shows there are more */

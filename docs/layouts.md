@@ -168,7 +168,8 @@ Two qualifications, both learned by building the second layout:
   its own: `forwardWpnLayout` in `f35.js` derives the row bands from its
   own 6-row grid instead of bezel separators. The page is untouched and
   cannot tell the difference. **A layout that hosts WPN full-screen must
-  supply rects.** WPN also keys CSS off `body.landscape`, so its host must
+  supply rects.** Rows too short for a name over its gauge and count switch
+  the page to one line per weapon (`isRows` in `wpn.js`). WPN also keys CSS off `body.landscape`, so its host must
   forward `orient` too.
 
 ## The seam

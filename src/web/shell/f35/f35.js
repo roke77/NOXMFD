@@ -769,6 +769,8 @@
     }
     function placeWpnDecorators() {
       grid.querySelectorAll('.wpn-decor').forEach(function (el) { el.remove(); });
+      // In shorter rows the word and its two arrows (43px) don't fit between two 32px labels.
+      if (parseFloat(getComputedStyle(grid).gridTemplateRows) < 75) return;
       placeWpnDecorator('master-arms-on', 'master-arms-off', 'MASTER');
       placeWpnDecorator('combat-mode-aa', 'combat-mode-ag', 'MODE');
     }

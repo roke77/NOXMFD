@@ -1219,6 +1219,8 @@ function placeWpnDecorator(bank, sepIndex, word, upPoints, downPoints) {
   return el;
 }
 function placeWpnDecorators() {
+  // In shorter rows the word and its two arrows (43px) don't fit between two 32px labels.
+  if (sepElsRight[3].getBoundingClientRect().top - sepElsRight[2].getBoundingClientRect().top < 75) return;
   placeWpnDecorator('right', 2, 'MASTER', '6,0 12,8 0,8', '0,0 12,0 6,8');
   placeWpnDecorator('right', 4, 'MODE',   '6,0 12,8 0,8', '0,0 12,0 6,8');
 }

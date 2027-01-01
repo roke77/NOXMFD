@@ -17,6 +17,7 @@ const cmFlaresVal   = document.getElementById('cm-flares-val');
 const cmJammerVal   = document.getElementById('cm-jammer-val');
 const cmFlaresIcon  = document.getElementById('cm-flares-icon');
 const cmBarFill     = document.getElementById('cm-bar-fill');
+const cmFlaresFill  = document.getElementById('cm-flares-fill');
 const flareDots     = Array.prototype.slice.call(document.querySelectorAll('.flare-dot'));
 const pageInd       = document.getElementById('page-ind');
 const wpSelIconWrap = document.getElementById('wp-sel-icon-wrap');
@@ -53,7 +54,19 @@ const isFull = function() { return layout === 'full'; };
 // quarter-width F-35 portal): body.stacked drops the image and stacks the CM readouts (wpn.css).
 const narrowMq = window.matchMedia('(max-width: 400px)');
 function isStacked() { return isFull() && narrowMq.matches; }
-function applyStacked() { document.body.classList.toggle('stacked', isStacked()); }
+// The full profile with weapon rows too short for a name over its gauge and count: body.rows puts
+// each weapon on one line with the gauge under it, and flares and jammer on one line (wpn.css).
+// The limit is what the taller of the normal rows needs, stacked's with a two-line name.
+const ROW_MIN = 94;
+function isRows() {
+  const slot = isFull() && fullSlots && fullSlots[0];
+  return !!slot && slot.height < ROW_MIN;
+}
+function applyShape() {
+  document.body.classList.toggle('stacked', isStacked());
+  document.body.classList.toggle('rows', isRows());
+  if (isFull() && fullSlots && fullSlots[0]) wpnPanel.style.setProperty('--row-h', fullSlots[0].height + 'px');
+}
 
 // Magazines up to this size draw one pip per round; larger ones (the cannon) draw a fill bar.
 // Capacity decides, not the current count, so a row keeps its shape as ammo drains.
@@ -93,6 +106,10 @@ function applyIconArea() {
 // directly. Only runs once the band height is known (set by applyCmBand) to avoid a
 // font-size/height feedback loop on the auto-height fallback.
 function sizeCm() {
+  if (isRows()) {   // wpn.css sizes this layout; drop what an earlier one set inline
+    cmFlaresVal.style.fontSize = cmJammerVal.style.fontSize = cmBarFill.parentElement.style.width = '';
+    return;
+  }
   if (!cmPanel.style.height) return;
   // Side by side the columns are `1fr 1px 1fr` with a 14px column-gap; stacked, flares and jammer
   // each take a full-width readout row, and the two rows split what the titles leave of the band
@@ -262,6 +279,7 @@ function renderCm() {
             ? Math.max(0, Math.min(1, cmData.ewKJ / cmData.ewKJMax))
             : 0;
   cmBarFill.style.width = (pct * 100) + '%';
+  cmFlaresFill.style.width = (cmData.flaresMax > 0 ? Math.max(0, Math.min(100, cmData.flares / cmData.flaresMax * 100)) : 0) + '%';
 
   const flaresEmpty = cmData.flaresMax > 0 && cmData.flares === 0;
   const jammerEmpty = cmData.ewKJMax  > 0 && cmData.ewKJ   === 0;
@@ -309,7 +327,7 @@ window.addEventListener('message', function(e) {
     document.body.classList.toggle('vsplit', isVsplit());
     document.body.classList.toggle('list-left',  listSide === 'left');
     document.body.classList.toggle('list-right', listSide === 'right');
-    applyStacked();
+    applyShape();
     applyCmBand();
     applyIconArea();
     renderWpn();   // re-render: a profile flip changes row classes + the image
@@ -328,7 +346,7 @@ window.addEventListener('message', function(e) {
   }
 });
 
-window.addEventListener('resize', function() { applyStacked(); repositionRows(); applyIconArea(); sizeCm(); });
+window.addEventListener('resize', function() { applyShape(); repositionRows(); applyIconArea(); sizeCm(); });
 
 renderWpn();   // initial empty-state paint
 renderCm();
