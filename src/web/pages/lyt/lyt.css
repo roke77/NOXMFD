@@ -10,6 +10,7 @@ html, body {
   font-family: var(--no-font);
   -webkit-user-select: none; user-select: none;
 }
+body { overflow-y: auto; }   /* theme.css hides overflow on every page's body */
 button { font-family: inherit; }
 
 .lyt-panel {
