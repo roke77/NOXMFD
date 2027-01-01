@@ -127,15 +127,7 @@ html, body {
   min-height: 0;
   display: flex; flex-direction: column;   /* stacks head/rows/empty-note; overflow scrolls the lot */
   overflow: auto;
-  /* Match the thin overlay scrollbar a touch device draws, not the desktop default's chunky bar with
-     its light track: a slim grey thumb on a transparent track. scrollbar-* covers Firefox + the
-     standard; the ::-webkit rules below cover Chrome / Edge / Safari. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.tgt-list-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.tgt-list-scroll::-webkit-scrollbar-track { background: transparent; }
-.tgt-list-scroll::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 /* One track list for the header and every row, so the columns line up: NAME, WPN, TTI, [TD], SRC,
    RNG, GRID, [SPD, ALT, HDG]. The optional groups are empty unless .has-td-col (squad leader) /
    .has-flight-col (DETAILED) fill them in — and a `display:none` grid item is excluded from track

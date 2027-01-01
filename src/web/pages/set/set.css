@@ -11,12 +11,7 @@ html, body { height: 100%; margin: 0; }
   max-width: calc(1100px + 2 * 14px);   /* HUD's: the padding counts toward it */
   margin: 0 auto;
   font-family: var(--no-font);
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.set-panel::-webkit-scrollbar { width: 6px; height: 6px; }
-.set-panel::-webkit-scrollbar-track { background: transparent; }
-.set-panel::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 /* The title sits over a rule, like TGT's header (tgt.css .tgt-head). */
 .set-title {

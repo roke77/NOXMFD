@@ -19,8 +19,6 @@ html, body {
   overflow-y: auto;
   padding: var(--page-top) 14px 18px;
   font-size: clamp(11px, 1.6vw, 18px);
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
   /* A classic scrollbar takes width from the right edge only; reserving the gutter on both edges
      keeps the content centred whether or not the panel scrolls. */
   scrollbar-gutter: stable both-edges;

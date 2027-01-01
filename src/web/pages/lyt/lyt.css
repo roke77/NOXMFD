@@ -137,7 +137,7 @@ button { font-family: inherit; }
 }
 
 /* ── Master mode editor ── on preset-dialog.css's dialog; .led-key is layout-edit-dialog.css's. */
-.preset-kp.mm-dialog { width: min(772px, 94%); max-height: 96vh; overflow-y: auto; gap: 14px; outline: none; scrollbar-width: thin; scrollbar-color: var(--no-green-dark) transparent; }
+.preset-kp.mm-dialog { width: min(772px, 94%); max-height: 96vh; overflow-y: auto; gap: 14px; outline: none; }
 .preset-kp.mm-dialog > * { flex: none; }
 .mm-dialog .preset-kp-input, .mm-naming .preset-kp-input { height: 52px; font-size: 24px; }
 .mm-dialog .preset-kp-error, .mm-naming .preset-kp-error { margin: -6px 0; }

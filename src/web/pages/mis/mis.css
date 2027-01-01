@@ -48,12 +48,7 @@ html, body {
   line-height: 1.5;
   border-top: 1px solid var(--no-green-dark);
   padding-top: clamp(6px, 1.4vh, 12px);
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.mis-description::-webkit-scrollbar { width: 6px; height: 6px; }
-.mis-description::-webkit-scrollbar-track { background: transparent; }
-.mis-description::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 /* Unavailable state (no mission running, or multiplayer). */
 .mis-unavailable { display: none; }

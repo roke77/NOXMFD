@@ -438,18 +438,10 @@ html, body {
 /* ── Strip widgets (docs/f35-strip-widgets.md) ─────────────────────────────────────────────
    The slots row takes everything the two fixed blocks leave. Each slot is as wide as its widget,
    spread evenly across the row; when they don't all fit, the row scrolls sideways from the left,
-   so the right-most widget is cut first. The scrollbar is the slim grey one the other pages draw
-   (tgt.css), but its thumb only shows while the strip is hovered and fades out over 1 s after,
-   while its two arrows always show; its track keeps its height either way, so showing it doesn't
-   shift the widgets. --ms-thumb is registered so the colour can transition. The ::-webkit rules draw it because the
-   standard scrollbar-color paints the arrows in the thumb's colour, so it can't fade one without
-   the other; Chromium ignores ::-webkit rules once scrollbar-color is set, so that is applied only
-   where ::-webkit-scrollbar isn't supported (Firefox). */
-@property --ms-thumb {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
+   so the right-most widget is cut first. The scrollbar fades in while the strip scrolls, like every
+   other (theme.css), and also while the strip is hovered: a mouse wheel doesn't scroll sideways, so
+   a mouse needs a bar to grab. The ::-webkit rules keep it 6px high, which the strip has room for;
+   Chromium ignores them once scrollbar-color is set, so that is reset where they work. */
 .ms-widgets {
   flex: 1 1 auto;
   min-width: 0;
@@ -459,27 +451,27 @@ html, body {
   gap: 16px;
   overflow-x: auto;
   overflow-y: hidden;
-  transition: --ms-thumb 1s;
+  transition: --scroll-thumb 0.4s;
 }
-.master-strip:hover .ms-widgets { --ms-thumb: var(--no-gray); transition-duration: 0.15s; }
+.master-strip:hover .ms-widgets { --scroll-thumb: var(--no-gray); transition-duration: 0.15s; }
+@supports selector(::-webkit-scrollbar) {
+  .ms-widgets { scrollbar-width: auto; scrollbar-color: auto !important; }
+}
 .ms-widgets::-webkit-scrollbar { height: 6px; }
 .ms-widgets::-webkit-scrollbar-track { background: transparent; }
-.ms-widgets::-webkit-scrollbar-thumb { background: var(--ms-thumb); border-radius: 3px; }
+.ms-widgets::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
 /* One arrow at each end, each a triangle drawn as two half-triangle gradients so it takes the
    theme's grey. */
 .ms-widgets::-webkit-scrollbar-button:horizontal:single-button { width: 8px; background-repeat: no-repeat; background-size: 4px 3px; }
 .ms-widgets::-webkit-scrollbar-button:horizontal:single-button:decrement {
-  background-image: linear-gradient(to bottom right, transparent 50%, var(--no-gray) 50%),
-                    linear-gradient(to top right, transparent 50%, var(--no-gray) 50%);
+  background-image: linear-gradient(to bottom right, transparent 50%, var(--scroll-thumb) 50%),
+                    linear-gradient(to top right, transparent 50%, var(--scroll-thumb) 50%);
   background-position: center 0, center 3px;
 }
 .ms-widgets::-webkit-scrollbar-button:horizontal:single-button:increment {
-  background-image: linear-gradient(to bottom left, transparent 50%, var(--no-gray) 50%),
-                    linear-gradient(to top left, transparent 50%, var(--no-gray) 50%);
+  background-image: linear-gradient(to bottom left, transparent 50%, var(--scroll-thumb) 50%),
+                    linear-gradient(to top left, transparent 50%, var(--scroll-thumb) 50%);
   background-position: center 0, center 3px;
-}
-@supports not selector(::-webkit-scrollbar) {
-  .ms-widgets { scrollbar-width: thin; scrollbar-color: var(--ms-thumb) transparent; }
 }
 
 /* A slot: the full strip height, no margin or padding, so it is exactly its widget's size. Its

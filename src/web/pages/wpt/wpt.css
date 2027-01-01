@@ -69,8 +69,6 @@ button { font-size: inherit; }
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto;
   display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1em;
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
 .wpt-col { flex: 1 1 16.5em; max-width: 22em; display: flex; flex-direction: column; gap: 0.5em; }
 .wpt-pane {

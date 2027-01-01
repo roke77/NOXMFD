@@ -28,8 +28,8 @@ with the portals and their pages.
   THRL/FUEL and RPM/HEAT are 300 px and give way first, down to 150 px; when the row still doesn't
   fit, `#ms-widgets` scrolls sideways, so the right-most widget is cut first. The strip is 72 px
   tall on any glass (`--ms-h`, the brand block plus padding), so a phone in landscape doesn't clip
-  it and a tall screen gets no dead space. Its slim grey scrollbar's thumb shows while the strip is
-  hovered and fades out over 1 s; the end arrows always show. An empty slot takes no space outside edit
+  it and a tall screen gets no dead space. Its slim grey scrollbar fades in while the strip
+  scrolls or is hovered, and is invisible otherwise. An empty slot takes no space outside edit
   mode.
 - **Editing in place, per slot.** The pencil toggles edit mode. All four slots then show a dashed
   box inside the strip's 10 px top/bottom padding; an empty slot is a 200 px **+** (the whole slot is
@@ -100,7 +100,6 @@ with the portals and their pages.
 ## Known limits
 
 - A widget cut by the strip's right edge is cut mid-element; the row scrolls to reach the rest.
-- Firefox has no `::-webkit-scrollbar`, so there the end arrows fade with the thumb.
 - Browser "Duplicate tab" copies `sessionStorage`, so a duplicated tab opens as a copy of its source.
 - NUCLEAR / FUNDS holds its last values while the player has no aircraft: telemetry frames, like every
   page's, are sent only with one.

@@ -3101,6 +3101,8 @@ wireLayoutKeydown(pageFrame);
 wireLayoutKeydown(paneIframes[0]);
 wireLayoutKeydown(paneIframes[1]);
 
+[mapFrame, pageFrame].concat(paneIframes).forEach(ScrollFade.watchFrame);
+
 wakeController.start();
 loadConfigUrls();
 // Each window keeps its own pages, split and PIN across a reload, and a new window starts on MAIN:

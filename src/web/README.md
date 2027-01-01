@@ -33,6 +33,7 @@ src/web/
                            boot-reveal.js                 # shared boot loading-bar + typewriter mechanics
                            wake-lock.js  wake-lock.test.js # screen wake-lock controller (docs/screen-wake-lock.md)
                            theme-live.js  .test.js        # applies a changed colour theme to every hosted frame (issue #105)
+                           scroll-fade.js  .test.js       # marks what is scrolling, so its scrollbar fades in (theme.css); pages with a standalone "back" link load it too
                            ext-nav.js                     # EXT hub's runtime extension-nav plan builder
                            td-nav.js                      # the squad leader's TGT/TD and SQD/STAT switches —
                                                            # same shape as ext-nav.js, gated on live squad leadership

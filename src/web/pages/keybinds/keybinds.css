@@ -192,15 +192,6 @@ html, body { overflow: hidden; }
 }
 #kb-rows { width: max(100%, calc(var(--kb-fn-w) + var(--kb-key-w) + var(--kb-devs) * (var(--kb-dev-w) + 10px) + 38px)); }
 
-/* The slim grey scrollbar TGT's list uses (tgt.css). */
-.kb-rail, .kb-main {
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
-}
-.kb-rail::-webkit-scrollbar, .kb-main::-webkit-scrollbar { width: 6px; height: 6px; }
-.kb-rail::-webkit-scrollbar-track, .kb-main::-webkit-scrollbar-track { background: transparent; }
-.kb-rail::-webkit-scrollbar-thumb, .kb-main::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
-
 .kb-group { padding-top: 34px; }
 .kb-group-head {
   display: flex;

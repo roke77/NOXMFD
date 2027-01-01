@@ -398,6 +398,7 @@
     // SAVE/LOAD LAYOUT — see wireLayoutKeydown's own comment further down: every portal's content
     // is its own iframe, so it needs the keydown handler re-attached here too.
     wireLayoutKeydown(frame);
+    ScrollFade.watchFrame(frame);
 
     let currentPage = null;
     let wpnPage     = 0;    // 0-indexed pagination state

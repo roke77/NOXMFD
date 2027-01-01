@@ -13,12 +13,7 @@
   container-type: inline-size;
   padding: clamp(6px, 1.8vmin, 16px);
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.stat-panel::-webkit-scrollbar { width: 6px; height: 6px; }
-.stat-panel::-webkit-scrollbar-track { background: transparent; }
-.stat-panel::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 /* Standalone-only (stat.js removes it inside the shell's frame). */
 .stat-back { font-size: 12px; letter-spacing: 2px; color: var(--no-green-dim); text-decoration: none; }

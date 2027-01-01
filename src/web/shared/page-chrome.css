@@ -11,12 +11,7 @@
 
 html, body {
   overflow: auto;   /* body is the one that scrolls: theme.css pins both to the viewport's height */
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-html::-webkit-scrollbar { width: 6px; height: 6px; }
-html::-webkit-scrollbar-track { background: transparent; }
-html::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 .sqd-panel, .kb-panel, .doc-panel {
   max-width: 620px;

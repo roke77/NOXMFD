@@ -61,6 +61,24 @@
     background-image: var(--hover-layer) !important;
   }
 }
+/* Every scrollbar: a slim grey thumb that is invisible at rest and fades in while its element
+   scrolls. The shell marks the scrolling element (shell/shared/scroll-fade.js). The bar keeps its
+   width either way, so showing it moves nothing. --scroll-thumb is registered so the colour can
+   transition. scrollbar-color is !important so an extension page with its own follows too. */
+@property --scroll-thumb { syntax: '<color>'; inherits: true; initial-value: transparent; }
+* {
+  --scroll-thumb: transparent;   /* a scrolling parent doesn't light the lists inside it */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent !important;
+}
+[data-scrolling] { transition: --scroll-thumb 0.4s; }
+[data-scrolling="on"] { --scroll-thumb: var(--no-gray); transition-duration: 0.15s; }
+/* Browsers without scrollbar-color (Safari before 26.2, Chromium before 121). */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
+}
 html, body { margin: 0; height: 100%; background: var(--no-bg); overflow: hidden; }
 body {
   color: var(--no-green);
