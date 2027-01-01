@@ -33,6 +33,7 @@ src/web/
                            boot-reveal.js                 # shared boot loading-bar + typewriter mechanics
                            wake-lock.js  wake-lock.test.js # screen wake-lock controller (docs/screen-wake-lock.md)
                            theme-live.js  .test.js        # applies a changed colour theme to every hosted frame (issue #105)
+                           scroll-fade.js  .test.js       # marks what is scrolling, so its scrollbar fades in (theme.css); pages with a standalone "back" link load it too
                            ext-nav.js                     # EXT hub's runtime extension-nav plan builder
                            td-nav.js                      # the squad leader's TGT/TD and SQD/STAT switches —
                                                            # same shape as ext-nav.js, gated on live squad leadership
@@ -233,7 +234,7 @@ shell's LIST label (docs/advanced-rwr.md).
   to both.
 - **F-35 (`shell/f35/`):** a third, N-way layout instead of full/split — up to 4 portals, each an
   independent `/<page>?bare` iframe; corner grips merge/split them or expand the leftmost over the
-  whole glass (`f35-glass.js`). WPN's own
+  whole glass (`f35-glass.js`), and a tab at each portal's foot splits it into two panes. WPN's own
   pagination is `f35-wpn-paging.js`; the master strip's widget slots are `f35-strip.js`.
 - **Every NAV destination resolves in both layouts**, so nothing renders dimmed. The two routing
   tables sit together in `shell/shared/layout-pages.js` for that reason, and `layout-coverage.test.js`

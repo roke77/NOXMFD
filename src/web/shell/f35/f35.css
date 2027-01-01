@@ -438,18 +438,10 @@ html, body {
 /* ── Strip widgets (docs/f35-strip-widgets.md) ─────────────────────────────────────────────
    The slots row takes everything the two fixed blocks leave. Each slot is as wide as its widget,
    spread evenly across the row; when they don't all fit, the row scrolls sideways from the left,
-   so the right-most widget is cut first. The scrollbar is the slim grey one the other pages draw
-   (tgt.css), but its thumb only shows while the strip is hovered and fades out over 1 s after,
-   while its two arrows always show; its track keeps its height either way, so showing it doesn't
-   shift the widgets. --ms-thumb is registered so the colour can transition. The ::-webkit rules draw it because the
-   standard scrollbar-color paints the arrows in the thumb's colour, so it can't fade one without
-   the other; Chromium ignores ::-webkit rules once scrollbar-color is set, so that is applied only
-   where ::-webkit-scrollbar isn't supported (Firefox). */
-@property --ms-thumb {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
+   so the right-most widget is cut first. The scrollbar fades in while the strip scrolls, like every
+   other (theme.css), and also while the strip is hovered: a mouse wheel doesn't scroll sideways, so
+   a mouse needs a bar to grab. The ::-webkit rules keep it 6px high, which the strip has room for;
+   Chromium ignores them once scrollbar-color is set, so that is reset where they work. */
 .ms-widgets {
   flex: 1 1 auto;
   min-width: 0;
@@ -459,27 +451,27 @@ html, body {
   gap: 16px;
   overflow-x: auto;
   overflow-y: hidden;
-  transition: --ms-thumb 1s;
+  transition: --scroll-thumb 0.4s;
 }
-.master-strip:hover .ms-widgets { --ms-thumb: var(--no-gray); transition-duration: 0.15s; }
+.master-strip:hover .ms-widgets { --scroll-thumb: var(--no-gray); transition-duration: 0.15s; }
+@supports selector(::-webkit-scrollbar) {
+  .ms-widgets { scrollbar-width: auto; scrollbar-color: auto !important; }
+}
 .ms-widgets::-webkit-scrollbar { height: 6px; }
 .ms-widgets::-webkit-scrollbar-track { background: transparent; }
-.ms-widgets::-webkit-scrollbar-thumb { background: var(--ms-thumb); border-radius: 3px; }
+.ms-widgets::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
 /* One arrow at each end, each a triangle drawn as two half-triangle gradients so it takes the
    theme's grey. */
 .ms-widgets::-webkit-scrollbar-button:horizontal:single-button { width: 8px; background-repeat: no-repeat; background-size: 4px 3px; }
 .ms-widgets::-webkit-scrollbar-button:horizontal:single-button:decrement {
-  background-image: linear-gradient(to bottom right, transparent 50%, var(--no-gray) 50%),
-                    linear-gradient(to top right, transparent 50%, var(--no-gray) 50%);
+  background-image: linear-gradient(to bottom right, transparent 50%, var(--scroll-thumb) 50%),
+                    linear-gradient(to top right, transparent 50%, var(--scroll-thumb) 50%);
   background-position: center 0, center 3px;
 }
 .ms-widgets::-webkit-scrollbar-button:horizontal:single-button:increment {
-  background-image: linear-gradient(to bottom left, transparent 50%, var(--no-gray) 50%),
-                    linear-gradient(to top left, transparent 50%, var(--no-gray) 50%);
+  background-image: linear-gradient(to bottom left, transparent 50%, var(--scroll-thumb) 50%),
+                    linear-gradient(to top left, transparent 50%, var(--scroll-thumb) 50%);
   background-position: center 0, center 3px;
-}
-@supports not selector(::-webkit-scrollbar) {
-  .ms-widgets { scrollbar-width: thin; scrollbar-color: var(--ms-thumb) transparent; }
 }
 
 /* A slot: the full strip height, no margin or padding, so it is exactly its widget's size. Its
@@ -640,10 +632,11 @@ html, body {
   pointer-events: none;
 }
 
-/* One flat row of portals across four slots. A portal spans one slot or two, and flex-grow carries
-   the span (set by f35.js applySpan) — with flex-basis 0 every slot is the same width, so growing a
-   portal to 2 gives it exactly two of them and its neighbours keep theirs. No wrappers, no
-   percentages; any of the five arrangements falls out of the numbers.
+/* One flat row of columns across four slots, each holding a portal and, when it is split, the lower
+   pane under it. A column spans one slot or two, and flex-grow carries the span (set by f35.js
+   applySpan) — with flex-basis 0 every slot is the same width, so growing a column to 2 gives it
+   exactly two of them and its neighbours keep theirs. No percentages; any of the five arrangements
+   falls out of the numbers.
 
    The second child of the .pcd column: it takes the height the master strip leaves (flex: 1), and
    min-height: 0 lets it actually shrink to that rather than to its content. */
@@ -655,6 +648,20 @@ html, body {
   flex-direction: row;
 }
 
+/* A size container so --osb-band can be a share of the column's height (see it on .portal), and so
+   the tab can go when the glass is too short for a second pane. */
+.portal-col {
+  position: relative;
+  flex: 1 1 0;   /* grow is overwritten per column with its span — see .portals above */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  container: col / size;
+}
+/* Registered as a length, so its cqh resolves on .portal, against the column, rather than in the
+   children against the portal: the grips keep one size whether or not the column is split. */
+@property --osb-band { syntax: '<length>'; inherits: true; initial-value: 44px; }
+
 /* A portal = one independent MFD's region of the glass. position:relative so its page frame and
    label grid anchor to IT rather than the glass; overflow:hidden so a page can't paint into its
    neighbour.
@@ -665,8 +672,8 @@ html, body {
    (wpn.css sizes its weapon image in cqw/cqh for the same reason.) */
 .portal {
   position: relative;
-  flex: 1 1 0;   /* grow is overwritten per portal with its span — see .portals above */
-  min-width: 0;
+  flex: 1 1 0;   /* the whole column, or half of it beside a lower pane */
+  min-height: 0;
   overflow: hidden;
   container-type: size;
   /* The OSB frame — the real PCD's side zones (L1-L6 / R1-R6): labels and grips live in columns
@@ -677,7 +684,8 @@ html, body {
        --osb-left / --osb-right  the two columns, set by the classes below (f35.js renderNav and
                     setGrips): the left always carries labels; the right only when the page puts
                     labels there (.osb-r) or a grip sits in that corner (.grip-r), otherwise none.
-     Read by children, so the cq units resolve against this portal. */
+       --tab-h      what the lower-pane tab takes off the page's foot, in the column's last portal */
+  --tab-h: 0px;
   --osb-w: 56px;   /* f35.js fitOsb sets it to the page's widest label */
   --osb-vw: 34px;
   --osb-band: clamp(44px, 6cqh, 56px);   /* floor keeps the grip a 36px touch target */
@@ -716,7 +724,8 @@ html, body {
    1280) — it covers two slots but draws one frame, so it keeps the 4px the second frame would have
    spent. Visually a seam's width; not worth a correction that would make every portal's width
    depend on its span. */
-.portal + .portal { margin-left: -2px; }
+.portal-col + .portal-col { margin-left: -2px; }
+.portal-col > .portal + .portal { margin-top: -2px; }   /* and where a lower pane meets its portal */
 
 /* Same meeting, the other axis: the strip already draws a 2px bottom edge, and the portals' top
    edges would stack a second one under it. Pull the row up so the two lines land on each other.
@@ -738,14 +747,15 @@ html, body {
   left: var(--osb-left);
   display: block;
   width: calc(100% - var(--osb-left) - var(--osb-right));
-  height: 100%;
+  height: calc(100% - var(--tab-h));
   border: 0;
   background: var(--no-bg);
 }
-/* f35.js FULL_BLEED: the page takes the whole portal and the ring's labels and grips sit over it. */
+/* f35.js FULL_BLEED: the page takes the whole portal and the ring's labels, grips and tab sit over it. */
 .page-frame.full-bleed {
   left: 0;
   width: 100%;
+  height: 100%;
 }
 
 /* ── Corner grips ──────────────────────────────────────────────────────────────────────
@@ -789,6 +799,39 @@ html, body {
   .portal-grip:hover { color: var(--no-green); }
 }
 
+/* ── Lower-pane tab ────────────────────────────────────────────────────────────────────
+   Brings up a second pane in the column's bottom half, and collapses it. Centred on the column's
+   foot whatever the arrangement, clear of both corner grips; its arrow points the way the lower
+   pane will move. */
+.low-tab {
+  position: absolute;
+  bottom: 2px;               /* stands on the portal's frame */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;                /* above the page frame and the label grid */
+  width: 80px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--no-teal);
+  cursor: pointer;
+}
+.low-tab svg { display: block; }
+.low-tab path { fill: var(--no-bg); stroke: currentColor; stroke-width: 2; }
+.low-tab polygon { fill: currentColor; }
+.portal-col.split > .low-tab polygon { transform: scaleY(-1); transform-origin: 40px 15px; }
+.low-tab:active { opacity: 0.7; }
+@media (hover: hover) {
+  .low-tab:hover { color: var(--no-green); }
+}
+.portal-col > .portal:last-of-type { --tab-h: 30px; }
+/* Too short for two usable panes, a phone in landscape: no tab, unless a loaded layout is split. */
+@container col (max-height: 359px) {
+  .portal-col:not(.split) > .low-tab { display: none; }
+  .portal-col:not(.split) > .portal { --tab-h: 0px; }
+}
+
 /* ── Nav labels ────────────────────────────────────────────────────────────────────────
    Laid out in one of two modes, set per screen by f35.js NAV_LAYOUT.
    Pointer-transparent either way: only the labels take clicks, so a fully-clickable page
@@ -811,6 +854,8 @@ html, body {
   grid-template-rows: repeat(6, 1fr) var(--osb-band);
   grid-template-columns: var(--osb-left) 1fr var(--osb-right);
 }
+/* Above a lower pane there are no grips, so the labels take the foot row too. */
+.portal-col.split > .portal:first-of-type .nav-grid.edge { grid-template-rows: repeat(6, 1fr); }
 
 /* 'center' — for a screen whose labels ARE the content (MAIN: no page renders behind them).
    Three columns; items flow in NAV order, so a 10th item starts a new row on its own. The block is

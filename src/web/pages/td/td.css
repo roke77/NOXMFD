@@ -48,8 +48,7 @@
 }
 
 /* The matrix scroller. scrollbar-gutter keeps the lane on the right reserved whether or not the
-   scrollbar shows, so the columns never jump; the right padding is the gap between cells and bar.
-   Same thin grey scrollbar every other NOXMFD list draws (tgt.css, page-chrome.css). */
+   scrollbar shows, so the columns never jump; the right padding is the gap between cells and bar. */
 .td-list {
   flex: 1 1 auto;
   min-height: 0;
@@ -57,12 +56,7 @@
   overflow-y: auto; overflow-x: hidden;
   scrollbar-gutter: stable;
   padding-right: clamp(6px, 1.4vw, 14px);
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.td-list::-webkit-scrollbar { width: 6px; height: 6px; }
-.td-list::-webkit-scrollbar-track { background: transparent; }
-.td-list::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 /* [target name + range] [one track per squad member] — td.js sets --td-cols from the member count,
    since the number of columns follows the live roster. */

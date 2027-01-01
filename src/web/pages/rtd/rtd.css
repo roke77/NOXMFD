@@ -47,8 +47,6 @@ button { font-size: inherit; }
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto;
   display: flex; flex-direction: column; gap: 0.875em;
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
 
 /* Heading tape. */

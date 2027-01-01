@@ -33,12 +33,7 @@ html, body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.obj-list::-webkit-scrollbar { width: 6px; height: 6px; }
-.obj-list::-webkit-scrollbar-track { background: transparent; }
-.obj-list::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 .obj-row {
   border-top: 1px solid var(--no-green-dark);

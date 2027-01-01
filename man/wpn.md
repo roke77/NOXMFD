@@ -33,3 +33,6 @@ To clear back to ALL (unrestricted), hold either mode's keybind — see
 In a narrow F-35 portal (one of four side by side on a tablet), the page drops the picture of the
 selected weapon so the names get the full width, and long names wrap onto two lines. The IR-flare
 count and jammer charge stack one above the other.
+
+In a short pane, like half of a split F-35 portal or a landscape phone, each weapon takes one line: its name, the rounds left and a
+thin gauge below. Flares (**FLR**) and jammer (**JMR**) share the top line.

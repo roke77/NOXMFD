@@ -112,9 +112,6 @@ html, body {
   font-size: clamp(11px, 1.9vmin, 15px);
   line-height: 1.35;
 }
-.akf-feed-lines::-webkit-scrollbar { width: 6px; }
-.akf-feed-lines::-webkit-scrollbar-track { background: transparent; }
-.akf-feed-lines::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 
 /* flex-shrink: 0 — overflow:hidden (for the ellipsis) otherwise zeroes out this flex item's
    automatic minimum size, so a crowded feed compresses every line far below its text height

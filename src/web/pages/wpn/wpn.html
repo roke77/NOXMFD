@@ -32,7 +32,7 @@
   <div class="wpn-panel" id="wpn-panel">
     <div class="wpn-empty mfd-empty" id="wpn-empty"><span class="mfd-empty-title">WPN</span>&mdash; NO LOADOUT &mdash;</div>
     <div class="cm-panel" id="cm-panel">
-      <div class="cm-title cm-flares-title" id="cm-flares-title"><span class="cm-label">IR Flares</span></div>
+      <div class="cm-title cm-flares-title" id="cm-flares-title"><span class="cm-label"><span class="cm-long">IR Flares</span><span class="cm-short">FLR</span></span></div>
       <div class="cm-flares-body">
         <div class="cm-big" id="cm-flares-val">&mdash;</div>
         <div class="cm-flares-icon" id="cm-flares-icon">
@@ -46,8 +46,10 @@
           </svg>
         </div>
       </div>
+      <!-- Rows layout only (body.rows): the flare count as a gauge, in place of the dots. -->
+      <div class="cm-flares-bar"><div class="cm-bar"><div class="cm-bar-fill" id="cm-flares-fill"></div></div></div>
       <div class="cm-sep"></div>
-      <div class="cm-title cm-jammer-title" id="cm-jammer-title"><span class="cm-label">EW Jammer</span></div>
+      <div class="cm-title cm-jammer-title" id="cm-jammer-title"><span class="cm-label"><span class="cm-long">EW Jammer</span><span class="cm-short">JMR</span></span></div>
       <div class="cm-big" id="cm-jammer-val">&mdash;</div>
       <div class="cm-jammer-bar"><div class="cm-bar"><div class="cm-bar-fill" id="cm-bar-fill"></div></div></div>
     </div>

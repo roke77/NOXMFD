@@ -10,7 +10,8 @@
 //   • split behaviour — portals. Four side-by-side MFDs, each with its own page, labels and
 //                       state; the corner grips merge adjacent ones and split them back, and
 //                       the leftmost portal's outer grip takes the whole glass. The
-//                       arrangement rule is f35-glass.js. Nothing of the bezel's split machinery
+//                       arrangement rule is f35-glass.js. The tab at each portal's foot
+//                       brings up a lower pane, a second MFD in the portal's bottom half. Nothing of the bezel's split machinery
 //                       (SplitKeymap, SPLIT_SLOTS) is reused: it resolves labels to physical keys,
 //                       and there are none here.
 //   • page geometry   — none, except WPN. See forwardWpnLayout.
@@ -398,6 +399,7 @@
     // SAVE/LOAD LAYOUT — see wireLayoutKeydown's own comment further down: every portal's content
     // is its own iframe, so it needs the keydown handler re-attached here too.
     wireLayoutKeydown(frame);
+    ScrollFade.watchFrame(frame);
 
     let currentPage = null;
     let wpnPage     = 0;    // 0-indexed pagination state
@@ -432,6 +434,9 @@
       };
       return stop;
     }
+
+    // Half of a column split in two (setHalf): too short for upright labels (renderNav).
+    let half = false;
 
     // This portal's footprint on the glass: one slot, or two with a memory of which side it ate.
     // f35-glass reads these to decide what the grips offer.
@@ -764,6 +769,11 @@
         '<div class="wpn-decor-word">' + word + '</div>' +
         '<svg width="12" height="8" viewBox="0 0 12 8"><polygon points="0,0 12,0 6,8" fill="currentColor"/></svg>';
       grid.appendChild(el);
+      // Short rows, a lower pane's or a phone's: the word alone, or nothing once even that would run
+      // into the labels.
+      const gap = bRect.top - aRect.bottom;
+      if (el.offsetHeight > gap) el.querySelectorAll('svg').forEach(function (a) { a.remove(); });
+      if (el.offsetHeight > gap) { el.remove(); return; }
       el.style.left = (centerX - gRect.left - el.offsetWidth / 2) + 'px';
       el.style.top  = (centerY - gRect.top - el.offsetHeight / 2) + 'px';
     }
@@ -836,7 +846,7 @@
       // Size the OSB columns (f35.css --osb-label/--osb-right) before anything below measures a
       // label: upright labels take a narrower column, and the right one exists only when used.
       const items = itemsFor(currentPage);
-      el.classList.toggle('osb-v', mode === 'edge' &&
+      el.classList.toggle('osb-v', mode === 'edge' && !half &&
                           (!!UPRIGHT_LABELS[currentPage] || ExtNav.isExtensionPage(currentPage)));
       el.classList.toggle('osb-r', mode === 'edge' &&
                           items.some(function (item, i) { return (item.cell || cellOf(i)).col === 2; }));
@@ -1031,10 +1041,11 @@
       // reload (and so lose pan/zoom on) an already-showing MAP. The glass's
       // own 'storage' listener uses this to pick up an active route appearing/disappearing live.
       refreshNav: renderNav,
-      // Flex-grow tracks the span, so a merged portal takes exactly the two slots it owns and its
-      // neighbours keep theirs. All four slots are the same width, so the arithmetic is just the
-      // span — no wrapper elements, no percentages.
-      applySpan: function () { el.style.flexGrow = String(cell.span); },
+      setHalf: function (on) {
+        if (half === on) return;
+        half = on;
+        if (currentPage) renderNav();
+      },
       // The portal's box, or its labels' width (fitOsb), just changed. The OSB columns are refitted
       // first, since everything below is measured off where the labels now sit. WPN cares twice:
       // its rects come from the box, and its orientation IS the box's shape — a quarter is
@@ -1079,8 +1090,17 @@
   //
   // A MAP portal always mounts its own map alongside the stream the tap is already running, full
   // or not. The bezel pays the same in split mode.
+  //
+  // Each portal heads a column of the glass, and its column may hold a second MFD under it: the
+  // lower pane (`low`), a portal of its own in every way but one: it has no cell, since it is always
+  // as wide as the column. Merging, full and restore act on whole columns; the column's grips sit
+  // at its foot, in the lower pane when there is one.
   function cells() { return portals.map(function (p) { return p.cell; }); }
-  function livePortals() { return portals; }
+  // Every MFD on the glass: the portals left to right, then the lower panes left to right. The SOI's
+  // surface numbers are this order, so bringing up a lower pane renumbers no portal.
+  function livePortals() {
+    return portals.concat(portals.map(function (p) { return p.low; }).filter(Boolean));
+  }
 
   // Rebuild every portal's grips from the arrangement, and let each know its box moved. Called
   // after anything that changes the glass — a merge, a split, full or restore.
@@ -1088,8 +1108,14 @@
     const cs = cells();
     // Every span is applied before any portal measures: a portal's width depends on its
     // neighbours' flex-grow, so measuring mid-loop places decorators against a stale layout.
-    portals.forEach(function (p, i) { p.applySpan(); p.setGrips(F35Glass.gripsFor(cs, i)); });
-    portals.forEach(function (p) { p.resized(); });
+    portals.forEach(function (p, i) {
+      const grips = F35Glass.gripsFor(cs, i);
+      applySpan(p);
+      p.setGrips(p.low ? [] : grips);
+      if (p.low) p.low.setGrips(grips);
+      syncTab(p);
+    });
+    livePortals().forEach(function (p) { p.resized(); });
     // The glass just changed shape — a portal was added or destroyed. Tell the server the new
     // surface count (SOI cycles portals), and re-apply the ring/cursor: a destroyed portal may have
     // held focus, and a merge shifts indices until the server's clamped target arrives.
@@ -1099,34 +1125,96 @@
     renderPin();
   }
 
-  function addPortal(at) {
+  // A portal and its column, not yet on the glass. `c` is its cell, with the page of its lower pane
+  // as `low` when it has one (captureArrangement).
+  function makeColumn(c) {
     const p = makePortal(onGrip, onNavRendered);
+    p.col = document.createElement('div');
+    p.col.className = 'portal-col';
+    p.col.appendChild(p.el);
+    p.low = null;
+    p.lowPage = 'main';   // what the lower pane opens on: the page it last showed
+    p.tab = makeTab(p);
+    p.col.appendChild(p.tab);
+    setCell(p, c);
+    applySpan(p);
+    return p;
+  }
+  function destroyColumn(p) {
+    if (p.low) p.low.destroy();
+    p.destroy();
+    p.col.remove();
+  }
+  // Flex-grow tracks the span, so a merged portal's column takes exactly the two slots it owns and
+  // its neighbours keep theirs.
+  function applySpan(p) { p.col.style.flexGrow = String(p.cell.span); }
+
+  // ── Lower pane ──
+  function openLow(p, page) {
+    const low = makePortal(onGrip, onNavRendered);
+    low.setHalf(true);
+    p.low = low;
+    p.col.insertBefore(low.el, p.tab);
+    p.setHalf(true);
+    low.showPage(typeof page === 'string' && has(page) ? page : 'main');
+  }
+  function closeLow(p) {
+    p.lowPage = p.low.page();
+    p.low.destroy();
+    p.low = null;
+    p.setHalf(false);
+  }
+  // The tab at the column's foot: brings the lower pane up, and collapses it again.
+  function makeTab(p) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'low-tab';
+    b.innerHTML = '<svg viewBox="0 0 80 30" aria-hidden="true"><path d="M1 30 15 1H65L79 30"/>' +
+                  '<polygon points="32,21 40,9 48,21"/></svg>';
+    b.addEventListener('click', function () {
+      if (p.low) closeLow(p); else openLow(p, p.lowPage);
+      refreshGlass();
+    });
+    return b;
+  }
+  function syncTab(p) {
+    p.col.classList.toggle('split', !!p.low);
+    p.tab.title = p.low ? 'Collapse the lower pane' : 'Bring up a lower pane';
+    p.tab.setAttribute('aria-label', p.tab.title);
+    p.tab.setAttribute('aria-expanded', p.low ? 'true' : 'false');
+  }
+
+  function addPortal(at) {
+    const p = makeColumn({ span: 1 });
     portals.splice(at, 0, p);
-    portalsEl.insertBefore(p.el, portalsEl.children[at] || null);
-    p.applySpan();
+    portalsEl.insertBefore(p.col, portalsEl.children[at] || null);
     p.showPage('main');   // every portal opens on the menu, as the bezel's landing page does
     return p;
   }
 
   // A portal's cell object is held by the portal, so it is rewritten in place rather than replaced.
+  // `low` stays out of it: p.low is the live answer, and captureArrangement adds its page.
   function setCell(p, c) {
     Object.keys(p.cell).forEach(function (k) { delete p.cell[k]; });
     Object.assign(p.cell, c);
+    delete p.cell.low;
   }
 
   // A grip was pressed. The survivor is left alone — it keeps its page and everything on it, and
-  // just changes width. An absorbed portal is destroyed, taking its iframe and any map stream with
-  // it, and comes back fresh on MAIN — except after full, whose restore brings each one back on
-  // the page it had.
+  // just changes width, its lower pane with it. An absorbed portal is destroyed with its lower pane,
+  // taking their iframes and any map stream along, and comes back fresh on MAIN — except after full,
+  // whose restore brings each one back on the pages it had.
   function onGrip(portal, action) {
-    const i = portals.indexOf(portal);
+    const i = portals.findIndex(function (p) { return p === portal || p.low === portal; });
     if (i < 0) return;
+    portal = portals[i];   // a lower pane's grips are its column's
 
     if (action === 'full') {
-      const next = F35Glass.full(cells(), i);
+      const here = captureArrangement();
+      const next = F35Glass.full(here.cells, i);
       if (!next) return;
-      next[0].was.pages = portals.map(function (p) { return p.page(); });
-      portals.forEach(function (p) { if (p !== portal) p.destroy(); });
+      next[0].was.pages = here.pages;
+      portals.forEach(function (p) { if (p !== portal) destroyColumn(p); });
       portals = [portal];
       setCell(portal, next[0]);
     } else if (action === 'restore') {
@@ -1137,10 +1225,10 @@
       // would reload it and drop the map's zoom and pan.
       portals = back.cells.map(function (c, k) {
         if (k === back.survivor) { setCell(portal, c); return portal; }
-        const p = makePortal(onGrip, onNavRendered);
-        setCell(p, c);
-        portalsEl.insertBefore(p.el, k < back.survivor ? portal.el : null);
+        const p = makeColumn(c);
+        portalsEl.insertBefore(p.col, k < back.survivor ? portal.col : null);
         p.showPage(pages[k] && has(pages[k]) ? pages[k] : 'main');
+        if (c.low) openLow(p, c.low);
         return p;
       });
     } else if (action === 'split') {
@@ -1153,7 +1241,7 @@
       const side = action === 'merge-left' ? 'left' : 'right';
       if (!F35Glass.merge(cells(), i, side)) return;   // the rule refused; leave the glass alone
       const victim = portals[side === 'left' ? i - 1 : i + 1];
-      victim.destroy();
+      destroyColumn(victim);
       portals.splice(portals.indexOf(victim), 1);
       portal.cell.span = 2;
       portal.cell.ate  = side;
@@ -1180,11 +1268,11 @@
   // the tap supplies (soi-cid); until then this no-ops and the soi-cid handler re-invokes it.
   function reportPanes() {
     if (!myCid) return;
-    sendCommand('soi.panes', { cid: myCid, n: portals.length }).catch(function () {});
+    sendCommand('soi.panes', { cid: myCid, n: livePortals().length }).catch(function () {});
     reportSoiPage();   // myCid may have just arrived after focus was already established (reconnect)
   }
 
-  function focusedPortal() { return (soiPane >= 0 && soiPane < portals.length) ? portals[soiPane] : null; }
+  function focusedPortal() { return livePortals()[soiPane] || null; }
 
   // Ring the focused portal (a class on its box; f35.css draws it). Out of range — a merge just
   // removed it, before the server's clamped target lands — rings nothing, which is the safe default.
@@ -1198,7 +1286,7 @@
   // holds focus.
   function renderSoiRing() {
     const fp = focusedPortal();
-    portals.forEach(function (p) { p.el.classList.toggle('soi', p === fp); });
+    livePortals().forEach(function (p) { p.el.classList.toggle('soi', p === fp); });
   }
 
   // Report which page the SOI-focused portal is showing (docs/tgp-manual-control.md's PAD Cursor
@@ -1213,7 +1301,7 @@
   // Paint the cursor on the focused portal's cursored nav item, clearing any elsewhere. Clamped, so
   // a page change that shortened the list keeps it in range; re-run after any nav rebuild.
   function renderSoiCursor() {
-    portals.forEach(function (p) {
+    livePortals().forEach(function (p) {
       [].slice.call(p.el.querySelectorAll('.nav-item.cursor')).forEach(function (b) { b.classList.remove('cursor'); });
     });
     const fp = focusedPortal();
@@ -1607,12 +1695,18 @@
   // own state shape, below) stay here. Declared here (ahead of its own captureLayoutState/
   // applyLayoutState definitions further down, which are hoisted function declarations so the
   // reference is fine) because the MENU wiring just below needs these as values.
-  // SOI include/exclude checkboxes (issue #58) — one per live portal, left to right (portals[0]
-  // is the leftmost, same order soi.panes already reports). Declared here for the same hoisting
+  // SOI include/exclude checkboxes (issue #58) — one per MFD on the glass, in livePortals() order,
+  // the same numbers soi.panes reports. Declared here for the same hoisting
   // reason as captureLayoutState/applyLayoutState above.
   function soiSurfaces() {
-    return { cid: myCid, labels: portals.map(function (_, i) { return 'Include portal ' + (i + 1) + ' in SOI'; }),
-             names: portals.map(function (_, i) { return 'PORTAL ' + (i + 1); }) };
+    const names = [], lower = [];
+    portals.forEach(function (p, i) {
+      names.push('portal ' + (i + 1));
+      if (p.low) lower.push('portal ' + (i + 1) + ' lower');
+    });
+    const all = names.concat(lower);
+    return { cid: myCid, labels: all.map(function (n) { return 'Include ' + n + ' in SOI'; }),
+             names: all.map(function (n) { return n.toUpperCase(); }) };
   }
 
   const { openSaveLayoutModal, openLoadLayoutModal, loadSlotAct, loadById, handleLayoutKeydown, wireLayoutKeydown } =
@@ -1960,10 +2054,11 @@
   // server-side (LayoutStore.cs), so a layout saved here shows up on every other connected browser
   // (including the bezel shell, which keeps its own list — see mfd.js's twin of this block —
   // filtered by `shell` so a browser is never offered an arrangement it can't apply).
-  // The cells and every portal's page — what PIN pins and SWAP restores. Cells are copied: a
-  // portal's own cell object changes under a later merge or split.
+  // The cells and every portal's page — what PIN pins and SWAP restores. A portal with a lower pane
+  // carries that pane's page on its cell, as `low`. Cells are copied: a portal's own cell object
+  // changes under a later merge or split.
   function captureArrangement() {
-    return { cells: cells().map(function (c) { return Object.assign({}, c); }),
+    return { cells: portals.map(function (p) { return Object.assign({}, p.cell, p.low ? { low: p.low.page() } : {}); }),
              pages: portals.map(function (p) { return p.page(); }) };
   }
 
@@ -1998,16 +2093,15 @@
     } else {
       portalsEl.textContent = '';
       portals = cs.map(function (c) {
-        const p = makePortal(onGrip, onNavRendered);
-        setCell(p, c);
-        portalsEl.appendChild(p.el);
+        const p = makeColumn(c);
+        portalsEl.appendChild(p.col);
         return p;
       });
       const pages = state.pages || [];
       portals.forEach(function (p, i) {
-        p.applySpan();
         const pg = pages[i];
         p.showPage(pg && has(pg) ? pg : 'main');
+        if (cs[i].low) openLow(p, cs[i].low);
       });
       refreshGlass();
     }
@@ -2027,7 +2121,7 @@
   // The leader's TGT/TD and SQD/STAT switches (td-nav.js) — rides the relayed 'sqd-state' push and
   // keeps them in sync with live squad leadership.
   TdNav.start(NAV, function () {
-    portals.forEach(function (p) { if (TdNav.PAGES.indexOf(p.page()) !== -1) p.refreshNav(); });
+    livePortals().forEach(function (p) { if (TdNav.PAGES.indexOf(p.page()) !== -1) p.refreshNav(); });
   });
   // Each window keeps its own glass and strip across a reload, and a new window starts from the
   // defaults: sessionStorage is per tab and survives a reload but not a close. Written once on

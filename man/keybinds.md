@@ -354,11 +354,11 @@ the shared [PAD cursor](#pad-cursor) binds, not a dedicated pan/tilt/zoom of its
 Operate a display from your HOTAS without touching it. One screen at a time is selected — it is
 outlined in white (a theme can change the outline's colour, line and spacing: [UI › SOI](ui.md#soi))
 — and the SOI keys move a cursor over its buttons and press them. In a split the
-selection is a single pane; on the [F-35 layout](layouts.md#f-35) it is a single portal. Nothing
+selection is a single pane; on the [F-35 layout](layouts.md#f-35) it is a single portal or lower pane. Nothing
 is selected until you press a SOI key.
 
 - **SOI Next / SOI Prev** — select the next / previous screen (every open display, and each F-35
-  portal). They work from the main menu too.
+  portal, then each lower pane, left to right). They work from the main menu too.
 - **Nav Up / Nav Down** — move the cursor over the selected screen's buttons.
 - **Nav Select** — press the button under the cursor, as if you had clicked that key.
 

@@ -1,6 +1,6 @@
 /* SQD (squad membership, docs/squadron-transport.md) page styles — the "Lit Roster" design: boxed
    squad card, own row lit green. Page chrome (.sqd-panel padding/.sqd-back/
-   .sqd-title, the html scrollbar rules) comes from shared/page-chrome.css; this file overrides the
+   .sqd-title) comes from shared/page-chrome.css; this file overrides the
    panel to fill the whole pane and everything below is specific to this page. */
 
 /* PAD cursor (docs/page-cursor.md): same override WPT uses (wpt.css) — position:fixed, not the
@@ -19,13 +19,7 @@ html, body { height: 100%; overflow: hidden; }
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  /* Same thin grey-thumb scrollbar as TGT's list (tgt.css .tgt-list-scroll). */
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
-.sqd-panel::-webkit-scrollbar, .sqd-roster-body::-webkit-scrollbar { width: 6px; height: 6px; }
-.sqd-panel::-webkit-scrollbar-track, .sqd-roster-body::-webkit-scrollbar-track { background: transparent; }
-.sqd-panel::-webkit-scrollbar-thumb, .sqd-roster-body::-webkit-scrollbar-thumb { background: var(--no-gray); border-radius: 3px; }
 .sqd-panel > * { flex: none; }
 .sqd-head {
   display: flex;
@@ -103,8 +97,6 @@ html, body { height: 100%; overflow: hidden; }
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--no-gray) transparent;
 }
 
 /* ── Buttons ── */
