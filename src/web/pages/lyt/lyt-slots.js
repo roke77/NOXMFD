@@ -3,9 +3,9 @@
 // A saved layout's `data` is the shell's own serialized arrangement:
 // - CLASSIC (mfd.js captureLayoutState): { splitMode, splitVariant: 'h'|'v'|'vw'|'vwr', pages: [...] }
 //   — one page in full view, one per pane in a split (pane 0 is the top or left one).
-// - F-35 (f35.js captureLayoutState): { cells: [{span, ate?, was?}], pages: [...] } — one cell per
-//   portal, left to right, spans summing to the glass's four slots (f35-glass.js); a single cell
-//   spanning all four is a full portal.
+// - F-35 (f35.js captureLayoutState): { cells: [{span, ate?, was?, low?}], pages: [...] } — one cell
+//   per portal, left to right, spans summing to the glass's four slots (f35-glass.js); a single cell
+//   spanning all four is a full portal. `low` is the page of the lower pane in the portal's bottom half.
 //
 // Classic <script> (global LytSlots), not a module: the LYT page and the CLASSIC shell's save dialog
 // both use it, and the shell has no module graph.
@@ -39,8 +39,9 @@
     try { state = JSON.parse(item.data); } catch (e) { state = null; }
     const row = { id: item.id, name: String(item.name || ''), pos: index + 1, slot: index < SLOT_COUNT ? index + 1 : null, state: null, soi: null, sides: [] };
     if (!state || typeof state !== 'object') return Object.assign(row, { label: 'UNREADABLE', rects: [], pages: [] });
-    const { label, rects, sides } = Array.isArray(state.cells) ? f35Split(state.cells) : classicSplit(state);
-    const saved = Array.isArray(state.pages) ? state.pages : [];
+    const { label, rects, sides, lows } = Array.isArray(state.cells) ? f35Split(state.cells) : classicSplit(state);
+    const top = Array.isArray(state.pages) ? state.pages : [];
+    const saved = lows ? rects.slice(lows.length).map((_, i) => top[i]).concat(lows) : top;
     // A pane with no saved page lands on MAIN. Pages labelled apart from their ids show under the
     // label: `avn` as ENG, `afm` as SYS (nav-model.js's Avionics hub).
     const LABEL = { avn: 'ENG', afm: 'SYS' };
@@ -55,15 +56,24 @@
     return SPLITS[split];
   }
 
-  // Each portal a full-height column, as wide as its span. Cells the glass can't take fall back to
+  // Each portal a full-height column, as wide as its span, or its top half over a lower pane. The
+  // lower panes follow the portals, in the shell's SOI order (f35.js livePortals). Cells the glass can't take fall back to
   // four single portals, as f35.js applyLayoutState does.
   function f35Split(cells) {
     const ok = cells.every((c) => c && (c.span === 1 || c.span === 2 || (c.span === F35_SLOTS && cells.length === 1))) &&
                cells.reduce((n, c) => n + c.span, 0) === F35_SLOTS;
-    const spans = ok ? cells.map((c) => c.span) : [1, 1, 1, 1];
+    const glass = ok ? cells : [{ span: 1 }, { span: 1 }, { span: 1 }, { span: 1 }];
+    const rects = [], sides = [], lowRects = [], lowSides = [], lows = [];
     let x = 0;
-    const rects = spans.map((n) => { const r = [x / F35_SLOTS, 0, n / F35_SLOTS, 1]; x += n; return r; });
-    return { label: spans.length + (spans.length === 1 ? ' PORTAL' : ' PORTALS'), rects, sides: spans.map((_, i) => 'PORTAL ' + (i + 1)) };
+    glass.forEach((c, i) => {
+      const w = c.span / F35_SLOTS, split = typeof c.low === 'string';
+      rects.push([x, 0, w, split ? 0.5 : 1]);
+      sides.push('PORTAL ' + (i + 1));
+      if (split) { lowRects.push([x, 0.5, w, 0.5]); lowSides.push('PORTAL ' + (i + 1) + ' LOWER'); lows.push(c.low); }
+      x += w;
+    });
+    const label = glass.length + (glass.length === 1 ? ' PORTAL' : ' PORTALS') + (lows.length ? ' + ' + lows.length + ' LOWER' : '');
+    return { label, rects: rects.concat(lowRects), sides: sides.concat(lowSides), lows };
   }
 
   function describeLayouts(items) { return items.map(describeLayout); }

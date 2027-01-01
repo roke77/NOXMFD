@@ -22,7 +22,9 @@
 // A `cell` is a portal's footprint: { span: 1 } unmerged, or { span: 2, ate: 'left'|'right' } for
 // one that swallowed the neighbour on that side, or { span: SLOTS, was? } for a full portal — `was`
 // being { cells, at } (the arrangement before, and the portal's index in it) plus whatever the
-// caller stores alongside. `cells` is them in order, left to right, spans summing to SLOTS.
+// caller stores alongside. A saved cell may also carry `low`, the page of the portal's lower pane;
+// no rule here depends on it, but full() keeps it for restore. `cells` is them in order, left to
+// right, spans summing to SLOTS.
 //
 // Kept pure and importable so f35-glass.test.js can pin the rule; f35.js is the only caller.
 (function (root) {
@@ -106,7 +108,7 @@
   //             with nothing remembered (a hand-built layout) restores to four singles.
   function full(cells, i) {
     if (!cells[i] || cells.length < 2) return null;
-    const was = cells.map(function (c) { return c.ate ? { span: c.span, ate: c.ate } : { span: c.span }; });
+    const was = cells.map(function (c) { return Object.assign({}, c); });
     return [{ span: SLOTS, was: { cells: was, at: i } }];
   }
 

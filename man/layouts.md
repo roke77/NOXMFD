@@ -47,14 +47,22 @@ never cover what the page shows; the grips sit at the bottom of those columns. M
 and HSD are the exception: the map, the camera feed and the scopes fill the whole portal and their
 labels sit on top. The leftmost portal's bottom-left grip, a triangle with **»** inside, expands
 it over the whole glass as one big MFD; a grip in the bottom-right corner, pointing back with
-**«**, restores the portals it covered, each on the page it had. A fixed
+**«**, restores the portals it covered, each on the page it had.
+
+The tab with an arrow at the foot of each portal splits it into an upper and a lower pane, each with
+its own page and labels: put ADI in the upper one to bring it closer to your line of sight. Tap the tab
+again to collapse the lower pane; the upper one stays. The lower pane opens on MAIN the first time,
+then on the page it last showed. Merging or expanding a portal takes its lower pane along. On a screen
+too short for two panes, like a phone in landscape, the tab is hidden.
+
+A fixed
 strip across the top carries the **NO XMFD** wordmark with the connection address and status under
 it (left), up to four widgets (middle), and **MENU** (right). MENU drops down the layout controls —
 **SAVE LAYOUT** and **LOAD LAYOUT** (see [Save/Load Layout](#saveload-layout)), **PIN** and **SWAP** —
 then **EDIT STRIP**, **KEEP AWAKE** (same as CLASSIC's WAKE key above; lit while on) and
 **FULLSCREEN**. Tap one, or tap anywhere else to close it.
 
-- **PIN** — pin the glass as it is: how the portals are merged and the page in each. PIN is lit in
+- **PIN** — pin the glass as it is: how the portals are merged and split and the page in each. PIN is lit in
   the menu while the glass matches it; press PIN again there to unpin. A glass
   showing nothing but MAIN can't be pinned.
 - **SWAP** — switch to the pinned glass, and back to the one you left on the next press. Grayed out
@@ -127,7 +135,7 @@ corner is [this screen's name](#screen-names). Below it, the page has four parts
   (Esc cancels, Delete clears). One line under it reminds you how saving works.
 - **SAVED** — the saved layouts of the layout you are on, one row each, in the order they were saved. A row shows its number,
   a small picture of the split (or F-35 portals) with the page in each pane, its name, and which split
-  it is (on F-35, how many portals). The first
+  it is (on F-35, how many portals and lower panes). The first
   five rows carry a **Layout 1-5** key box, and empty slots show as dashed **EMPTY** rows. A pane the
   layout leaves out of the SOI rotation is drawn gray in the picture. Each row also has:
   - a **key box** — click it, then press a key *or* a joystick button; a slot holds one or the other.
@@ -219,10 +227,10 @@ shared by every connected browser.
 
 **F-35** — the keys, **SAVE LAYOUT** / **LOAD LAYOUT** in the strip's MENU, or its LAYOUT CONTROLS widget:
 
-- **Save Layout** — the same form as CLASSIC's, with one SOI toggle per portal. The top strip is
+- **Save Layout** — the same form as CLASSIC's, with one SOI toggle per portal and lower pane. The top strip is
   saved with the layout.
 - **Load Layout** — lists every saved layout; pick one to apply it. A pencil renames and an × deletes, after asking.
-  Above the list, one checkbox per portal ("Include portal N in SOI") removes that portal from
+  Above the list, one checkbox per portal or lower pane ("Include portal N in SOI") removes it from
   [SOI Next/Prev](keybinds.md#sensor-of-interest-soi)'s cycle on this display. A layout whose portals
   were set when saving it, or on the LYT page's **✎**, applies those SOI choices when loaded.
 

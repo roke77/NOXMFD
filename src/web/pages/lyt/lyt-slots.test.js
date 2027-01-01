@@ -55,6 +55,12 @@ const assert = require('assert');
   assert.deepStrictEqual(glass.soi, [true, false, true]);
   assert.deepStrictEqual([bad.label, bad.rects.length, bad.pages], ['4 PORTALS', 4, ['TGP', 'MAIN', 'MAIN', 'MAIN']]);
 
+  // A lower pane halves its portal and comes after every portal, in the shell's SOI order.
+  const [low] = describeLayouts([item(4, { cells: [{ span: 2, ate: 'right', low: 'hsi' }, { span: 1 }, { span: 1, low: 'wpn' }], pages: ['adi', 'map'], soi: [true, true, true, false] })]);
+  assert.deepStrictEqual([low.label, low.pages], ['3 PORTALS + 2 LOWER', ['ADI', 'MAP', 'MAIN', 'HSI', 'WPN']]);
+  assert.deepStrictEqual(low.rects, [[0, 0, 0.5, 0.5], [0.5, 0, 0.25, 1], [0.75, 0, 0.25, 0.5], [0, 0.5, 0.5, 0.5], [0.75, 0.5, 0.25, 0.5]]);
+  assert.deepStrictEqual([low.soi, low.sides[3]], [[true, true, true, false, true], 'PORTAL 1 LOWER']);
+
   // A full portal is one column over the whole glass.
   const [whole] = describeLayouts([item(3, { cells: [{ span: 4, was: { cells: [{ span: 1 }, { span: 1 }, { span: 2, ate: 'left' }], at: 0 } }], pages: ['map'] })]);
   assert.deepStrictEqual([whole.label, whole.rects, whole.pages], ['1 PORTAL', [[0, 0, 1, 1]], ['MAP']]);

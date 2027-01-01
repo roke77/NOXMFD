@@ -17,6 +17,8 @@ bezel remains the default, and every page renders on it exactly as before.
   ones and split them back — five arrangements of two to four portals. The
   leftmost portal's outer grip (a triangle with a double chevron) expands it
   over the whole glass; a bottom-right grip restores the arrangement it covered.
+  A tab at each portal's foot splits it into an upper and a lower pane (see
+  "Lower panes").
   A fixed **master strip** runs across the top, carrying the aircraft-level
   chrome the navigation-only MAIN has no room for: the wordmark, the
   connection URLs and status, the mission name and ownship grid, the THRL and
@@ -103,7 +105,8 @@ page, or reach inside one.
 
 The F-35's split model is **four side-by-side vertical portals**, not a 2×2
 quadrant grid — see the reference screenshots on issue #8. Each portal is
-effectively an independent MFD with its own page and its own edge labels.
+effectively an independent MFD with its own page and its own edge labels. Any of
+them can be split once, into an upper and a lower pane.
 
 ## What's already decoupled
 
@@ -436,6 +439,40 @@ Open: a quarter-width portal at 1280 is still tight for the horizontal-label
 pages (WPN, TGP, RDR); whether narrow portals should drop the columns (the
 jet's small windows have no OSBs) is undecided.
 
+## Lower panes
+
+The jet's panoramic display has smaller portals along its foot that are brought up
+and collapsed. Here each portal heads a column of the glass, and a tab at the
+column's foot brings up a second MFD in its bottom half.
+
+- **The tab.** An outlined tab with only an arrow in it, centred on the column's
+  foot: one position in every arrangement, clear of both corner grips, and a
+  different shape from them. It takes 30 px off text pages; on the full-bleed
+  pages it sits over the picture. On a glass under 360 px tall (a landscape
+  phone) two panes are unusable, so the tab is hidden unless a loaded layout is
+  split.
+- **Equal halves.** A shorter lower pane looks closer to the jet but leaves the
+  small pages cramped.
+- **A lower pane is a portal** in every way (`makePortal`) but one: it has no cell,
+  being always as wide as its column. So `f35-glass.js` keeps its rules, and
+  merge, split, full and restore act on whole columns. The column's corner grips
+  sit at its foot, in the lower pane when there is one.
+- **Collapse keeps the upper pane.** The lower one's page is remembered for the
+  next time the tab is pressed, until the glass is rebuilt (reload, SWAP, LOAD).
+- **Saved** as `low`, the lower pane's page, on the portal's cell. Layouts without
+  it load as before.
+- **SOI order** is the portals left to right, then the lower panes left to right
+  (`livePortals`), so bringing one up renumbers no portal and can't move the
+  focus or an SOI exclusion to a different one.
+- **Labels lie flat** in a split portal (`setHalf`): upright ones don't fit in half
+  the height. Where a decorator (ROUTE, ZOOM, MASTER) has no room for its arrows
+  it drops them, then itself.
+- **Grip size** is a share of the column's height, not the pane's (`--osb-band` is
+  a registered length), so splitting doesn't shrink the grips.
+
+Still to check in game: SOI Next/Prev reaching the lower panes, the SOI checkboxes
+of a split layout, and the tab on a touchscreen.
+
 ## Out of scope
 
 - Changing page content or the SSE/telemetry contract — both are
@@ -459,7 +496,7 @@ Symbol names, not line numbers — this code is actively moving.
   their tests — `f35-glass.js` (the arrangement rule: `gripsFor`, `merge`,
   `split`, `SLOTS`) and `f35-wpn-paging.js`. Key symbols in `f35.js`:
   `makePortal` (everything per-screen lives in its closure), `onGrip`
-  (merge/split, and the only thing that changes the glass), `refreshGlass`,
+  (merge/split), `openLow`/`closeLow` (the lower pane), `refreshGlass`,
   `buildGlass`, `cells`, `F35_PAGES`, `PAGE_FEEDS`, `FEED_AS`, `DERIVED`,
   `NAV_LAYOUT`, `MAIN_EXTRAS`, `cellOf`, `forwardWpnLayout`,
   `forwardOrientation`. The master strip is the same file: `runStripBoot`

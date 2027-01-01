@@ -1,15 +1,16 @@
 // Pure helpers behind PIN/SWAP, which pin a whole arrangement, not a single page — CLASSIC's
 // {splitMode, splitVariant, pages} (mfd.js captureArrangement) or the F-35's {cells, pages}
-// (f35.js captureArrangement, cells as in f35-glass.js). Carries no DOM refs so this can be
-// unit-tested in Node (layout-pin.test.js).
+// (f35.js captureArrangement, cells as in f35-glass.js, `low` being a lower pane's page). Carries no
+// DOM refs so this can be unit-tested in Node (layout-pin.test.js).
 (function (root) {
   // An unknown variant applies as 'h' (applyArrangement), so a pin normalises it the same way.
   const VARIANTS = ['h', 'v', 'vw', 'vwr'];
 
   // The arrangement's shape without its pages. A full view carries no splitVariant, so two full
-  // views compare equal on page alone; F-35 cells compare by span and the side each merge ate.
+  // views compare equal on page alone; F-35 cells compare by span, the side each merge ate and the
+  // page of their lower pane.
   function shape(a) {
-    if (Array.isArray(a.cells)) return a.cells.map(function (c) { return c.span + (c.ate || ''); }).join(',');
+    if (Array.isArray(a.cells)) return a.cells.map(function (c) { return c.span + (c.ate || '') + (c.low ? '/' + c.low : ''); }).join(',');
     return a.splitMode ? a.splitVariant : 'full';
   }
 
@@ -18,9 +19,9 @@
   }
 
   // An arrangement showing only MAIN can't be pinned: SWAP to it would only repeat the MAIN key. On
-  // CLASSIC a split of MAINs still counts, as a real arrangement of panes.
+  // CLASSIC a split of MAINs still counts, as a real arrangement of panes, and so does a lower pane.
   function pinnable(arr) {
-    if (Array.isArray(arr.cells)) return arr.pages.some(function (p) { return p !== 'main'; });
+    if (Array.isArray(arr.cells)) return arr.pages.some(function (p) { return p !== 'main'; }) || arr.cells.some(function (c) { return c.low; });
     return arr.splitMode || arr.pages[0] !== 'main';
   }
 
@@ -36,7 +37,8 @@
     const arr = Array.isArray(pin.cells)
       ? { cells: pin.cells.map(function (c) {
             // A full portal's `was` rides along, so SWAP back to it can still restore what it covered.
-            return c.ate ? { span: c.span, ate: c.ate } : c.was ? { span: c.span, was: c.was } : { span: c.span };
+            const out = c.ate ? { span: c.span, ate: c.ate } : c.was ? { span: c.span, was: c.was } : { span: c.span };
+            return typeof c.low === 'string' ? Object.assign(out, { low: c.low }) : out;
           }),
           pages: pin.pages.slice(0, pin.cells.length) }
       : pin.splitMode

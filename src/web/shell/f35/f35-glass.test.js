@@ -142,6 +142,10 @@ assert.strictEqual(shape(r.cells), '2r,2l');
 assert.strictEqual(r.survivor, 0);
 r = restore(full(merge(four(), 3, 'left'), 0));
 assert.strictEqual(shape(r.cells), '1,1,2l');
+// A lower pane's page rides along, so restore can bring that pane back too.
+const lows = [{ span: 1, low: 'hsi' }, { span: 1 }, { span: 2, ate: 'right', low: 'tgp' }];
+assert.ok(valid(full(lows, 0)));
+assert.deepStrictEqual(restore(full(lows, 0)).cells, lows);
 // A full cell with no memory (a hand-built layout) still has a way out.
 r = restore([{ span: SLOTS }]);
 assert.strictEqual(shape(r.cells), '1,1,1,1');

@@ -42,6 +42,14 @@ assert.ok(!pinnable(glass(four, ['main', 'main', 'main', 'main'])));
 assert.ok(pinnable(glass(four, ['main', 'map', 'main', 'main'])));
 assert.deepStrictEqual(pinFromState({ pinnedLayout: glass(left, ['map', 'rwr', 'tgp', 'extra']) }), glass(left, ['map', 'rwr', 'tgp']));
 assert.strictEqual(pinFromState({ pinnedLayout: glass(four, ['main']) }), null);
+// A lower pane is part of the arrangement: whether it is up, and its page.
+const low = (pg) => glass([{ span: 2, ate: 'right', low: pg }, { span: 1 }, { span: 1 }], ['map', 'rwr', 'tgp']);
+assert.ok(sameArrangement(low('hsi'), low('hsi')));
+assert.ok(!sameArrangement(low('hsi'), low('wpn')));
+assert.ok(!sameArrangement(low('hsi'), glass(left, ['map', 'rwr', 'tgp'])));
+assert.ok(pinnable(glass([{ span: 4, low: 'main' }], ['main'])));
+assert.deepStrictEqual(pinFromState({ pinnedLayout: low('hsi') }), low('hsi'));
+assert.deepStrictEqual(pinFromState({ pinnedLayout: glass([{ span: 4, low: 7 }], ['map']) }), glass([{ span: 4 }], ['map']));
 
 // SWAP: to the pin and back, alternating; nothing to do without a pin or a way back.
 const rwr = full('rwr'), map = full('map');
