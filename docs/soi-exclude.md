@@ -32,7 +32,8 @@ checkboxes describe the *browser window's own current* surfaces, checked by defa
 - **CLASSIC, V_SPLIT (any width variant — `v`/`vw`/`vwr`):** "Include LEFT panel in SOI" /
   "Include RIGHT panel in SOI" — pane 0 is always LEFT regardless of which side is wider.
 - **F-35:** one checkbox per live portal, "Include portal N in SOI", numbered 1-4 left to right
-  (`portals[0]` is the leftmost).
+  (`portals[0]` is the leftmost), then one per lower pane, "Include portal N lower in SOI"
+  ([layouts.md](layouts.md#lower-panes)).
 
 Fetched fresh (`GET /soi-excluded?cid=...`) every time LOAD LAYOUT opens rather than cached, so a
 change made from another browser tab sharing the same cid is never shown stale. Toggling a

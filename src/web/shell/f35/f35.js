@@ -11,9 +11,9 @@
 //                       state; the corner grips merge adjacent ones and split them back, and
 //                       the leftmost portal's outer grip takes the whole glass. The
 //                       arrangement rule is f35-glass.js. The tab at each portal's foot
-//                       brings up a lower pane, a second MFD in the portal's bottom half. Nothing of the bezel's split machinery
-//                       (SplitKeymap, SPLIT_SLOTS) is reused: it resolves labels to physical keys,
-//                       and there are none here.
+//                       brings up a lower pane, a second MFD in the portal's bottom half.
+//                       Nothing of the bezel's split machinery (SplitKeymap, SPLIT_SLOTS) is
+//                       reused: it resolves labels to physical keys, and there are none here.
 //   • page geometry   — none, except WPN. See forwardWpnLayout.
 //
 // Shared with the bezel and unchanged: NAV (nav-model.js), the pages, and sendCommand.
@@ -313,6 +313,8 @@
   // ExtNav.isExtensionPage into `has` is what makes them a valid `showPage`/`dispatch`/`canDo`
   // target everywhere those three already gate on it, with no other change needed here.
   function has(page) { return Object.prototype.hasOwnProperty.call(F35_PAGES, page) || ExtNav.isExtensionPage(page); }
+  // A remembered page may be gone: its extension uninstalled, or a hand-edited layout.
+  function pageOrMain(page) { return typeof page === 'string' && has(page) ? page : 'main'; }
   function feedsFor(page) { return PAGE_FEEDS[page] || (ExtNav.isExtensionPage(page) ? ['ext_' + page] : []); }
   function canDo(action) {
     return has(action) || (action in PAGER) || (action in MAP_ACTIONS) ||
@@ -1156,7 +1158,7 @@
     p.low = low;
     p.col.insertBefore(low.el, p.tab);
     p.setHalf(true);
-    low.showPage(typeof page === 'string' && has(page) ? page : 'main');
+    low.showPage(pageOrMain(page));
   }
   function closeLow(p) {
     p.lowPage = p.low.page();
@@ -1227,7 +1229,7 @@
         if (k === back.survivor) { setCell(portal, c); return portal; }
         const p = makeColumn(c);
         portalsEl.insertBefore(p.col, k < back.survivor ? portal.col : null);
-        p.showPage(pages[k] && has(pages[k]) ? pages[k] : 'main');
+        p.showPage(pageOrMain(pages[k]));
         if (c.low) openLow(p, c.low);
         return p;
       });
@@ -1696,8 +1698,8 @@
   // applyLayoutState definitions further down, which are hoisted function declarations so the
   // reference is fine) because the MENU wiring just below needs these as values.
   // SOI include/exclude checkboxes (issue #58) — one per MFD on the glass, in livePortals() order,
-  // the same numbers soi.panes reports. Declared here for the same hoisting
-  // reason as captureLayoutState/applyLayoutState above.
+  // the same numbers soi.panes reports. Declared here for the same hoisting reason as
+  // captureLayoutState/applyLayoutState above.
   function soiSurfaces() {
     const names = [], lower = [];
     portals.forEach(function (p, i) {
@@ -2099,8 +2101,7 @@
       });
       const pages = state.pages || [];
       portals.forEach(function (p, i) {
-        const pg = pages[i];
-        p.showPage(pg && has(pg) ? pg : 'main');
+        p.showPage(pageOrMain(pages[i]));
         if (cs[i].low) openLow(p, cs[i].low);
       });
       refreshGlass();

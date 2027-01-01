@@ -57,8 +57,8 @@
   }
 
   // Each portal a full-height column, as wide as its span, or its top half over a lower pane. The
-  // lower panes follow the portals, in the shell's SOI order (f35.js livePortals). Cells the glass can't take fall back to
-  // four single portals, as f35.js applyLayoutState does.
+  // lower panes follow the portals, in the shell's SOI order (f35.js livePortals). Cells the glass
+  // can't take fall back to four single portals, as f35.js applyLayoutState does.
   function f35Split(cells) {
     const ok = cells.every((c) => c && (c.span === 1 || c.span === 2 || (c.span === F35_SLOTS && cells.length === 1))) &&
                cells.reduce((n, c) => n + c.span, 0) === F35_SLOTS;
