@@ -470,9 +470,6 @@ column's foot brings up a second MFD in its bottom half.
 - **Grip size** is a share of the column's height, not the pane's (`--osb-band` is
   a registered length), so splitting doesn't shrink the grips.
 
-Still to check in game: SOI Next/Prev reaching the lower panes, the SOI checkboxes
-of a split layout, and the tab on a touchscreen.
-
 ## Out of scope
 
 - Changing page content or the SSE/telemetry contract — both are
