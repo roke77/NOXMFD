@@ -34,6 +34,7 @@ seen NOXMFD's internals — everything you need is the public surface described 
 - [Appearing in the EXT nav — automatic](#appearing-in-the-ext-nav--automatic)
 - [Reusing NOXMFD's shared assets](#reusing-noxmfds-shared-assets)
 - [Versioning](#versioning)
+- [Licensing your extension](#licensing-your-extension)
 - [What's not supported yet](#whats-not-supported-yet)
 - [Troubleshooting](#troubleshooting)
 
@@ -528,6 +529,13 @@ mechanism is BepInEx's own dependency check:
 Pin a minimum NOXMFD version once your extension depends on behavior introduced at some specific
 release. BepInEx then refuses to load your extension at all against an older NOXMFD, rather than
 your code half-working against a shape that moved out from under it.
+
+## Licensing your extension
+
+NOXMFD is under the GPL, but your extension doesn't have to be. As long as it only uses the
+interfaces described in this document, you can release it under any license, and you can use the
+code samples here freely. Code copied from NOXMFD's own source stays under the GPL. The exact
+terms are in [GPL-EXCEPTIONS.md](GPL-EXCEPTIONS.md).
 
 ## What's not supported yet
 

@@ -1,7 +1,8 @@
 # Contributing to NO XMFD
 
-NO XMFD is open source under the [MIT license](LICENSE). This covers how to report a problem
-and how to build the mod from source.
+NO XMFD is open source under the [GNU GPL, version 3 or later](LICENSE), with
+[two exceptions](GPL-EXCEPTIONS.md). Contributions are accepted under the same terms,
+exceptions included. This covers how to report a problem and how to build the mod from source.
 
 ## Reporting
 

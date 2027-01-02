@@ -3,7 +3,7 @@
 [![Nuclear Option](https://img.shields.io/badge/Game-Nuclear%20Option-green)](https://store.steampowered.com/app/2168680/Nuclear_Option/)
 [![BepInEx 5](https://img.shields.io/badge/Loader-BepInEx%205-orange)](https://docs.bepinex.dev/)
 [![Release](https://img.shields.io/github/v/release/roke77/NOXMFD?label=Release&color=blue)](https://github.com/roke77/NOXMFD/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL v3+](https://img.shields.io/badge/License-GPLv3%2B-blue.svg)](LICENSE)
 
 ![NO XMFD running on a flight-sim rig](docs/images/SIM.png)
 
@@ -198,4 +198,9 @@ Other Nuclear Option mods from the same author:
 
 ## License
 
-[MIT](LICENSE) © Roque Alejandro Cuello
+[GPL-3.0-or-later](LICENSE) © Roque Alejandro Cuello, with [two exceptions](GPL-EXCEPTIONS.md):
+NO XMFD may be combined with the game, Unity and BepInEx, and extensions that only use the
+[extension API](EXTENSIONS.md) can have any license.
+
+The bundled Share Tech Mono font is © Carrois Type Design, under the
+[SIL Open Font License 1.1](https://openfontlicense.org/).

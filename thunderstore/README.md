@@ -46,3 +46,6 @@ squad feature uses Steam's peer-to-peer relay. See
 accesses.
 
 Bugs and feature requests: [issue tracker](https://github.com/roke77/NOXMFD/issues).
+
+License: [GPL-3.0-or-later](https://github.com/roke77/NOXMFD/blob/main/LICENSE) with
+[exceptions](https://github.com/roke77/NOXMFD/blob/main/GPL-EXCEPTIONS.md).
